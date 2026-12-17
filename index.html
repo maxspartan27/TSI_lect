@@ -1,0 +1,411 @@
+<!doctype html>
+<html lang="uk" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Технології захисту інформації — інтерактивні лекції</title>
+  <link rel="preload" href="assets/fonts/inter-cyrillic-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="assets/fonts/fonts.css">
+  <meta name="description" content="Інтерактивні лекції з курсу «Технології захисту інформації». Викладач: Микола Пошивак.">
+  <meta name="theme-color" content="#0b1220">
+  <meta name="color-scheme" content="dark light">
+  <meta property="og:title" content="Технології захисту інформації — інтерактивні лекції">
+  <meta property="og:description" content="21 інтерактивна лекція з криптографії, PKI, безпеки ОС та національних стандартів шифрування.">
+  <meta property="og:type" content="website">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="assets/img/icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="assets/img/icon-192.png">
+  <link rel="stylesheet" href="assets/css/style.min.css">
+  <script>
+    /* Тема — до першого малювання, без «блимання» */
+    (function () {
+      try {
+        var t = localStorage.getItem('tzi.theme') || 'dark';
+        if (t === 'auto') t = matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark';
+        document.documentElement.setAttribute('data-theme', t);
+        if (localStorage.getItem('tzi.fx') === '0') document.documentElement.classList.add('fx-off');
+      } catch (e) {}
+      document.documentElement.classList.add('js');
+    })();
+  </script>
+  <!-- jsonld:start --><script type="application/ld+json">{"@context":"https://schema.org","@type":"Course","name":"Технології захисту інформації","description":"Інтерактивні лекції з криптографії, захисту даних та безпеки інформаційних систем","inLanguage":"uk","instructor":{"@type":"Person","name":"Микола Пошивак"},"provider":{"@type":"Person","name":"Микола Пошивак"},"hasPart":[{"@type":"CreativeWork","name":"Лекція №2. Інформація з обмеженим доступом. Життєвий цикл систем безпеки","description":"Класифікація ІзОД за законами України, трирівнева політика безпеки, ISO/IEC 15408 (Common Criteria) та НД ТЗІ.","keywords":"ІзОД, Common Criteria, ISO 15408, політика безпеки"},{"@type":"CreativeWork","name":"Лекція №3. Механізми і політики розмежування прав доступу","description":"TCSEC («Оранжева книга»), монітор звернень, функціональні класи FAU/FIA/FRU та рівні довіри EAL1–EAL7.","keywords":"TCSEC, DAC, MAC, EAL"},{"@type":"CreativeWork","name":"Лекція №4. Шифрування даних. Загальні поняття","description":"Криптологія, теорія Шеннона, безумовна та обчислювальна стійкість, інтервал єдиності.","keywords":"Шеннон, криптологія, стійкість"},{"@type":"CreativeWork","name":"Лекція №6. Структура симетричного та асиметричного алгоритмів","description":"Модель секретної системи, мережа Фейстеля, атака підміни відкритого ключа та гібридні протоколи TLS/SSL/SET.","keywords":"Фейстель, TLS, гібридні протоколи"},{"@type":"CreativeWork","name":"Лекція №7. Алгоритм з секретним ключем. Загальна схема DES","description":"64-бітний блоковий шифр DES: таблиці, функція F, S-блоки та формування раундових ключів.","keywords":"DES, S-блоки, Фейстель"},{"@type":"CreativeWork","name":"Лекція №8. Основні модифікації DES. Схема шифрування з DES, EDE2","description":"Потрійний DES (EDE2/EDE3), DESX, відбілювання ключа та порівняння з ГОСТ 28147-89.","keywords":"3DES, DESX, EDE2"},{"@type":"CreativeWork","name":"Лекція №9. Алгоритми з відкритим ключем. Алгоритм Ель-Гамаля","description":"RSA та Ель-Гамаль: факторизація, піднесення до степеня за модулем, імовірнісне шифрування.","keywords":"RSA, Ель-Гамаль, відкритий ключ"},{"@type":"CreativeWork","name":"Лекція №10. Протоколи автентифікації. Гешувальні алгоритми","description":"MDC і MAC, ISO 7498 та ISO/IEC 10118, конструкція Меркла — Дамґарда, колізії та прообрази.","keywords":"геш-функції, MAC, Меркл — Дамґард"},{"@type":"CreativeWork","name":"Лекція №11. Цифрові підписи: основні вимоги та алгоритми","description":"ЕЦП, ДСТУ 4145-2002, ISO/IEC 9796 та 14888, схеми GQ, Шнорра, ESIGN.","keywords":"ЕЦП, ДСТУ 4145, Шнорр"},{"@type":"CreativeWork","name":"Лекція №12. Основні види атак, принципи криптоаналізу","description":"Загрози обміну даними, п'ять рівнів атак на симетричні шифри, Man-in-the-Middle, атаки на RSA, DFA, диференціальний криптоаналіз.","keywords":"атаки, MitM, криптоаналіз, DFA"},{"@type":"CreativeWork","name":"Лекція №13. Моделі нелінійних вузлів замін. Генератори ПВЧ","description":"S-блоки у термінах булевої алгебри, поліноми Жегалкіна (АНФ), TRNG та CSPRNG.","keywords":"S-блоки, АНФ, TRNG, CSPRNG"},{"@type":"CreativeWork","name":"Лекція №14. Механізми та протоколи керування ключами в PKI","description":"ISO/IEC 11770: ієрархія ключів, життєвий цикл, CRL, протоколи ЦРК/ЦПК та обмін Діффі — Хеллмана.","keywords":"PKI, ISO 11770, Діффі — Хеллман"},{"@type":"CreativeWork","name":"Лекція №15. Структура та призначення PKI","description":"Центри сертифікації та реєстрації, топології довіри (ієрархічна, мережева, мостова), архіви та реєстри.","keywords":"PKI, сертифікати, топології довіри"},{"@type":"CreativeWork","name":"Лекція №16. Методи та пристрої забезпечення захисту і безпеки","description":"Firewall, NAT, DMZ, Proxy, модель порушника та апаратна ізоляція оперативної пам'яті.","keywords":"Firewall, DMZ, модель порушника"},{"@type":"CreativeWork","name":"Лекція №17. Аналіз захищеності сучасних ОС. Підсистема захисту Windows","description":"Клас C2, Winlogon, LSASS, SAM, SRM, маркери доступу, DACL/SACL, UAC та BitLocker.","keywords":"Windows, LSASS, UAC, BitLocker"},{"@type":"CreativeWork","name":"Лекція №18. Вдосконалений стандарт шифрування AES (Rijndael)","description":"FIPS 197, поле GF(2⁸), SPN-мережа, матриця State 4×4, шари раунду та розклад ключів.","keywords":"AES, Rijndael, GF(2⁸)"},{"@type":"CreativeWork","name":"Лекція №19. ГОСТ 28147-89. Загальна структура та формування підключів","description":"Мережа Фейстеля, накопичувачі N1/N2, раундова функція, S-блоки 8×16 та підключі K0…K7.","keywords":"ГОСТ 28147-89, Фейстель, підключі"},{"@type":"CreativeWork","name":"Лекція №20. Алгоритм ГОСТ 28147-89. Режими роботи алгоритму","description":"Проста заміна, гамування, гамування зі зворотним зв'язком, імітовставка та синхропосилка.","keywords":"ГОСТ 28147-89, режими, CTR, CFB"},{"@type":"CreativeWork","name":"Лекція №21. Альтернативні блокові шифри (RC2, RC5, IDEA, Blowfish)","description":"Операції IDEA, динамічні S-блоки Blowfish, RC4, парадигма ARX в RC5/RC6 та проблема 64-бітних блоків.","keywords":"IDEA, Blowfish, RC5, ARX"},{"@type":"CreativeWork","name":"Лекція №22. Національні криптографічні стандарти. Шифр «Мухомор»","description":"Відмова від ГОСТ 28147-89, двошарова архітектура фіналіста конкурсу ХНУРЕ, стандарт ДСТУ 7624:2014 «Калина».","keywords":"Мухомор, Калина, ДСТУ 7624"},{"@type":"CreativeWork","name":"Лекція №23. Національні криптографічні стандарти: алгоритми ADE та RSB-32","description":"Кандидати українського криптоконкурсу 2007–2010, Cache-Timing, Bit-Slicing, SIMD та еволюція стандартів ДСТУ.","keywords":"ADE, RSB-32, ДСТУ, Cache-Timing"}]}</script><!-- jsonld:end -->
+</head>
+<body>
+  <!-- ============ SVG-СПРАЙТ ІКОНОК ============ -->
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+    <defs>
+      <symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 3l7 2.6v6c0 4.4-3 7.7-7 9.4-4-1.7-7-5-7-9.4v-6z"/><path d="M9 12l2.2 2.2L15.5 10"/></symbol>
+      <symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h10"/></symbol>
+      <symbol id="i-home" viewBox="0 0 24 24"><path d="M3 11l9-8 9 8"/><path d="M5 10v10h5v-6h4v6h5V10"/></symbol>
+      <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></symbol>
+      <symbol id="i-chev" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></symbol>
+      <symbol id="i-left" viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></symbol>
+      <symbol id="i-right" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></symbol>
+      <symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></symbol>
+      <symbol id="i-print" viewBox="0 0 24 24"><path d="M6 9V3h12v6M6 18H4v-7h16v7h-2M7 14h10v7H7z"/></symbol>
+      <symbol id="i-ext" viewBox="0 0 24 24"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></symbol>
+      <symbol id="i-max" viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></symbol>
+      <symbol id="i-star" viewBox="0 0 24 24"><path d="M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8-4.3-4.1 5.9-.9z"/></symbol>
+      <symbol id="i-note" viewBox="0 0 24 24"><path d="M5 4h10l4 4v12H5z"/><path d="M15 4v4h4M8 12h8M8 16h5"/></symbol>
+      <symbol id="i-toc" viewBox="0 0 24 24"><path d="M9 6h11M9 12h11M9 18h11"/><circle cx="4.5" cy="6" r="1"/><circle cx="4.5" cy="12" r="1"/><circle cx="4.5" cy="18" r="1"/></symbol>
+      <symbol id="i-chart" viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></symbol>
+      <symbol id="i-cmd" viewBox="0 0 24 24"><path d="M9 6a3 3 0 1 0-3 3h12a3 3 0 1 0-3-3v12a3 3 0 1 0 3-3H6a3 3 0 1 0 3 3z"/></symbol>
+      <symbol id="i-key" viewBox="0 0 24 24"><rect x="2" y="6" width="20" height="12" rx="2"/><path d="M6 10h.01M10 10h.01M14 10h.01M18 10h.01M7 14h10"/></symbol>
+      <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
+      <symbol id="i-palette" viewBox="0 0 24 24"><path d="M12 3a9 9 0 1 0 0 18c1.2 0 2-.9 2-2 0-.6-.2-1-.5-1.4-.3-.4-.5-.8-.5-1.3 0-1.1.9-2 2-2h2.3A4.7 4.7 0 0 0 21 9.6C21 5.9 17 3 12 3z"/><circle cx="7.5" cy="11" r="1.2"/><circle cx="10" cy="7" r="1.2"/><circle cx="15" cy="7" r="1.2"/></symbol>
+      <symbol id="i-down" viewBox="0 0 24 24"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></symbol>
+      <symbol id="i-up" viewBox="0 0 24 24"><path d="M12 20V9M7 14l5-5 5 5M5 4h14"/></symbol>
+      <symbol id="i-trash" viewBox="0 0 24 24"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></symbol>
+      <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol>
+      <symbol id="i-trophy" viewBox="0 0 24 24"><path d="M8 4h8v5a4 4 0 0 1-8 0zM8 6H4v1a4 4 0 0 0 4 4M16 6h4v1a4 4 0 0 1-4 4M12 13v4M8 20h8M9 17h6"/></symbol>
+      <symbol id="i-flame" viewBox="0 0 24 24"><path d="M12 21c4 0 7-2.7 7-6.5 0-3.3-2.3-5.6-3.8-7.3-.4 2-1.5 3.3-2.7 3.8.3-3.5-1.4-6.4-4-8-.3 3.5-4.5 6.2-4.5 11.5C4 18.3 8 21 12 21z"/></symbol>
+      <symbol id="i-sparkle" viewBox="0 0 24 24"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8zM19 16l.8 2.2L22 19l-2.2.8L19 22l-.8-2.2L16 19l2.2-.8z"/></symbol>
+      <symbol id="i-play" viewBox="0 0 24 24"><path d="M7 5l12 7-12 7z"/></symbol>
+      <symbol id="i-quiz" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .9-1 1.6v.6M12 17h.01"/></symbol>
+      <symbol id="i-graph" viewBox="0 0 24 24"><circle cx="5" cy="6" r="2.2"/><circle cx="19" cy="7" r="2.2"/><circle cx="12" cy="18" r="2.2"/><circle cx="12" cy="10" r="1.6"/><path d="M7 6.8l3.6 2.4M17 7.8l-3.4 1.6M12 11.6v4.2M6.4 7.9l4.4 8.4M17.8 9l-4.6 7.4"/></symbol>
+      <symbol id="i-book" viewBox="0 0 24 24"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v15H6.5A2.5 2.5 0 0 0 4 20.5zM4 20.5A2.5 2.5 0 0 0 6.5 23H20v-5"/><path d="M9 7.5h7M9 11h5"/></symbol>
+      <symbol id="i-award" viewBox="0 0 24 24"><circle cx="12" cy="9" r="6"/><path d="M8.5 13.9 7 22l5-3 5 3-1.5-8.1"/><path d="m9.8 9 1.5 1.5 3-3"/></symbol>
+      <symbol id="i-image" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="2"/><path d="m21 16-5-5-9 9"/></symbol>
+    </defs>
+  </svg>
+
+  <a class="skip" href="#main">До змісту</a>
+  <div class="route-bar" id="routeBar" aria-hidden="true"></div>
+  <div class="cursor-glow" id="cursorGlow" aria-hidden="true"></div>
+
+  <!-- ============ ВЕРХНЯ ПАНЕЛЬ ============ -->
+  <header class="topbar" id="topbar">
+    <button class="icon-btn burger" id="burger" aria-label="Меню навігації" aria-controls="sidebar" aria-expanded="false">
+      <svg class="i"><use href="#i-menu"/></svg>
+    </button>
+    <a class="brand" href="#/" aria-label="Головна">
+      <span class="brand-logo" aria-hidden="true"><svg class="i"><use href="#i-shield"/></svg></span>
+      <span class="brand-text">
+        <span class="brand-title">Технології захисту інформації</span>
+        <span class="brand-sub">Викладач: Микола Пошивак</span>
+      </span>
+    </a>
+
+    <button class="cmd-trigger" id="cmdTrigger" aria-label="Палітра команд (Ctrl+K)">
+      <svg class="i"><use href="#i-search"/></svg>
+      <span class="hide-sm">Пошук і команди…</span>
+      <kbd class="hide-sm" id="cmdKbd">Ctrl K</kbd>
+    </button>
+
+    <div class="topbar-actions">
+      <a class="btn ghost hide-md" href="#/stats" id="statsBtn">
+        <svg class="i"><use href="#i-chart"/></svg><span>Мій прогрес</span>
+      </a>
+      <div class="menu-wrap">
+        <button class="btn" id="themeBtn" aria-haspopup="true" aria-expanded="false" aria-controls="themeMenu">
+          <span class="theme-dot" id="themeDot"></span>
+          <span class="hide-sm">Тема</span>
+          <svg class="i i-sm chev"><use href="#i-chev"/></svg>
+        </button>
+        <div class="popover" id="themeMenu" role="menu" hidden>
+          <div class="pop-title">Тема оформлення</div>
+          <div class="theme-grid" id="themeGrid"></div>
+          <label class="switch-row">
+            <span class="switch"><input type="checkbox" id="syncTheme"><i></i></span>
+            <span>Підлаштовувати тему лекції під тему сайту</span>
+          </label>
+          <label class="switch-row">
+            <span class="switch"><input type="checkbox" id="fxToggle"><i></i></span>
+            <span>Анімовані ефекти (фон, нахил карток, конфеті)</span>
+          </label>
+          <button class="btn ghost small wide" id="shortcutsBtn"><svg class="i i-sm"><use href="#i-key"/></svg>Гарячі клавіші</button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <div class="layout">
+    <div class="scrim" id="scrim" hidden></div>
+
+    <!-- ============ БІЧНА ПАНЕЛЬ ============ -->
+    <aside class="sidebar" id="sidebar" aria-label="Навігація по лекціях">
+      <div class="sidebar-scroll">
+        <nav class="side-links">
+          <a class="nav-home" href="#/" id="navHome">
+            <span class="nav-ico"><svg class="i"><use href="#i-home"/></svg></span>
+            <span class="nav-meta"><b>Головна</b><small>Огляд курсу та модулі</small></span>
+          </a>
+          <a class="nav-home" href="#/stats" id="navStats">
+            <span class="nav-ico alt"><svg class="i"><use href="#i-chart"/></svg></span>
+            <span class="nav-meta"><b>Мій прогрес</b><small>Статистика, досягнення, нотатки</small></span>
+          </a>
+          <a class="nav-home" href="#/trainer" data-view="trainer">
+            <span class="nav-ico alt"><svg class="i"><use href="#i-quiz"/></svg></span>
+            <span class="nav-meta"><b>Тренажер</b><small>Підсумковий тест і картки</small></span>
+          </a>
+          <a class="nav-home" href="#/conspect" data-view="conspect">
+            <span class="nav-ico"><svg class="i"><use href="#i-print"/></svg></span>
+            <span class="nav-meta"><b>Конспекти</b><small>Друк, PDF, Markdown</small></span>
+          </a>
+        </nav>
+
+        <div class="search">
+          <svg class="i i-sm"><use href="#i-search"/></svg>
+          <input id="search" type="search" placeholder="Фільтр лекцій…" autocomplete="off" aria-label="Фільтр лекцій">
+        </div>
+
+        <nav id="nav" class="nav"></nav>
+      </div>
+      <div class="sidebar-foot">
+        <div class="mini-progress"><i id="sideProgress"></i></div>
+        <span>Викладач: <b>Микола Пошивак</b></span>
+      </div>
+    </aside>
+
+    <main id="main" class="main" tabindex="-1">
+
+      <!-- ============ ГОЛОВНА ============ -->
+      <section id="home" class="home view" data-view="home">
+        <div class="hero reveal">
+          <canvas class="hero-canvas" id="heroCanvas" aria-hidden="true"></canvas>
+          <div class="hero-bg" aria-hidden="true"></div>
+          <div class="hero-body">
+            <span class="eyebrow"><i></i> Навчальний курс · <span id="heroCount">21 лекція</span></span>
+            <h1>Технології <span class="grad" id="heroGrad" data-text="захисту інформації">захисту інформації</span></h1>
+            <p class="typer" aria-hidden="true"><span class="typer-pre">&gt; вивчаємо:</span> <span id="typer" class="typer-word"></span><span class="caret"></span></p>
+            <p class="lead" id="heroLead"></p>
+            <div class="teacher">
+              <span class="avatar" aria-hidden="true">МП</span>
+              <span><small>Викладач</small><b>Микола Пошивак</b></span>
+            </div>
+            <div class="hero-cta">
+              <a class="btn primary big magnetic" id="ctaContinue" href="#/lecture/2">
+                <svg class="i"><use href="#i-play"/></svg><span id="ctaText">Почати навчання</span>
+              </a>
+              <a class="btn big" href="#modules" id="ctaModules">Переглянути модулі</a>
+              <a class="btn big ghost" href="#/trainer/test"><svg class="i"><use href="#i-quiz"/></svg>Тренажер</a>
+            </div>
+          </div>
+          <div class="hero-side">
+            <div class="ring-card">
+              <svg class="ring" viewBox="0 0 100 100" aria-hidden="true">
+                <defs>
+                  <linearGradient id="ringGrad" x1="0" y1="0" x2="1" y2="1">
+                    <stop offset="0" stop-color="var(--accent)"/><stop offset="1" stop-color="var(--accent-2)"/>
+                  </linearGradient>
+                </defs>
+                <circle class="ring-track" cx="50" cy="50" r="42"/>
+                <circle class="ring-fill" id="ringFill" cx="50" cy="50" r="42"/>
+              </svg>
+              <span class="ring-pct" id="ringPct">0%</span>
+              <div>
+                <b>Ваш прогрес</b>
+                <small id="ringText">0 із 0 лекцій переглянуто</small>
+                <small class="streak" id="streak" hidden><svg class="i i-sm"><use href="#i-flame"/></svg><span></span></small>
+              </div>
+            </div>
+            <div class="stats">
+              <div><b data-count="0" id="statLectures">0</b><span>лекцій</span></div>
+              <div><b data-count="0" id="statModules">0</b><span>модулі</span></div>
+              <div><b data-count="0" id="statDone">0</b><span>переглянуто</span></div>
+              <div><b data-count="0" id="statTime">0</b><span id="statTimeLabel">хв навчання</span></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Продовжити -->
+        <a class="resume reveal" id="resume" href="#/" hidden>
+          <span class="resume-ico"><svg class="i"><use href="#i-play"/></svg></span>
+          <span class="resume-txt">
+            <small id="resumeLabel">Продовжити з місця зупинки</small>
+            <b id="resumeTitle"></b>
+            <span class="resume-bar"><i id="resumeBar"></i></span>
+          </span>
+          <span class="resume-pct" id="resumePct"></span>
+          <svg class="i go"><use href="#i-right"/></svg>
+        </a>
+
+        <!-- Пошук і фільтри -->
+        <div class="toolbar reveal" id="modules">
+          <div class="home-search">
+            <svg class="i"><use href="#i-search"/></svg>
+            <input id="homeSearch" type="search" placeholder="Знайти лекцію: AES, DES, PKI, ГОСТ, номер…" autocomplete="off" aria-label="Пошук лекції">
+            <kbd>/</kbd>
+          </div>
+          <div class="chips" role="tablist" aria-label="Фільтр лекцій" id="chips">
+            <button class="chip" role="tab" data-filter="all" aria-selected="true">Усі <span></span></button>
+            <button class="chip" role="tab" data-filter="todo" aria-selected="false">Непереглянуті <span></span></button>
+            <button class="chip" role="tab" data-filter="done" aria-selected="false">Переглянуті <span></span></button>
+            <button class="chip" role="tab" data-filter="fav" aria-selected="false"><svg class="i i-sm"><use href="#i-star"/></svg>Обране <span></span></button>
+          </div>
+          <div class="tags" id="tags" aria-label="Популярні теми"></div>
+        </div>
+
+        <div id="moduleGrid" class="modules"></div>
+        <p class="empty" id="emptyHome" hidden>
+          <svg class="i"><use href="#i-search"/></svg>
+          Нічого не знайдено. Спробуйте інший запит або фільтр.
+        </p>
+
+        <footer class="home-foot">
+          <span>Технології захисту інформації · Викладач: Микола Пошивак</span>
+          <span class="foot-keys">Натисніть <kbd>?</kbd> — гарячі клавіші</span>
+        </footer>
+      </section>
+
+      <!-- ============ МІЙ ПРОГРЕС ============ -->
+      <section id="stats" class="stats-view view" data-view="stats" hidden>
+        <div class="page-head reveal">
+          <div>
+            <span class="eyebrow"><i></i> Особистий кабінет</span>
+            <h1>Мій прогрес</h1>
+            <p class="lead">Дані зберігаються лише у вашому браузері. Їх можна експортувати у файл і перенести на інший пристрій.</p>
+          </div>
+          <div class="page-actions">
+            <button class="btn" id="exportBtn"><svg class="i i-sm"><use href="#i-down"/></svg>Експорт</button>
+            <label class="btn" id="importLbl"><svg class="i i-sm"><use href="#i-up"/></svg>Імпорт<input type="file" id="importFile" accept="application/json,.json" hidden></label>
+            <button class="btn danger" id="resetProgress"><svg class="i i-sm"><use href="#i-trash"/></svg>Скинути</button>
+          </div>
+        </div>
+
+        <div class="kpis reveal" id="kpis"></div>
+
+        <div class="dash">
+          <article class="panel reveal">
+            <h3><svg class="i"><use href="#i-flame"/></svg>Активність за 18 тижнів</h3>
+            <div class="heat" id="heat"></div>
+            <div class="heat-legend"><span>менше</span><i data-l="0"></i><i data-l="1"></i><i data-l="2"></i><i data-l="3"></i><i data-l="4"></i><span>більше</span></div>
+          </article>
+          <article class="panel reveal">
+            <h3><svg class="i"><use href="#i-chart"/></svg>Прогрес за модулями</h3>
+            <div class="mod-bars" id="modBars"></div>
+          </article>
+          <article class="panel wide reveal">
+            <h3><svg class="i"><use href="#i-trophy"/></svg>Досягнення</h3>
+            <div class="achv" id="achv"></div>
+          </article>
+          <article class="panel wide reveal">
+            <h3><svg class="i"><use href="#i-quiz"/></svg>Результати тестів</h3>
+            <div class="quiz-grid" id="quizGrid"></div>
+          </article>
+          <article class="panel wide reveal">
+            <div class="panel-head">
+              <h3><svg class="i"><use href="#i-note"/></svg>Мої нотатки</h3>
+              <button class="btn small" id="notesExport"><svg class="i i-sm"><use href="#i-down"/></svg>Завантажити .md</button>
+            </div>
+            <div class="notes-list" id="notesList"></div>
+          </article>
+        </div>
+      </section>
+
+      <!-- ============ ПЕРЕГЛЯД ЛЕКЦІЇ ============ -->
+      <section id="viewer" class="viewer view" data-view="viewer" hidden>
+        <div class="viewer-head">
+          <div class="crumbs">
+            <a href="#/">Головна</a><span>›</span>
+            <span id="crumbModule"></span>
+          </div>
+          <div class="viewer-title">
+            <h2 id="vTitle"></h2>
+            <small id="vMeta"></small>
+          </div>
+          <div class="viewer-actions">
+            <div class="seg">
+              <button class="btn small" id="prevBtn" title="Попередня лекція (Alt+←)"><svg class="i i-sm"><use href="#i-left"/></svg><span class="hide-sm">Назад</span></button>
+              <button class="btn small" id="nextBtn" title="Наступна лекція (Alt+→)"><span class="hide-sm">Далі</span><svg class="i i-sm"><use href="#i-right"/></svg></button>
+            </div>
+            <div class="menu-wrap">
+              <button class="btn small" id="tocBtn" title="Зміст лекції (T)" aria-haspopup="true" aria-expanded="false" aria-controls="tocMenu" disabled>
+                <svg class="i i-sm"><use href="#i-toc"/></svg><span class="hide-sm">Зміст</span>
+              </button>
+              <div class="popover toc" id="tocMenu" role="menu" hidden></div>
+            </div>
+            <button class="btn small icon-only" id="favBtn" title="Додати в обране (S)" aria-pressed="false"><svg class="i i-sm"><use href="#i-star"/></svg></button>
+            <button class="btn small" id="notesBtn" title="Нотатки (N)" aria-pressed="false"><svg class="i i-sm"><use href="#i-note"/></svg><span class="hide-sm">Нотатки</span></button>
+            <button class="btn small" id="doneBtn" title="Позначити як переглянуту (M)"><svg class="i i-sm"><use href="#i-check"/></svg><span class="hide-sm" id="doneLabel">Позначити</span></button>
+            <span class="sep hide-sm"></span>
+            <button class="btn small icon-only hide-sm" id="printBtn" title="Друк / зберегти як PDF"><svg class="i i-sm"><use href="#i-print"/></svg></button>
+            <a class="btn small icon-only" id="openBtn" target="_blank" rel="noopener" title="Відкрити в новій вкладці"><svg class="i i-sm"><use href="#i-ext"/></svg></a>
+            <button class="btn small primary" id="fsBtn" title="На весь екран (F)"><svg class="i i-sm"><use href="#i-max"/></svg><span class="hide-sm" id="fsLabel">Повний екран</span></button>
+          </div>
+          <div class="read-progress" aria-hidden="true"><i id="readBar"></i></div>
+        </div>
+
+        <div class="viewer-body">
+          <div class="frame-wrap" id="frameWrap">
+            <div class="loader" id="loader">
+              <div class="skeleton">
+                <div class="sk sk-hero"></div>
+                <div class="sk-row"><div class="sk"></div><div class="sk"></div><div class="sk"></div></div>
+                <div class="sk sk-line"></div><div class="sk sk-line short"></div>
+              </div>
+              <div class="loader-msg"><span class="spinner"></span><span id="loaderText">Розшифровуємо лекцію…</span></div>
+            </div>
+            <iframe id="frame" title="Лекція" referrerpolicy="no-referrer" allow="fullscreen; clipboard-write; autoplay" allowfullscreen></iframe>
+            <button class="fs-exit" id="fsExit" hidden><svg class="i i-sm"><use href="#i-x"/></svg>Вийти з повного екрана</button>
+          </div>
+
+          <aside class="notes" id="notes" aria-label="Нотатки до лекції" hidden>
+            <div class="notes-head">
+              <b><svg class="i i-sm"><use href="#i-note"/></svg>Нотатки</b>
+              <span class="notes-state" id="notesState">Збережено</span>
+              <button class="icon-btn small" id="notesClose" aria-label="Закрити нотатки"><svg class="i i-sm"><use href="#i-x"/></svg></button>
+            </div>
+            <textarea id="notesArea" placeholder="Ключові ідеї, формули, питання до викладача…&#10;&#10;Нотатки зберігаються автоматично."></textarea>
+            <div class="notes-foot"><span id="notesCount">0 слів</span><button class="btn small ghost" id="notesStamp" title="Вставити позначку розділу">+ позначка розділу</button></div>
+          </aside>
+        </div>
+        <p class="frame-note">Лекція не відображається? <a id="openBtn2" target="_blank" rel="noopener">Відкрийте її в новій вкладці</a>. Для інтерактивних елементів потрібен інтернет (після першого перегляду лекція доступна офлайн).</p>
+      </section>
+
+    </main>
+  </div>
+
+  <!-- ============ ПАЛІТРА КОМАНД ============ -->
+  <div class="cmdk" id="cmdk" hidden>
+    <div class="cmdk-scrim" data-close></div>
+    <div class="cmdk-box" role="dialog" aria-modal="true" aria-label="Палітра команд">
+      <div class="cmdk-input">
+        <svg class="i"><use href="#i-search"/></svg>
+        <input id="cmdInput" type="text" placeholder="Лекція, тема або команда…" autocomplete="off" spellcheck="false" aria-controls="cmdList" aria-autocomplete="list">
+        <kbd>Esc</kbd>
+      </div>
+      <ul class="cmdk-list" id="cmdList" role="listbox"></ul>
+      <div class="cmdk-foot"><span><kbd>↑</kbd><kbd>↓</kbd> вибір</span><span><kbd>Enter</kbd> відкрити</span><span><kbd>Esc</kbd> закрити</span></div>
+    </div>
+  </div>
+
+  <!-- ============ ГАРЯЧІ КЛАВІШІ ============ -->
+  <div class="modal" id="keysModal" hidden>
+    <div class="modal-scrim" data-close></div>
+    <div class="modal-box" role="dialog" aria-modal="true" aria-labelledby="keysTitle">
+      <div class="modal-head"><h3 id="keysTitle"><svg class="i"><use href="#i-key"/></svg>Гарячі клавіші</h3><button class="icon-btn small" data-close aria-label="Закрити"><svg class="i i-sm"><use href="#i-x"/></svg></button></div>
+      <dl class="keys">
+        <dt><kbd>Ctrl</kbd><kbd>K</kbd></dt><dd>Палітра команд і пошук</dd>
+        <dt><kbd>/</kbd></dt><dd>Фільтр лекцій</dd>
+        <dt><kbd>Alt</kbd><kbd>←</kbd> <kbd>Alt</kbd><kbd>→</kbd></dt><dd>Попередня / наступна лекція</dd>
+        <dt><kbd>←</kbd> <kbd>→</kbd></dt><dd>Те саме, коли фокус поза лекцією</dd>
+        <dt><kbd>F</kbd></dt><dd>Повний екран</dd>
+        <dt><kbd>T</kbd></dt><dd>Зміст лекції</dd>
+        <dt><kbd>N</kbd></dt><dd>Нотатки</dd>
+        <dt><kbd>S</kbd></dt><dd>Додати / прибрати з обраного</dd>
+        <dt><kbd>M</kbd></dt><dd>Позначити як переглянуту</dd>
+        <dt><kbd>G</kbd> потім <kbd>H</kbd> / <kbd>P</kbd></dt><dd>Головна / Мій прогрес</dd>
+        <dt><kbd>Esc</kbd></dt><dd>Закрити вікно, меню чи повний екран</dd>
+      </dl>
+    </div>
+  </div>
+
+  <div class="toasts" id="toasts" aria-live="polite"></div>
+  <canvas class="confetti" id="confetti" aria-hidden="true"></canvas>
+  <button class="to-top" id="toTop" aria-label="Нагору"><svg class="i"><use href="#i-up"/></svg></button>
+
+  <script src="assets/js/data.min.js" defer></script>
+  <script src="assets/content/outline.js" defer></script>
+  <script src="assets/js/fx.min.js" defer></script>
+  <script src="assets/js/search.min.js" defer></script>
+  <script src="assets/js/trainer.min.js" defer></script>
+  <script src="assets/js/conspect.min.js" defer></script>
+  <script src="assets/js/quests.min.js" defer></script>
+  <script src="assets/js/map.min.js" defer></script>
+  <script src="assets/js/glossary.min.js" defer></script>
+  <script src="assets/js/cert.min.js" defer></script>
+  <script src="assets/js/tour.min.js" defer></script>
+  <script src="assets/js/app.min.js" defer></script>
+</body>
+</html>

@@ -1,0 +1,89 @@
+/* ============================================================
+   Лекції ТЗІ — «Студія» (assets/lecture/studio.js)
+   ============================================================ */
+/* ---------- Підказки термінів ---------- */
+.tzg { cursor: help; border-bottom: 1.5px dotted color-mix(in srgb, var(--tzr-acc) 75%, transparent); transition: background .2s, border-color .2s; border-radius: 3px; }
+.tzg:hover, .tzg:focus-visible { background: color-mix(in srgb, var(--tzr-acc) 14%, transparent); border-bottom-style: solid; outline: none; }
+.tzg.own { border-bottom-color: color-mix(in srgb, #a78bfa 80%, transparent); }
+.tzst-pop { position: fixed; z-index: 2147483000; padding: 14px 16px 12px; border-radius: 16px; font: 500 13.5px/1.5 Inter, system-ui, sans-serif; color: var(--tzr-text);
+  background: color-mix(in srgb, var(--tzr-bg) 95%, transparent); border: 1px solid var(--tzr-line2); backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px);
+  box-shadow: 0 22px 50px -16px rgba(0, 0, 0, .6); opacity: 0; transform: translateY(6px) scale(.98); pointer-events: none; transition: opacity .2s, transform .25s var(--tzr-ease); }
+.tzst-pop.on { opacity: 1; transform: none; pointer-events: auto; }
+.tzst-pop-h { display: flex; gap: 8px; align-items: center; margin-bottom: 6px; } .tzst-pop-h span { font-size: 18px; } .tzst-pop-h b { font: 700 15px "Space Grotesk", Inter, sans-serif; }
+.tzst-pop p { margin: 0 0 10px; color: color-mix(in srgb, var(--tzr-text) 88%, var(--tzr-muted)); }
+.tzst-pop-l { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; margin: -2px 0 10px; } .tzst-pop-l small { color: var(--tzr-muted); font-size: 11.5px; margin-right: 2px; } .tzst-pop-l a { font-size: 11.5px; font-weight: 700; color: var(--tzr-acc); text-decoration: none; padding: 2px 6px; border-radius: 6px; background: color-mix(in srgb, var(--tzr-acc) 10%, transparent); }
+.tzst-pop-a { display: flex; flex-wrap: wrap; gap: 6px; }
+.tzst-pop-a a { font-size: 12px; font-weight: 600; text-decoration: none; color: var(--tzr-text); padding: 5px 9px; border-radius: 9px; border: 1px solid var(--tzr-line); transition: border-color .2s, background .2s; }
+.tzst-pop-a a:hover { border-color: var(--tzr-acc); background: color-mix(in srgb, var(--tzr-acc) 10%, transparent); }
+html.tzr-present .tzg { border-bottom-color: transparent; cursor: inherit; }
+
+/* ---------- Чекпоінти ---------- */
+section.tzst-read > h2::after { content: " ✓"; color: #34d399; font-size: .6em; vertical-align: .25em; opacity: .9; }
+.tzst-chip { position: fixed; left: 50%; bottom: 22px; z-index: 2147482950; display: flex; flex-wrap: wrap; align-items: center; gap: 10px; max-width: min(560px, calc(100vw - 24px)); padding: 10px 12px; border-radius: 18px;
+  font: 500 13px/1.35 Inter, system-ui, sans-serif; color: var(--tzr-text); background: color-mix(in srgb, var(--tzr-bg) 94%, transparent); border: 1px solid color-mix(in srgb, #34d399 50%, var(--tzr-line2));
+  backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); box-shadow: 0 20px 44px -14px rgba(0, 0, 0, .6), 0 0 0 4px rgba(52, 211, 153, .08);
+  transform: translate(-50%, 140%); opacity: 0; transition: transform .55s var(--tzr-ease), opacity .4s; }
+.tzst-chip.on { transform: translate(-50%, 0); opacity: 1; }
+.tzst-chip.full { border-color: #facc15; box-shadow: 0 20px 44px -14px rgba(0, 0, 0, .6), 0 0 34px -6px rgba(250, 204, 21, .5); }
+.tzst-chip-ic { width: 36px; height: 36px; flex: none; display: grid; place-items: center; border-radius: 12px; font-weight: 800; color: #04121a; background: linear-gradient(135deg, #34d399, #22d3ee); }
+.tzst-chip.on .tzst-chip-ic { animation: tzsPop .6s cubic-bezier(.34, 1.56, .64, 1) .15s both; }
+.tzst-chip.full .tzst-chip-ic { background: linear-gradient(135deg, #facc15, #fb923c); }
+@keyframes tzsPop { from { transform: scale(.3) rotate(-30deg); } }
+.tzst-chip-t { display: grid; gap: 2px; flex: 1; min-width: 180px; } .tzst-chip-t small { color: var(--tzr-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 330px; }
+.tzst-dots { display: flex; gap: 3px; margin-top: 3px; } .tzst-dots i { width: 14px; height: 4px; border-radius: 3px; background: var(--tzr-line); } .tzst-dots i.on { background: #34d399; } .tzst-dots i.now { animation: tzsGlow 1.2s ease-in-out 2; }
+@keyframes tzsGlow { 50% { background: #facc15; box-shadow: 0 0 8px #facc15; } }
+.tzst-chip button { font: 600 12.5px Inter, system-ui, sans-serif; color: var(--tzr-text); background: transparent; border: 1px solid var(--tzr-line2); border-radius: 10px; padding: 7px 10px; cursor: pointer; transition: border-color .2s, background .2s; }
+.tzst-chip button:hover { border-color: var(--tzr-acc); background: color-mix(in srgb, var(--tzr-acc) 10%, transparent); }
+.tzst-chip .tzst-chip-x { border: 0; padding: 6px; opacity: .6; }
+.tzst-recall { flex-basis: 100%; display: grid; gap: 8px; }
+.tzst-flip { position: relative; min-height: 120px; perspective: 900px; cursor: pointer; }
+.tzst-flip > div { position: absolute; inset: 0; display: grid; align-content: center; gap: 4px; padding: 12px 14px; border-radius: 14px; background: var(--tzr-bg2); border: 1px solid var(--tzr-line); backface-visibility: hidden; transition: transform .6s var(--tzr-ease); overflow: auto; }
+.tzst-flip .bk { transform: rotateY(180deg); } .tzst-flip.on .f { transform: rotateY(-180deg); } .tzst-flip.on .bk { transform: none; }
+.tzst-flip small { color: var(--tzr-acc); font-weight: 700; font-size: 11px; text-transform: uppercase; letter-spacing: .08em; } .tzst-flip b { font-size: 15px; } .tzst-flip em { font-size: 11.5px; color: var(--tzr-muted); font-style: normal; } .tzst-flip p { margin: 0; font-size: 13px; }
+.tzst-recall-a { display: flex; gap: 6px; justify-content: flex-end; }
+
+/* ---------- Презентація: шари ---------- */
+.tzst-board, .tzst-black { position: fixed; inset: 0; z-index: 2147482980; display: grid; place-items: end center; padding-bottom: 80px; animation: tzsFade .3s ease both; }
+.tzst-board { background: #fdfdf8; background-image: radial-gradient(rgba(15, 23, 42, .12) 1px, transparent 1px); background-size: 26px 26px; }
+.tzst-board span, .tzst-black span { font: 500 13px Inter, sans-serif; color: rgba(15, 23, 42, .45); }
+.tzst-black { background: #000; cursor: pointer; } .tzst-black span { color: rgba(255, 255, 255, .25); }
+.tzst-spot { position: fixed; inset: 0; z-index: 2147482985; pointer-events: none; animation: tzsFade .3s ease both; }
+@keyframes tzsFade { from { opacity: 0; } }
+.tzst-hb[aria-pressed="true"] { border-color: var(--tzr-acc) !important; background: color-mix(in srgb, var(--tzr-acc) 18%, transparent) !important; }
+
+/* ---------- Опитування ---------- */
+.tzst-poll, .tzst-break { position: fixed; inset: 0; z-index: 2147483001; display: grid; place-items: center; padding: 30px 30px 90px; background: rgba(3, 6, 18, .86); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); animation: tzsFade .3s ease both; font-family: Inter, system-ui, sans-serif; color: #f1f5f9; }
+.tzst-poll.out, .tzst-break.out { animation: tzsOut .3s ease forwards; } @keyframes tzsOut { to { opacity: 0; } }
+.tzst-poll-in { width: min(1100px, 100%); animation: tzsUp .5s var(--tzr-ease) both; } @keyframes tzsUp { from { opacity: 0; transform: translateY(24px); } }
+.tzst-poll-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 18px; }
+.tzst-poll-top .tag { font: 700 14px "JetBrains Mono", ui-monospace, monospace; letter-spacing: .06em; color: #22d3ee; text-transform: uppercase; }
+.tzst-poll h2 { margin: 0 0 26px; font: 700 clamp(24px, 3.4vw, 42px)/1.2 "Space Grotesk", Inter, sans-serif; letter-spacing: -.01em; }
+.tzst-opts { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr)); gap: 14px; }
+.tzst-opt { display: flex; gap: 16px; align-items: center; padding: 18px 20px; border-radius: 18px; background: rgba(255, 255, 255, .05); border: 2px solid rgba(148, 163, 209, .25); font-size: clamp(16px, 1.6vw, 22px); line-height: 1.35; transition: all .45s var(--tzr-ease); animation: tzsUp .5s var(--tzr-ease) both calc(var(--i) * 80ms + 150ms); }
+.tzst-opt kbd { flex: none; width: 44px; height: 44px; display: grid; place-items: center; border-radius: 12px; font: 800 20px "Space Grotesk", sans-serif; color: #04121a; background: linear-gradient(135deg, #22d3ee, #a78bfa); }
+.tzst-opt.ok { border-color: #34d399; background: rgba(52, 211, 153, .16); transform: scale(1.02); box-shadow: 0 0 40px -8px rgba(52, 211, 153, .6); } .tzst-opt.ok kbd { background: #34d399; }
+.tzst-opt.dim { opacity: .35; filter: saturate(.4); }
+.tzst-exp { margin-top: 18px; padding: 14px 18px; border-radius: 14px; background: rgba(34, 211, 238, .08); border-left: 4px solid #22d3ee; font-size: clamp(15px, 1.3vw, 19px); line-height: 1.55; animation: tzsUp .5s var(--tzr-ease) both; }
+.tzst-poll-a, .tzst-break-a { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: flex-end; margin-top: 24px; }
+.tzst-poll-a .hint { margin-right: auto; font-size: 12.5px; color: #8b97b5; }
+.tzst-poll button, .tzst-break button { font: 700 15px Inter, sans-serif; color: #f1f5f9; background: rgba(255, 255, 255, .06); border: 1px solid rgba(148, 163, 209, .35); border-radius: 12px; padding: 11px 18px; cursor: pointer; transition: all .2s; }
+.tzst-poll button:hover:not(:disabled), .tzst-break button:hover { border-color: #22d3ee; background: rgba(34, 211, 238, .12); }
+.tzst-poll button.main { background: linear-gradient(120deg, #22d3ee, #8b5cf6); color: #04121a; border: 0; } .tzst-poll button:disabled { opacity: .4; cursor: default; }
+.tzst-ring { position: relative; width: 64px; height: 64px; padding: 0 !important; border-radius: 50% !important; display: grid; place-items: center; }
+.tzst-ring svg { position: absolute; inset: 0; transform: rotate(-90deg); } .tzst-ring circle { fill: none; stroke-width: 4; } .tzst-ring .bg { stroke: rgba(148, 163, 209, .25); } .tzst-ring .fg { stroke: #22d3ee; stroke-linecap: round; transition: stroke-dashoffset 1s linear, stroke .3s; }
+.tzst-ring b { font: 800 20px "Space Grotesk", sans-serif; }
+.tzst-poll.hurry .tzst-ring .fg { stroke: #f87171; } .tzst-poll.hurry .tzst-ring { animation: tzsShake .5s ease-in-out infinite; }
+@keyframes tzsShake { 25% { transform: rotate(-6deg); } 75% { transform: rotate(6deg); } }
+.tzst-spark { position: fixed; z-index: 2147483003; width: 8px; height: 8px; border-radius: 2px; pointer-events: none; animation: tzsSpark 1s cubic-bezier(.2, .7, .3, 1) forwards; }
+@keyframes tzsSpark { to { transform: translate(var(--dx), var(--dy)) rotate(260deg); opacity: 0; } }
+
+/* ---------- Перерва ---------- */
+.tzst-break-in { display: grid; justify-items: center; gap: 10px; text-align: center; }
+.tzst-break-in small { font: 700 18px "Space Grotesk", sans-serif; letter-spacing: .1em; text-transform: uppercase; color: #facc15; }
+.tzst-break-ring { position: relative; width: min(60vmin, 420px); aspect-ratio: 1; display: grid; place-items: center; }
+.tzst-break-ring svg { position: absolute; inset: 0; transform: rotate(-90deg); } .tzst-break-ring circle { fill: none; stroke-width: 10; } .tzst-break-ring .bg { stroke: rgba(148, 163, 209, .18); } .tzst-break-ring .fg { stroke: #facc15; stroke-linecap: round; transition: stroke-dashoffset 1s linear; }
+.tzst-break-ring b { font: 800 clamp(48px, 12vmin, 110px) "Space Grotesk", sans-serif; font-variant-numeric: tabular-nums; }
+.tzst-break.done .tzst-break-ring b { font-size: clamp(30px, 6vmin, 56px); color: #34d399; animation: tzsPulse 1s ease-in-out infinite; }
+@keyframes tzsPulse { 50% { transform: scale(1.06); } }
+@media print { .tzst-chip, .tzst-pop, .tzst-poll, .tzst-break, .tzst-board, .tzst-black, .tzst-spot { display: none !important; } .tzg { border: 0 !important; background: none !important; } }
+@media (prefers-reduced-motion: reduce) { .tzst-chip, .tzst-opt, .tzst-poll-in, .tzst-flip > div { transition: none !important; animation: none !important; } }

@@ -1,0 +1,1770 @@
+<!DOCTYPE html>
+<html lang="uk" data-theme="dark" class="scroll-smooth">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Лекція №11 (Пара №18): Цифрові підписи: основні вимоги та алгоритми | ТЗІ</title>
+  <!-- seo:start -->
+  <meta name="description" content="ЕЦП, ДСТУ 4145-2002, ISO/IEC 9796 та 14888, схеми GQ, Шнорра, ESIGN.">
+  <meta property="og:type" content="article">
+  <meta property="og:title" content="Лекція №11. Цифрові підписи: основні вимоги та алгоритми">
+  <meta property="og:description" content="ЕЦП, ДСТУ 4145-2002, ISO/IEC 9796 та 14888, схеми GQ, Шнорра, ESIGN.">
+  <meta property="og:locale" content="uk_UA">
+  <!-- seo:end -->
+  <link rel="icon" href="../../assets/img/icon.svg" type="image/svg+xml">
+  <link rel="preload" href="../../assets/fonts/inter-cyrillic-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="../../assets/fonts/fonts.css">
+  <style>
+    /* ================= ROYAL AZURE & SOVEREIGN GOLD CRYPTOGRAPHIC SEAL BLUEPRINT ================= */
+    :root,
+    html[data-theme="dark"] {
+      --bg-main: #090E1A;
+      --bg-elevated: #0D1426;
+      --bg-card: rgba(16, 25, 46, 0.88);
+      --bg-card-solid: #10192E;
+      --bg-inset: #0B1222;
+      --border-subtle: rgba(56, 189, 248, 0.16);
+      --border-strong: rgba(245, 158, 11, 0.48);
+
+      --text-primary: #F8FAFC;
+      --text-secondary: #A5B4CC;
+      --text-muted: #64748B;
+
+      --azure: #38BDF8;
+      --cobalt: #3B82F6;
+      --azure-bg: rgba(56, 189, 248, 0.14);
+      --azure-glow: rgba(56, 189, 248, 0.25);
+
+      --gold: #F59E0B;
+      --gold-bright: #FBBF24;
+      --gold-bg: rgba(245, 158, 11, 0.15);
+      --gold-glow: rgba(245, 158, 11, 0.28);
+
+      --emerald: #10B981;
+      --emerald-bg: rgba(16, 185, 129, 0.15);
+
+      --rose: #F43F5E;
+      --rose-bg: rgba(244, 63, 94, 0.16);
+
+      --grid-line: rgba(56, 189, 248, 0.045);
+      --grid-major: rgba(245, 158, 11, 0.055);
+      --shadow-card: 0 18px 42px -14px rgba(0, 0, 0, 0.82);
+
+      --svg-surface: #0C1324;
+      --svg-surface-2: #15213D;
+      --svg-ink: #F8FAFC;
+      --svg-stroke: #2A3F6E;
+    }
+
+    html[data-theme="light"] {
+      --bg-main: #F7F9FC;
+      --bg-elevated: #FFFFFF;
+      --bg-card: rgba(255, 255, 255, 0.95);
+      --bg-card-solid: #FFFFFF;
+      --bg-inset: #EEF2F8;
+      --border-subtle: rgba(29, 78, 216, 0.13);
+      --border-strong: rgba(180, 83, 9, 0.44);
+
+      --text-primary: #0F172A;
+      --text-secondary: #475569;
+      --text-muted: #64748B;
+
+      --azure: #1D4ED8;
+      --cobalt: #2563EB;
+      --azure-bg: rgba(29, 78, 216, 0.09);
+      --azure-glow: rgba(29, 78, 216, 0.14);
+
+      --gold: #B45309;
+      --gold-bright: #D97706;
+      --gold-bg: rgba(180, 83, 9, 0.10);
+      --gold-glow: rgba(180, 83, 9, 0.15);
+
+      --emerald: #059669;
+      --emerald-bg: rgba(5, 150, 105, 0.11);
+
+      --rose: #E11D48;
+      --rose-bg: rgba(225, 29, 72, 0.11);
+
+      --grid-line: rgba(29, 78, 216, 0.04);
+      --grid-major: rgba(180, 83, 9, 0.055);
+      --shadow-card: 0 12px 30px -10px rgba(15, 23, 42, 0.08);
+
+      --svg-surface: #F1F5F9;
+      --svg-surface-2: #E2E8F0;
+      --svg-ink: #0F172A;
+      --svg-stroke: #94A3B8;
+    }
+
+    /* ================= BASE & ARCHITECTURAL SURFACES ================= */
+    body {
+      background-color: var(--bg-main);
+      color: var(--text-primary);
+      background-image:
+        linear-gradient(var(--grid-major) 1px, transparent 1px),
+        linear-gradient(90deg, var(--grid-major) 1px, transparent 1px),
+        linear-gradient(var(--grid-line) 1px, transparent 1px),
+        linear-gradient(90deg, var(--grid-line) 1px, transparent 1px);
+      background-size: 120px 120px, 120px 120px, 24px 24px, 24px 24px;
+      transition: background-color 0.35s ease, color 0.35s ease;
+      overflow-x: hidden;
+    }
+
+    h1, h2, h3, .font-display {
+      font-family: 'Plus Jakarta Sans', 'Inter', sans-serif;
+    }
+
+    .rs-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border-subtle);
+      box-shadow: var(--shadow-card);
+      backdrop-filter: blur(14px);
+      transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.25s ease, box-shadow 0.25s ease, background-color 0.35s ease;
+    }
+    .rs-card:hover {
+      border-color: var(--border-strong);
+      box-shadow: 0 18px 42px -14px var(--gold-glow), var(--shadow-card);
+    }
+
+    .rs-inset {
+      background: var(--bg-inset);
+      border: 1px solid var(--border-subtle);
+      transition: background-color 0.35s ease, border-color 0.35s ease;
+    }
+
+    .c-primary { color: var(--text-primary); }
+    .c-secondary { color: var(--text-secondary); }
+    .c-muted { color: var(--text-muted); }
+    .c-azure { color: var(--azure); }
+    .c-gold { color: var(--gold-bright); }
+    .c-emerald { color: var(--emerald); }
+    .c-rose { color: var(--rose); }
+
+    .b-azure { background: var(--azure-bg); border: 1px solid color-mix(in srgb, var(--azure) 42%, transparent); color: var(--azure); }
+    .b-gold { background: var(--gold-bg); border: 1px solid color-mix(in srgb, var(--gold) 44%, transparent); color: var(--gold-bright); }
+    .b-emerald { background: var(--emerald-bg); border: 1px solid color-mix(in srgb, var(--emerald) 40%, transparent); color: var(--emerald); }
+    .b-rose { background: var(--rose-bg); border: 1px solid color-mix(in srgb, var(--rose) 42%, transparent); color: var(--rose); }
+
+    .nav-link {
+      color: var(--text-secondary);
+      border: 1px solid transparent;
+      transition: all 0.22s ease;
+    }
+    .nav-link:hover { color: var(--text-primary); }
+    .nav-link.active {
+      color: var(--gold-bright);
+      background: var(--gold-bg);
+      border-color: var(--border-strong);
+    }
+
+    /* Scroll Reveal */
+    .reveal {
+      opacity: 0;
+      transform: translateY(22px);
+      transition: opacity 0.65s cubic-bezier(0.22, 1, 0.36, 1), transform 0.65s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .reveal.visible {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    /* ================= SVG ANIMATIONS ================= */
+    @keyframes spinCW { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+    @keyframes spinCCW { from { transform: rotate(360deg); } to { transform: rotate(0deg); } }
+    @keyframes dashFlow { to { stroke-dashoffset: -48; } }
+    @keyframes penWrite {
+      0%, 100% { transform: translate(0px, 0px) rotate(0deg); }
+      35% { transform: translate(8px, -4px) rotate(-4deg); }
+      70% { transform: translate(15px, 2px) rotate(3deg); }
+    }
+    @keyframes sealGlow {
+      0%, 100% { filter: drop-shadow(0 0 8px rgba(245, 158, 11, 0.45)); opacity: 0.94; }
+      50% { filter: drop-shadow(0 0 22px rgba(56, 189, 248, 0.85)); opacity: 1; }
+    }
+    @keyframes floatY {
+      0%, 100% { transform: translateY(0px); }
+      50% { transform: translateY(-5px); }
+    }
+
+    .orbit-cw { transform-box: fill-box; transform-origin: center; animation: spinCW 24s linear infinite; }
+    .orbit-ccw { transform-box: fill-box; transform-origin: center; animation: spinCCW 17s linear infinite; }
+    .stream-fast { stroke-dasharray: 8 8; animation: dashFlow 0.95s linear infinite; }
+    .stream-med { stroke-dasharray: 6 10; animation: dashFlow 1.8s linear infinite; }
+    .pen-anim { transform-box: fill-box; transform-origin: bottom left; animation: penWrite 3.2s ease-in-out infinite; }
+    .seal-glow { animation: sealGlow 3.2s ease-in-out infinite; }
+    .float-slow { animation: floatY 4.2s ease-in-out infinite; }
+
+    .diag71-node {
+      cursor: pointer;
+      transition: filter 0.2s ease, transform 0.2s ease;
+    }
+    .diag71-node:hover {
+      filter: brightness(1.15);
+    }
+
+    /* Custom Scrollbar */
+    ::-webkit-scrollbar { width: 8px; height: 8px; }
+    ::-webkit-scrollbar-track { background: var(--bg-main); }
+    ::-webkit-scrollbar-thumb { background: var(--svg-stroke); border-radius: 999px; }
+    ::-webkit-scrollbar-thumb:hover { background: var(--gold); }
+  </style>
+  <link rel="stylesheet" href="../../assets/lecture/tw/lecture-11.css">
+  <link rel="stylesheet" href="../../assets/lecture/fx.min.css">
+  <link rel="stylesheet" href="../../assets/lecture/scenes.min.css">
+  <link rel="stylesheet" href="../../assets/lecture/reader.min.css">
+</head>
+<body class="font-sans antialiased">
+
+  <!-- TOP READING PROGRESS BAR -->
+  <div class="fixed top-0 left-0 w-full h-1 z-50" style="background: var(--border-subtle);">
+    <div id="readingProgress" class="h-full w-0 transition-all duration-100" style="background: linear-gradient(90deg, var(--azure), var(--gold), var(--emerald));"></div>
+  </div>
+
+  <!-- STICKY HEADER & SCROLLSPY NAVIGATION -->
+  <header class="sticky top-1 z-40 max-w-7xl mx-auto px-4 sm:px-6 pt-3">
+    <nav class="rs-card rounded-2xl px-4 py-2.5 flex items-center justify-between gap-3">
+      <a href="#hero" class="flex items-center gap-2.5 shrink-0 group">
+        <span class="w-9 h-9 rounded-xl flex items-center justify-center font-mono font-extrabold text-sm text-white shadow-lg transition-transform group-hover:scale-105" style="background: linear-gradient(135deg, var(--cobalt), var(--gold));">
+          11
+        </span>
+        <div class="leading-tight">
+          <div class="text-[11px] font-mono uppercase tracking-wider c-gold font-bold">ТЗІ · Пара №18</div>
+          <div class="text-sm font-extrabold c-primary">Цифрові підписи</div>
+        </div>
+      </a>
+
+      <!-- Desktop Links -->
+      <div class="hidden xl:flex items-center gap-1 text-xs font-semibold">
+        <a href="#sec-01" class="nav-link px-2.5 py-1.5 rounded-xl">І. Основи &amp; RSA</a>
+        <a href="#sec-02" class="nav-link px-2.5 py-1.5 rounded-xl">ІІ. Стандарти &amp; Рис. 7.1</a>
+        <a href="#sec-02-1" class="nav-link px-2.5 py-1.5 rounded-xl">ІІ.1 GQ (ID)</a>
+        <a href="#sec-02-2" class="nav-link px-2.5 py-1.5 rounded-xl">ІІ.2 Шнорр</a>
+        <a href="#sec-02-3" class="nav-link px-2.5 py-1.5 rounded-xl">ІІ.3–4 ESIGN &amp; 9796</a>
+        <a href="#sec-plain" class="nav-link px-2.5 py-1.5 rounded-xl">Простою мовою</a>
+        <a href="#sec-quiz" class="nav-link px-2.5 py-1.5 rounded-xl">Самоконтроль</a>
+      </div>
+
+      <!-- Lecturer Badge & Theme Toggle -->
+      <div class="flex items-center gap-2">
+        <span class="hidden md:inline-block text-[11px] font-mono px-2.5 py-1 rounded-lg b-gold font-semibold">
+          Микола Пошивак
+        </span>
+
+        <!-- Dark / Light Theme Switcher -->
+        <button id="themeToggle" type="button" aria-label="Перемкнути темну або світлу тему" title="Перемкнути темну/світлу тему"
+          class="relative w-14 h-8 rounded-full p-1 flex items-center justify-between border transition-all duration-300 cursor-pointer shrink-0"
+          style="background: var(--bg-inset); border-color: var(--border-strong);">
+          <span class="text-xs pl-1 select-none" aria-hidden="true">🌙</span>
+          <span class="text-xs pr-1 select-none" aria-hidden="true">☀️</span>
+          <span id="themeKnob" class="absolute left-1 top-1 w-6 h-6 rounded-full shadow-md transition-transform duration-300 flex items-center justify-center text-[11px] text-white"
+            style="background: var(--gold);">☾</span>
+        </button>
+
+        <button id="mobileMenuBtn" type="button" class="xl:hidden p-2 rounded-xl border c-primary cursor-pointer" style="border-color: var(--border-subtle);" aria-label="Меню">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16"/></svg>
+        </button>
+      </div>
+    </nav>
+
+    <!-- Mobile Dropdown -->
+    <div id="mobileMenu" class="hidden xl:hidden mt-2 rs-card rounded-2xl p-3 grid grid-cols-2 gap-2 text-xs font-semibold">
+      <a href="#sec-01" class="mobile-nav-item px-3 py-2 rounded-xl rs-inset c-primary">І. ЕЦП на прикладі RSA</a>
+      <a href="#sec-02" class="mobile-nav-item px-3 py-2 rounded-xl rs-inset c-primary">ІІ. Стандарти &amp; Рис. 7.1</a>
+      <a href="#sec-02-1" class="mobile-nav-item px-3 py-2 rounded-xl rs-inset c-primary">ІІ.1 GQ-схема (ДТС)</a>
+      <a href="#sec-02-2" class="mobile-nav-item px-3 py-2 rounded-xl rs-inset c-primary">ІІ.2 Підпис Шнорра</a>
+      <a href="#sec-02-3" class="mobile-nav-item px-3 py-2 rounded-xl rs-inset c-primary">ІІ.3–4 ESIGN &amp; 9796</a>
+      <a href="#sec-plain" class="mobile-nav-item px-3 py-2 rounded-xl rs-inset c-primary">💡 Простою мовою (8)</a>
+      <a href="#sec-quiz" class="mobile-nav-item col-span-2 px-3 py-2 rounded-xl b-gold text-center">🎯 Самоконтроль (6)</a>
+    </div>
+  </header>
+
+  <main class="max-w-7xl mx-auto px-4 sm:px-6 pb-24">
+
+    <!-- ==================== HERO SECTION ==================== -->
+    <section id="hero" class="pt-10 sm:pt-14 pb-12">
+      <div class="grid lg:grid-cols-12 gap-8 items-center">
+        <!-- Left Text -->
+        <div class="lg:col-span-7 space-y-6">
+          <div class="flex flex-wrap gap-2">
+            <span class="inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-mono font-bold b-azure">
+              <span class="w-2 h-2 rounded-full animate-ping" style="background: var(--azure);"></span>
+              Дисципліна: Технології захисту інформації · Лекція №11 (Пара №18)
+            </span>
+            <span class="inline-flex items-center px-3 py-1 rounded-full text-xs font-mono font-bold b-gold">
+              Викладач: Микола Пошивак
+            </span>
+          </div>
+
+          <h1 class="text-3xl sm:text-5xl font-extrabold tracking-tight leading-[1.12] c-primary">
+            Лекція №11 «Цифрові підписи:
+            <span class="block mt-1.5 bg-clip-text text-transparent" style="background-image: linear-gradient(90deg, var(--azure), var(--gold-bright), var(--emerald));">
+              основні вимоги та алгоритми»
+            </span>
+          </h1>
+
+          <p class="c-secondary text-base sm:text-lg leading-relaxed max-w-2xl">
+            Без води: криптографічна природа ЕЦП (<strong class="c-primary">Діффі — Хеллман, RSA</strong>), законодавство України та стандарти <span class="font-mono c-azure font-bold">ISO/IEC 9796, 14888, ДСТУ 4145-2002</span>, ідентифікаційна <strong class="c-gold">GQ-схема</strong>, компактний підпис <strong class="c-azure">Клауса Шнорра</strong>, швидкісний <strong class="c-emerald">ESIGN</strong> та схеми з відновленням повідомлення.
+          </p>
+
+          <!-- 5-Point Plan Cards -->
+          <div class="grid sm:grid-cols-2 lg:grid-cols-3 gap-2.5 pt-1 text-xs">
+            <a href="#sec-01" class="rs-card rounded-xl p-3 flex items-center gap-2.5 group">
+              <span class="font-mono font-bold px-2 py-1 rounded-lg b-azure">І</span>
+              <span class="font-bold c-primary group-hover:c-azure transition">ЕЦП на прикладі RSA &amp; вимоги</span>
+            </a>
+            <a href="#sec-02" class="rs-card rounded-xl p-3 flex items-center gap-2.5 group">
+              <span class="font-mono font-bold px-2 py-1 rounded-lg b-gold">ІІ</span>
+              <span class="font-bold c-primary group-hover:c-gold transition">Стандарти та Рис. 7.1</span>
+            </a>
+            <a href="#sec-02-1" class="rs-card rounded-xl p-3 flex items-center gap-2.5 group">
+              <span class="font-mono font-bold px-2 py-1 rounded-lg b-azure">ІІ.1</span>
+              <span class="font-bold c-primary group-hover:c-azure transition">GQ-схема (Гіллоу–Куіскуотера)</span>
+            </a>
+            <a href="#sec-02-2" class="rs-card rounded-xl p-3 flex items-center gap-2.5 group">
+              <span class="font-mono font-bold px-2 py-1 rounded-lg b-gold">ІІ.2</span>
+              <span class="font-bold c-primary group-hover:c-gold transition">Підпис Клауса Шнорра</span>
+            </a>
+            <a href="#sec-02-3" class="rs-card rounded-xl p-3 flex items-center gap-2.5 sm:col-span-2 group">
+              <span class="font-mono font-bold px-2 py-1 rounded-lg b-emerald">ІІ.3–4</span>
+              <span class="font-bold c-primary group-hover:c-emerald transition">ESIGN (n = p²q) та ЕЦП з відновленням (ISO 9796)</span>
+            </a>
+          </div>
+        </div>
+
+        <!-- Right Custom Animated Hero SVG: Cryptographic Scroll, Rotating Gold/Azure Seal, Fingerprint Waves & Glowing Signature Pen -->
+        <div class="lg:col-span-5">
+          <div class="rs-card rounded-3xl p-5 sm:p-6 relative overflow-hidden">
+            <div class="flex items-center justify-between text-[11px] font-mono c-muted mb-2">
+              <span>SOVEREIGN SEAL // L11.P18</span>
+              <span class="c-gold font-bold">S = Mᵈ mod n · Sᵉ ≡ M</span>
+            </div>
+
+            <svg viewBox="0 0 430 390" class="w-full h-auto" role="img" aria-label="Анімований криптографічний сувій із печаткою безпеки, хвилями цифрового відбитка та пером підпису">
+              <defs>
+                <radialGradient id="sealAmbient" cx="50%" cy="50%" r="50%">
+                  <stop offset="0%" stop-color="#38BDF8" stop-opacity="0.30" />
+                  <stop offset="60%" stop-color="#F59E0B" stop-opacity="0.14" />
+                  <stop offset="100%" stop-color="#090E1A" stop-opacity="0" />
+                </radialGradient>
+                <linearGradient id="penGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                  <stop offset="0%" style="stop-color: var(--azure);" />
+                  <stop offset="100%" style="stop-color: var(--gold-bright);" />
+                </linearGradient>
+              </defs>
+
+              <!-- Ambient Halo -->
+              <circle cx="215" cy="195" r="172" fill="url(#sealAmbient)" />
+
+              <!-- Outer Frame & Document Scroll -->
+              <rect x="64" y="34" width="268" height="310" rx="22" fill="var(--svg-surface)" stroke="var(--azure)" stroke-opacity="0.45" stroke-width="2" />
+              <rect x="82" y="50" width="232" height="278" rx="14" fill="var(--svg-surface-2)" stroke="var(--svg-stroke)" stroke-width="1.6" />
+
+              <!-- Rolled Top Scroll Curl -->
+              <path d="M 82 66 C 62 66, 62 38, 86 38 H 314 C 330 38, 330 62, 314 62" fill="var(--svg-surface)" stroke="var(--azure)" stroke-width="2" />
+
+              <!-- Document Text Bars & Flowing Binary Hash Stream -->
+              <g fill="var(--azure)" fill-opacity="0.35">
+                <rect x="108" y="80" width="160" height="7" rx="3.5" />
+                <rect x="108" y="98" width="180" height="7" rx="3.5" />
+                <rect x="108" y="116" width="140" height="7" rx="3.5" />
+                <rect x="108" y="134" width="172" height="7" rx="3.5" />
+              </g>
+              <line x1="108" y1="156" x2="292" y2="156" stroke="var(--gold-bright)" stroke-width="2" class="stream-fast" />
+              <text x="200" y="172" text-anchor="middle" fill="var(--azure)" font-family="JetBrains Mono" font-size="8.5" font-weight="700">
+                01001101 · H(M) · 10110010
+              </text>
+
+              <!-- Calligraphic Signature Line & Stroke -->
+              <line x1="176" y1="274" x2="290" y2="274" stroke="var(--svg-stroke)" stroke-width="1.5" />
+              <path d="M 184 264 C 194 236, 206 234, 204 262 C 202 276, 222 246, 232 256 C 238 263, 248 250, 268 258"
+                    fill="none" stroke="var(--gold-bright)" stroke-width="2.6" stroke-linecap="round" class="stream-med" />
+
+              <!-- Glowing Signature Pen (Animated Writing Motion) -->
+              <g class="pen-anim" transform="translate(274, 248)">
+                <polygon points="0,0 10,-22 20,-12" fill="var(--gold-bright)" />
+                <rect x="14" y="-88" width="15" height="74" rx="5" transform="rotate(42 14 -14)" fill="url(#penGrad)" stroke="#ffffff" stroke-width="1.2" />
+              </g>
+
+              <!-- Rotating Sovereign Gold & Royal Azure Cryptographic Seal (Bottom Left) -->
+              <g transform="translate(122, 266)" class="seal-glow">
+                <!-- Ribbon Tails -->
+                <polygon points="-16,32 -26,76 -10,66 0,76 4,34" fill="var(--cobalt)" stroke="var(--azure)" stroke-width="1.4" />
+                <polygon points="16,32 26,76 10,66 0,76 -4,34" fill="var(--gold)" stroke="var(--gold-bright)" stroke-width="1.4" />
+
+                <!-- Outer Rotating Rosette -->
+                <g class="orbit-cw">
+                  <circle cx="0" cy="0" r="42" fill="var(--svg-surface)" stroke="var(--gold-bright)" stroke-width="2.6" stroke-dasharray="7 4" />
+                  <circle cx="0" cy="0" r="33" fill="none" stroke="var(--azure)" stroke-width="1.8" stroke-dasharray="10 5" />
+                </g>
+
+                <!-- Inner Shield Emblem -->
+                <path d="M 0 -22 L 20 -13 V 3 C 20 16 11 24 0 30 C -11 24 -20 16 -20 3 V -13 Z"
+                      fill="var(--azure-bg)" stroke="var(--gold-bright)" stroke-width="2.2" />
+                <path d="M -7 2 L -2 7 L 9 -5" fill="none" stroke="var(--emerald)" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" />
+              </g>
+
+              <text x="215" y="374" text-anchor="middle" fill="var(--text-muted)" font-family="JetBrains Mono" font-size="9.5">
+                ДСТУ 4145-2002 · ISO/IEC 9796 · ISO/IEC 14888 · SCHNORR · ESIGN
+              </text>
+            </svg>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== SECTION I: ПОНЯТТЯ ПРО ЦИФРОВИЙ ПІДПИС (НА ПРИКЛАДІ RSA), ВИМОГИ ДО НЬОГО ==================== -->
+    <section id="sec-01" class="pt-14 space-y-8 reveal">
+      <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-3 pb-4 border-b" style="border-color: var(--border-subtle);">
+        <div>
+          <span class="font-mono text-xs uppercase tracking-widest c-azure font-bold">Розділ І</span>
+          <h2 class="text-2xl sm:text-3xl font-extrabold c-primary mt-1">Поняття про цифровий підпис (на прикладі RSA), вимоги до нього</h2>
+        </div>
+        <span class="font-mono text-xs c-muted">Діффі і Хеллман · S = Mᵈ mod n · Закони України</span>
+      </div>
+
+      <!-- Official Definition & Two Goals -->
+      <div class="grid lg:grid-cols-12 gap-6">
+        <div class="lg:col-span-7 rs-card rounded-2xl p-6 space-y-3 border-l-4" style="border-left-color: var(--azure);">
+          <div class="font-mono text-xs font-bold c-azure uppercase">Офіційне визначення ЕЦП</div>
+          <p class="text-sm c-secondary leading-relaxed">
+            <strong class="c-primary">Електронний цифровий підпис (ЕЦП)</strong> — реквізит електронного документа, призначений для захисту даного електронного документа від підробки, отриманий у результаті криптографічного перетворення інформації з використанням <strong class="c-gold">закритого ключа ЕЦП</strong>, що дозволяє <strong class="c-primary">ідентифікувати власника сертифіката ключа підпису</strong>, а також <strong class="c-primary">установити відсутність перекручування інформації</strong> в електронному документі.
+          </p>
+          <div class="rs-inset rounded-xl p-3.5 text-xs c-secondary leading-relaxed">
+            <strong class="c-primary">Законодавство України:</strong> відносини електронних документів та підписів регулюються Законами України <em class="c-azure">«Про електронні документи та електронний документообіг»</em> та <em class="c-azure">«Про електронний цифровий підпис»</em> (чинний державний стандарт — <span class="font-mono c-gold font-bold">ДСТУ 4145-2002</span>).
+          </div>
+        </div>
+
+        <div class="lg:col-span-5 space-y-4">
+          <div class="rs-card rounded-2xl p-5 space-y-2.5">
+            <div class="font-mono text-xs font-bold c-gold uppercase">Дві цілі особистого підпису (аналогія з паперовим)</div>
+            <div class="rs-inset rounded-xl p-3 text-xs sm:text-sm c-secondary">
+              <strong class="c-primary">1. Істинність документа:</strong> отримувач може впевнитися у справжності документа, звіривши підпис зі зразком.
+            </div>
+            <div class="rs-inset rounded-xl p-3 text-xs sm:text-sm c-secondary">
+              <strong class="c-primary">2. Неспростовність (авторство):</strong> юридична гарантія авторства — відправник не зможе відмовитися від підписаного листа.
+            </div>
+          </div>
+
+          <div class="rs-card rounded-2xl p-5 space-y-2 font-mono text-xs">
+            <div class="font-bold c-emerald uppercase">Ідея В. Діффі та М. Хеллмана на базі RSA</div>
+            <div class="grid grid-cols-2 gap-2.5 text-center pt-1">
+              <div class="rs-inset rounded-xl p-2.5">
+                <div class="text-[10px] c-muted">Накладання (ключ d)</div>
+                <div class="text-sm font-extrabold c-gold mt-0.5">S = Mᵈ mod n</div>
+              </div>
+              <div class="rs-inset rounded-xl p-2.5">
+                <div class="text-[10px] c-muted">Перевірка (ключ e)</div>
+                <div class="text-sm font-extrabold c-emerald mt-0.5">Sᵉ mod n = M</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Animated SVG: RSA Digital Signature Flow -->
+      <div class="rs-card rounded-3xl p-5 sm:p-6">
+        <div class="flex flex-wrap items-center justify-between gap-2 text-[11px] font-mono c-muted mb-3">
+          <span class="font-bold c-azure">СХЕМА ФОРМУВАННЯ ТА ПЕРЕВІРКИ ЕЦП НА БАЗІ RSA</span>
+          <span class="c-gold font-bold">Приватний ключ d (підпис) · Публічний ключ e (перевірка)</span>
+        </div>
+        <div class="overflow-x-auto">
+          <svg viewBox="0 0 900 185" class="w-full min-w-[680px] h-auto" role="img" aria-label="Анімована схема формування та перевірки цифрового підпису RSA">
+            <!-- Data Stream -->
+            <line x1="126" y1="108" x2="185" y2="108" stroke="var(--azure)" stroke-width="2.5" class="stream-fast" />
+            <line x1="345" y1="108" x2="545" y2="108" stroke="var(--gold-bright)" stroke-width="2.8" class="stream-fast" />
+            <line x1="705" y1="108" x2="760" y2="108" stroke="var(--emerald)" stroke-width="2.5" class="stream-fast" />
+
+            <!-- Parallel M line from Sender to Receiver for comparison -->
+            <path d="M 70 142 V 168 H 824 V 142" fill="none" stroke="var(--azure)" stroke-width="1.8" stroke-dasharray="5 5" />
+            <text x="447" y="160" text-anchor="middle" fill="var(--azure)" font-family="JetBrains Mono" font-size="10" font-weight="700">Відкрите повідомлення M передається разом із підписом (M, S)</text>
+
+            <!-- Private key d -> Sign -->
+            <line x1="265" y1="26" x2="265" y2="74" stroke="var(--gold-bright)" stroke-width="2.2" class="stream-fast" />
+            <rect x="200" y="6" width="130" height="24" rx="7" fill="var(--gold-bg)" stroke="var(--gold-bright)" stroke-width="1.5" />
+            <text x="265" y="22" text-anchor="middle" fill="var(--gold-bright)" font-family="JetBrains Mono" font-size="10" font-weight="800">Приватний ключ d</text>
+
+            <!-- Public key e -> Verify -->
+            <line x1="625" y1="26" x2="625" y2="74" stroke="var(--azure)" stroke-width="2.2" class="stream-fast" />
+            <rect x="560" y="6" width="130" height="24" rx="7" fill="var(--azure-bg)" stroke="var(--azure)" stroke-width="1.5" />
+            <text x="625" y="22" text-anchor="middle" fill="var(--azure)" font-family="JetBrains Mono" font-size="10" font-weight="800">Публічний ключ e</text>
+
+            <!-- Document M -->
+            <rect x="14" y="76" width="112" height="64" rx="12" fill="var(--svg-surface)" stroke="var(--azure)" stroke-width="2" />
+            <text x="70" y="104" text-anchor="middle" fill="var(--azure)" font-family="JetBrains Mono" font-size="14" font-weight="800">Документ M</text>
+            <text x="70" y="123" text-anchor="middle" fill="var(--text-muted)" font-family="Inter" font-size="9.5">Відправник</text>
+
+            <!-- Sign Box -->
+            <rect x="185" y="74" width="160" height="68" rx="14" fill="var(--svg-surface-2)" stroke="var(--gold-bright)" stroke-width="2.2" />
+            <text x="265" y="104" text-anchor="middle" fill="var(--gold-bright)" font-family="JetBrains Mono" font-size="14" font-weight="800">S = Mᵈ mod n</text>
+            <text x="265" y="124" text-anchor="middle" fill="var(--text-secondary)" font-family="Inter" font-size="10">Генерація підпису</text>
+
+            <!-- Pair (M, S) in Channel -->
+            <rect x="392" y="84" width="106" height="46" rx="10" fill="var(--gold-bg)" stroke="var(--gold)" stroke-width="1.6" />
+            <text x="445" y="105" text-anchor="middle" fill="var(--gold-bright)" font-family="JetBrains Mono" font-size="12" font-weight="800">(M, S)</text>
+            <text x="445" y="121" text-anchor="middle" fill="var(--text-primary)" font-family="Inter" font-size="9">Канал зв'язку</text>
+
+            <!-- Verify Box -->
+            <rect x="545" y="74" width="160" height="68" rx="14" fill="var(--svg-surface-2)" stroke="var(--azure)" stroke-width="2.2" />
+            <text x="625" y="104" text-anchor="middle" fill="var(--azure)" font-family="JetBrains Mono" font-size="14" font-weight="800">M' = Sᵉ mod n</text>
+            <text x="625" y="124" text-anchor="middle" fill="var(--text-secondary)" font-family="Inter" font-size="10">Верифікація</text>
+
+            <!-- Check Result -->
+            <rect x="760" y="76" width="128" height="64" rx="12" fill="var(--emerald-bg)" stroke="var(--emerald)" stroke-width="2.2" />
+            <text x="824" y="104" text-anchor="middle" fill="var(--emerald)" font-family="JetBrains Mono" font-size="13" font-weight="800">M' == M ?</text>
+            <text x="824" y="123" text-anchor="middle" fill="var(--text-primary)" font-family="Inter" font-size="9.5">ТАК = Дійсний</text>
+          </svg>
+        </div>
+      </div>
+
+      <!-- 3 Properties & 5 Mandatory Requirements -->
+      <div class="grid lg:grid-cols-12 gap-6">
+        <div class="lg:col-span-5 rs-card rounded-2xl p-6 space-y-3">
+          <div class="font-mono text-xs font-bold c-azure uppercase">3 обов'язкові властивості цифрового підпису</div>
+          <div class="space-y-2.5 text-xs sm:text-sm">
+            <div class="rs-inset rounded-xl p-3.5"><strong class="c-azure font-mono">1.</strong> Можливість перевірити автора, дату й час створення підпису.</div>
+            <div class="rs-inset rounded-xl p-3.5"><strong class="c-azure font-mono">2.</strong> Можливість автентифікувати повідомлення безпосередньо під час створення підпису.</div>
+            <div class="rs-inset rounded-xl p-3.5"><strong class="c-azure font-mono">3.</strong> Можливість перевірки підпису третьою стороною (судом/арбітром) для вирішення суперечок.</div>
+          </div>
+        </div>
+
+        <div class="lg:col-span-7 rs-card rounded-2xl p-6 space-y-3">
+          <div class="font-mono text-xs font-bold c-gold uppercase">5 технічних вимог до цифрового підпису</div>
+          <div class="grid sm:grid-cols-2 gap-2.5 text-xs">
+            <div class="rs-inset rounded-xl p-3"><strong class="c-gold font-mono">1. Бітовий відбиток:</strong> підпис має бути унікальним бітовим відбитком повідомлення, що підписується.</div>
+            <div class="rs-inset rounded-xl p-3"><strong class="c-gold font-mono">2. Унікальність автора:</strong> використовує секретну інформацію відправника для запобігання підробці чи відмові.</div>
+            <div class="rs-inset rounded-xl p-3"><strong class="c-emerald font-mono">3. Легкість створення:</strong> обчислення підпису власником ключа має бути швидким та простим.</div>
+            <div class="rs-inset rounded-xl p-3"><strong class="c-emerald font-mono">4. Компактність:</strong> малий розмір підпису, щоб не перевантажувати канали зв'язку.</div>
+            <div class="rs-inset rounded-xl p-3 sm:col-span-2"><strong class="c-rose font-mono">5. Неможливість фальсифікації:</strong> розрахунково неможливо підробити ЕЦП ні створенням нового повідомлення під існуючий підпис, ні підробкою підпису під задане повідомлення.</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- INTERACTIVE LAB 1: RSA DIGITAL SIGNATURE SIMULATOR -->
+      <div id="lab-1" class="rs-card rounded-3xl p-6 sm:p-8 space-y-6" style="border-color: var(--border-strong);">
+        <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+          <div>
+            <span class="font-mono text-xs uppercase tracking-wider c-gold font-bold">Лабораторія 1 · Реальна BigInt-арифметика RSA ЕЦП</span>
+            <h3 class="text-xl sm:text-2xl font-extrabold c-primary mt-0.5">Живий симулятор ЕЦП на базі RSA (S = Mᵈ mod n, Sᵉ mod n = M)</h3>
+            <p class="text-xs sm:text-sm c-secondary mt-1">Підпишіть документ закритим ключем <span class="font-mono c-gold font-bold">d</span>, а потім перевірте стійкість до підміни документа або підробки підпису чужим ключем!</p>
+          </div>
+
+          <div class="flex flex-wrap gap-2 shrink-0 font-mono text-xs">
+            <button id="rsaSignBtn" type="button" class="px-4 py-2.5 rounded-xl font-bold text-white cursor-pointer transition hover:opacity-90" style="background: linear-gradient(90deg, var(--cobalt), var(--gold));">
+              ✍️ Підписати ключем d
+            </button>
+          </div>
+        </div>
+
+        <!-- Document Input + Tamper Controls -->
+        <div class="grid lg:grid-cols-12 gap-4 items-end">
+          <div class="lg:col-span-6 space-y-1.5">
+            <label for="rsaDocInput" class="block font-mono text-xs font-bold c-azure">Електронний документ (текст або сума переказу):</label>
+            <input id="rsaDocInput" type="text" value="Договір №18: Переказати 25 000 грн"
+              class="w-full rounded-xl px-4 py-2.5 font-mono text-sm font-bold border outline-none"
+              style="background: var(--bg-inset); color: var(--text-primary); border-color: var(--border-strong);" />
+          </div>
+          <div class="lg:col-span-6 flex flex-wrap gap-2">
+            <button id="rsaTamperDocBtn" type="button" class="flex-1 px-3.5 py-2.5 rounded-xl text-xs font-mono font-bold b-rose cursor-pointer transition">
+              ⚡ Підмінити 1 символ у документі
+            </button>
+            <button id="rsaForgeSigBtn" type="button" class="flex-1 px-3.5 py-2.5 rounded-xl text-xs font-mono font-bold b-gold cursor-pointer transition">
+              🕵️ Підробити підпис чужим ключем
+            </button>
+          </div>
+        </div>
+
+        <!-- Cryptographic Parameters & Output -->
+        <div class="grid md:grid-cols-3 gap-4 font-mono text-xs">
+          <div class="rs-inset rounded-2xl p-4 space-y-1">
+            <div class="c-muted">1. Відбиток документа M = H(Doc) mod n:</div>
+            <div id="rsaHashM" class="text-sm sm:text-base font-extrabold c-azure break-all">—</div>
+            <div class="text-[10.5px] c-muted">Публічний ключ: (e = 65537, n = 3233·1009…)</div>
+          </div>
+
+          <div class="rs-inset rounded-2xl p-4 space-y-1">
+            <div class="c-muted">2. Цифровий підпис S = Mᵈ mod n:</div>
+            <div id="rsaSigS" class="text-sm sm:text-base font-extrabold c-gold break-all">—</div>
+            <div id="rsaSigState" class="text-[10.5px] c-emerald font-bold">Створено власником закритого ключа d</div>
+          </div>
+
+          <div class="rs-inset rounded-2xl p-4 space-y-1">
+            <div class="c-muted">3. Відновлене верифікатором M' = Sᵉ mod n:</div>
+            <div id="rsaRecoveredM" class="text-sm sm:text-base font-extrabold c-primary break-all">—</div>
+            <div class="text-[10.5px] c-muted">Порівняння: M' == M</div>
+          </div>
+        </div>
+
+        <!-- Verification Verdict -->
+        <div id="rsaVerifyBanner" class="rounded-2xl p-4 b-emerald text-xs sm:text-sm leading-relaxed font-semibold"></div>
+      </div>
+    </section>
+
+    <!-- ==================== SECTION II: ОСНОВНІ АЛГОРИТМИ ЕЦП (СТАНДАРТИ, КЛАСИФІКАЦІЯ, ТЕРМІНИ) ==================== -->
+    <section id="sec-02" class="pt-16 space-y-8 reveal">
+      <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-3 pb-4 border-b" style="border-color: var(--border-subtle);">
+        <div>
+          <span class="font-mono text-xs uppercase tracking-widest c-gold font-bold">Розділ ІІ</span>
+          <h2 class="text-2xl sm:text-3xl font-extrabold c-primary mt-1">Основні алгоритми ЕЦП: стандарти, класифікація та термінологія</h2>
+        </div>
+        <span class="font-mono text-xs c-muted">Стійкість ≥ 10²¹ · Базова довжина 64 байти</span>
+      </div>
+
+      <!-- Banking Security Baseline + 5 Formal Definitions -->
+      <div class="grid lg:grid-cols-12 gap-6">
+        <div class="lg:col-span-5 rs-card rounded-2xl p-6 space-y-4 border-t-4" style="border-top-color: var(--gold);">
+          <div class="font-mono text-xs font-bold c-gold uppercase">Банківський еталон порівняння ЕЦП</div>
+          <div class="grid grid-cols-2 gap-3 font-mono text-center">
+            <div class="rs-inset rounded-xl p-3.5">
+              <div class="text-[10px] c-muted">Рівень стійкості</div>
+              <div class="text-xl font-extrabold c-gold mt-0.5">≥ 10²¹</div>
+              <div class="text-[10px] c-secondary mt-0.5">30 років · 1000 супер-ПК</div>
+            </div>
+            <div class="rs-inset rounded-xl p-3.5">
+              <div class="text-[10px] c-muted">Базова довжина</div>
+              <div class="text-xl font-extrabold c-azure mt-0.5">64 байти</div>
+              <div class="text-[10px] c-secondary mt-0.5">Ключі та підпис (512 біт)</div>
+            </div>
+          </div>
+          <p class="text-xs c-secondary leading-relaxed">
+            У комплексних системах захисту банківської інформації алгоритми порівнюють за 4 метриками: <strong class="c-primary">довжина ключів, довжина ЕЦП, складність (час) обчислення та складність (час) перевірки</strong>.
+          </p>
+          <div class="rs-inset rounded-xl p-3 text-xs c-secondary">
+            <strong class="c-azure">Геш-стандарти ISO/IEC 10118:</strong> <span class="font-mono">-1</span> (модель), <span class="font-mono">-2</span> (на блокових шифрах), <span class="font-mono">-3</span> (спеціалізовані: NIST SHS, RIPEMD-128/160), <span class="font-mono">-4</span> (модульне зведення у квадрат).
+          </div>
+        </div>
+
+        <!-- 5 Formal Definitions -->
+        <div class="lg:col-span-7 rs-card rounded-2xl p-6 space-y-3">
+          <div class="font-mono text-xs font-bold c-azure uppercase">5 базових термінів теорії ЕЦП</div>
+          <div class="space-y-2 text-xs sm:text-sm">
+            <div class="rs-inset rounded-xl p-3"><strong class="c-azure font-mono">1. Алгоритм генерації ЕЦП:</strong> метод формування підпису <span class="font-mono">s ∈ S</span> для повідомлення <span class="font-mono">m ∈ M</span> (відомий лише підписувачу).</div>
+            <div class="rs-inset rounded-xl p-3"><strong class="c-azure font-mono">2. Алгоритм перевірки (верифікації) ЕЦП:</strong> загальнодоступний метод перевірки автентичності підпису (видає двійковий результат: <span class="c-emerald font-bold">«так»</span> або <span class="c-rose font-bold">«ні»</span>).</div>
+            <div class="rs-inset rounded-xl p-3"><strong class="c-gold font-mono">3. Схема (механізм) ЕЦП:</strong> сукупність взаємозалежних алгоритмів генерації та верифікації цифрового підпису.</div>
+            <div class="rs-inset rounded-xl p-3"><strong class="c-emerald font-mono">4. Процес накладання ЕЦП:</strong> сукупність математичного алгоритму генерації ЕЦП і методів представлення (форматування) даних.</div>
+            <div class="rs-inset rounded-xl p-3"><strong class="c-emerald font-mono">5. Процес зняття ЕЦП:</strong> сукупність алгоритму верифікації ЕЦП і методів відновлення даних.</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- INTERACTIVE LAB 2: DIAGRAM 7.1 & STANDARDS EXPLORER -->
+      <div id="lab-2" class="rs-card rounded-3xl p-6 sm:p-8 space-y-6" style="border-color: var(--border-strong);">
+        <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+          <div>
+            <span class="font-mono text-xs uppercase tracking-wider c-azure font-bold">Лабораторія 2 · Рис. 7.1 та 9 стандартів ЕЦП</span>
+            <h3 class="text-xl sm:text-2xl font-extrabold c-primary mt-0.5">Класифікатор схем ЕЦП (Рис. 7.1) та довідник стандартів</h3>
+          </div>
+          <div class="flex flex-wrap gap-1.5 font-mono text-xs" id="stdFilterBtns">
+            <button data-sf="all" class="sf-btn px-3 py-1.5 rounded-lg font-bold text-white cursor-pointer transition" style="background: var(--azure);">Усі стандарти (9)</button>
+            <button data-sf="recovery" class="sf-btn px-3 py-1.5 rounded-lg font-bold rs-inset c-secondary cursor-pointer transition">З відновленням</button>
+            <button data-sf="appendix" class="sf-btn px-3 py-1.5 rounded-lg font-bold rs-inset c-secondary cursor-pointer transition">З додаванням</button>
+            <button data-sf="ecc" class="sf-btn px-3 py-1.5 rounded-lg font-bold rs-inset c-secondary cursor-pointer transition">Еліптичні криві</button>
+          </div>
+        </div>
+
+        <!-- Interactive SVG Diagram 7.1 -->
+        <div class="rs-inset rounded-2xl p-4 overflow-x-auto">
+          <div class="text-[11px] font-mono c-muted mb-2">Рис. 7.1 · Класифікація схем ЕЦП (клікніть по вузлу для пояснення)</div>
+          <svg viewBox="0 0 880 230" class="w-full min-w-[660px] h-auto" role="img" aria-label="Рис. 7.1 Класифікація схем ЕЦП">
+            <!-- Connectors -->
+            <path d="M 176 115 L 245 64" fill="none" stroke="var(--azure)" stroke-width="2.2" class="stream-fast" />
+            <path d="M 176 115 L 245 166" fill="none" stroke="var(--gold-bright)" stroke-width="2.2" class="stream-fast" />
+
+            <!-- Criss-cross to Randomized / Deterministic -->
+            <line x1="485" y1="64" x2="555" y2="56" stroke="var(--azure)" stroke-width="1.8" />
+            <line x1="485" y1="64" x2="555" y2="128" stroke="var(--azure)" stroke-width="1.8" />
+            <line x1="485" y1="166" x2="555" y2="56" stroke="var(--gold-bright)" stroke-width="1.8" />
+            <line x1="485" y1="166" x2="555" y2="128" stroke="var(--gold-bright)" stroke-width="1.8" />
+
+            <!-- Deterministic branches to One-time / Many-time -->
+            <path d="M 655 154 V 204 H 705" fill="none" stroke="var(--emerald)" stroke-width="1.8" />
+            <path d="M 655 154 V 172 H 705" fill="none" stroke="var(--emerald)" stroke-width="1.8" />
+
+            <!-- Root -->
+            <rect x="16" y="88" width="160" height="54" rx="12" fill="var(--svg-surface-2)" stroke="var(--svg-ink)" stroke-width="2" />
+            <text x="96" y="120" text-anchor="middle" fill="var(--svg-ink)" font-family="Inter" font-size="13" font-weight="800">Схеми ЕЦП</text>
+
+            <!-- Class 1: With Message Recovery -->
+            <g data-d71="recovery" class="diag71-node">
+              <rect x="245" y="34" width="240" height="58" rx="12" fill="var(--azure-bg)" stroke="var(--azure)" stroke-width="2" />
+              <text x="365" y="59" text-anchor="middle" fill="var(--azure)" font-family="Inter" font-size="11.5" font-weight="800">Схеми ЕЦП з відновленням</text>
+              <text x="365" y="76" text-anchor="middle" fill="var(--text-primary)" font-family="Inter" font-size="11">повідомлення (ISO/IEC 9796)</text>
+            </g>
+
+            <!-- Class 2: With Appendix -->
+            <g data-d71="appendix" class="diag71-node">
+              <rect x="245" y="138" width="240" height="58" rx="12" fill="var(--gold-bg)" stroke="var(--gold-bright)" stroke-width="2" />
+              <text x="365" y="163" text-anchor="middle" fill="var(--gold-bright)" font-family="Inter" font-size="11.5" font-weight="800">Схеми ЕЦП з додаванням</text>
+              <text x="365" y="180" text-anchor="middle" fill="var(--text-primary)" font-family="Inter" font-size="11">(ISO/IEC 14888, ДСТУ 4145)</text>
+            </g>
+
+            <!-- Randomized -->
+            <g data-d71="rand" class="diag71-node">
+              <rect x="555" y="30" width="200" height="52" rx="11" fill="var(--svg-surface)" stroke="var(--azure)" stroke-width="1.8" />
+              <text x="655" y="53" text-anchor="middle" fill="var(--azure)" font-family="Inter" font-size="11" font-weight="800">Схеми ЕЦП</text>
+              <text x="655" y="70" text-anchor="middle" fill="var(--text-primary)" font-family="Inter" font-size="11" font-weight="700">рандомізовані (k / r)</text>
+            </g>
+
+            <!-- Deterministic -->
+            <g data-d71="det" class="diag71-node">
+              <rect x="555" y="102" width="200" height="52" rx="11" fill="var(--svg-surface)" stroke="var(--emerald)" stroke-width="1.8" />
+              <text x="655" y="125" text-anchor="middle" fill="var(--emerald)" font-family="Inter" font-size="11" font-weight="800">Схеми ЕЦП</text>
+              <text x="655" y="142" text-anchor="middle" fill="var(--text-primary)" font-family="Inter" font-size="11" font-weight="700">детерміновані</text>
+            </g>
+
+            <!-- One-time & Many-time -->
+            <g data-d71="onetime" class="diag71-node">
+              <rect x="705" y="160" width="160" height="26" rx="7" fill="var(--emerald-bg)" stroke="var(--emerald)" stroke-width="1.4" />
+              <text x="785" y="177" text-anchor="middle" fill="var(--emerald)" font-family="Inter" font-size="10.5" font-weight="700">Одноразові схеми</text>
+            </g>
+            <g data-d71="manytime" class="diag71-node">
+              <rect x="705" y="192" width="160" height="26" rx="7" fill="var(--emerald-bg)" stroke="var(--emerald)" stroke-width="1.4" />
+              <text x="785" y="209" text-anchor="middle" fill="var(--emerald)" font-family="Inter" font-size="10.5" font-weight="700">Багаторазові схеми</text>
+            </g>
+          </svg>
+          <div id="diag71Info" class="mt-3 p-3 rounded-xl text-xs sm:text-sm c-primary font-medium" style="background: var(--bg-card-solid);">
+            💡 Клікніть по будь-якому блоку на схемі Рис. 7.1 або скористайтеся фільтрами нижче.
+          </div>
+        </div>
+
+        <!-- 5 Classification Axes Summary + Standards Cards -->
+        <div class="grid sm:grid-cols-2 lg:grid-cols-3 gap-3.5" id="standardsGrid"></div>
+      </div>
+    </section>
+
+    <!-- ==================== SECTION II.1: GQ-СХЕМА (ГІЛЛОУ – КУІСКУОТЕРА) ==================== -->
+    <section id="sec-02-1" class="pt-16 space-y-8 reveal">
+      <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-3 pb-4 border-b" style="border-color: var(--border-subtle);">
+        <div>
+          <span class="font-mono text-xs uppercase tracking-widest c-azure font-bold">Розділ ІІ.1 · ISO/IEC 14888-2</span>
+          <h2 class="text-2xl sm:text-3xl font-extrabold c-primary mt-1">Схеми на основі ідентифікаційної інформації. GQ-схема (Гіллоу – Куіскуотера)</h2>
+        </div>
+        <span class="font-mono text-xs c-muted">Рандомізована схема · Без сертифікатів · ДТС</span>
+      </div>
+
+      <!-- Theory + Animated GQ Trust Triangle SVG -->
+      <div class="grid lg:grid-cols-12 gap-6 items-center">
+        <div class="lg:col-span-6 space-y-4">
+          <div class="rs-card rounded-2xl p-6 space-y-3">
+            <div class="font-mono text-xs font-bold c-azure uppercase">Суть ідентифікаційного підпису (Identity-Based)</div>
+            <p class="text-sm c-secondary leading-relaxed">
+              Відкритий ключ перевірки формується безпосередньо з <strong class="c-primary">ідентифікаційної інформації</strong> підписувача <span class="font-mono c-azure font-bold">I<sub>A</sub></span> (ім'я, адреса, номер паспорта, PIN). Завдяки цьому <strong class="c-emerald">відпадає необхідність у сертифікатах відкритих ключів</strong>.
+            </p>
+            <div class="rounded-xl p-3.5 b-gold text-xs leading-relaxed">
+              <strong>Обмеження застосування:</strong> особисті ключі генерує <strong class="c-primary">Довірча третя сторона (ДТС)</strong>, яка має доступ до всіх секретних ключів. Тому GQ-схема застосовується у <strong class="c-primary">закритих доменах безпеки</strong> (великі корпорації, відомчі мережі).
+            </div>
+          </div>
+
+          <div class="rs-card rounded-2xl p-5 space-y-2 text-xs">
+            <div class="font-mono font-bold c-gold uppercase">Параметри та рекордна компактність ключів:</div>
+            <ul class="c-secondary space-y-1.5 list-disc list-inside">
+              <li>Модуль <span class="font-mono c-primary font-bold">n ≥ 768 біт</span>, експонента <span class="font-mono c-primary font-bold">e ≥ 128 біт</span>, геш <span class="font-mono">128 / 160 біт</span>.</li>
+              <li>Відкритий ключ: <span class="font-mono c-azure font-bold">896 + u біт</span> (де <em>u</em> — біти ідентифікатора <span class="font-mono">I<sub>A</sub></span>); особистий ключ <span class="font-mono">a</span>: <span class="font-mono c-emerald font-bold">768 біт</span>.</li>
+              <li>Продуктивність: лише <strong class="c-emerald font-mono">2 зведення у степінь і 1 множення</strong> (~3 операції) проти <strong class="c-rose font-mono">1152</strong> модульних множень у RSA та <strong class="c-amber font-mono">64</strong> у схемі Фейга — Фіата — Шаміра (FFS, де ключі величезні: <span class="font-mono">98 304</span> та <span class="font-mono">99 072 біти</span>!).</li>
+            </ul>
+          </div>
+        </div>
+
+        <!-- Custom Animated SVG: GQ Identity-Based Trust Authority Triangle -->
+        <div class="lg:col-span-6 rs-card rounded-3xl p-5">
+          <div class="flex items-center justify-between text-[11px] font-mono c-muted mb-2">
+            <span>GQ IDENTITY-BASED SIGNATURE (ISO/IEC 14888-2)</span>
+            <span class="c-azure font-bold">Y·aᵉ ≡ 1 (mod n)</span>
+          </div>
+          <svg viewBox="0 0 500 260" class="w-full h-auto" role="img" aria-label="Схема взаємодії ДТС, підписувача A та верифікатора B у GQ-схемі">
+            <!-- Edges -->
+            <line x1="250" y1="68" x2="105" y2="188" stroke="var(--gold-bright)" stroke-width="2.2" class="stream-fast" />
+            <line x1="250" y1="68" x2="395" y2="188" stroke="var(--azure)" stroke-width="2" stroke-dasharray="5 5" />
+            <line x1="168" y1="210" x2="332" y2="210" stroke="var(--emerald)" stroke-width="2.6" class="stream-fast" />
+
+            <!-- DТС Node (Top) -->
+            <rect x="165" y="14" width="170" height="56" rx="14" fill="var(--gold-bg)" stroke="var(--gold-bright)" stroke-width="2.2" />
+            <text x="250" y="38" text-anchor="middle" fill="var(--gold-bright)" font-family="JetBrains Mono" font-size="12" font-weight="800">🏛️ ДТС (Довірча сторона)</text>
+            <text x="250" y="56" text-anchor="middle" fill="var(--text-primary)" font-family="JetBrains Mono" font-size="9.5">n = p×q · Y = f(I_A) · Y·aᵉ ≡ 1</text>
+
+            <!-- Edge Labels -->
+            <text x="142" y="118" text-anchor="middle" fill="var(--gold-bright)" font-family="JetBrains Mono" font-size="9.5" font-weight="700">Особистий ключ a</text>
+            <text x="364" y="118" text-anchor="middle" fill="var(--azure)" font-family="JetBrains Mono" font-size="9.5" font-weight="700">Публічні (n, e)</text>
+
+            <!-- Signer A (Bottom Left) -->
+            <rect x="24" y="178" width="144" height="64" rx="14" fill="var(--svg-surface-2)" stroke="var(--gold-bright)" stroke-width="2" />
+            <text x="96" y="203" text-anchor="middle" fill="var(--gold-bright)" font-family="JetBrains Mono" font-size="12" font-weight="800">СТОРОНА A</text>
+            <text x="96" y="220" text-anchor="middle" fill="var(--text-secondary)" font-family="JetBrains Mono" font-size="9">r = kᵉ mod n</text>
+            <text x="96" y="233" text-anchor="middle" fill="var(--text-secondary)" font-family="JetBrains Mono" font-size="9">v = h(m||r), s = k·aᵛ</text>
+
+            <!-- Signature Pair (s, v) -->
+            <text x="250" y="198" text-anchor="middle" fill="var(--emerald)" font-family="JetBrains Mono" font-size="10.5" font-weight="800">(m, s, v) →</text>
+            <text x="250" y="226" text-anchor="middle" fill="var(--text-muted)" font-family="Inter" font-size="9">Без сертифікатів!</text>
+
+            <!-- Verifier B (Bottom Right) -->
+            <rect x="332" y="178" width="144" height="64" rx="14" fill="var(--svg-surface-2)" stroke="var(--azure)" stroke-width="2" />
+            <text x="404" y="203" text-anchor="middle" fill="var(--azure)" font-family="JetBrains Mono" font-size="12" font-weight="800">СТОРОНА B</text>
+            <text x="404" y="220" text-anchor="middle" fill="var(--text-secondary)" font-family="JetBrains Mono" font-size="9">u = sᵉ·Yᵛ mod n</text>
+            <text x="404" y="233" text-anchor="middle" fill="var(--emerald)" font-family="JetBrains Mono" font-size="9" font-weight="700">h(m||u) == v ?</text>
+          </svg>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== SECTION II.2: СХЕМА КЛАУСА ШНОРРА (РИС. 7.2) ==================== -->
+    <section id="sec-02-2" class="pt-16 space-y-8 reveal">
+      <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-3 pb-4 border-b" style="border-color: var(--border-subtle);">
+        <div>
+          <span class="font-mono text-xs uppercase tracking-widest c-gold font-bold">Розділ ІІ.2 · Рис. 7.2</span>
+          <h2 class="text-2xl sm:text-3xl font-extrabold c-primary mt-1">Схема цифрового підпису Клауса Шнорра</h2>
+        </div>
+        <span class="font-mono text-xs c-muted">Дискретний логарифм у підгрупі q | (p − 1) · Компактний підпис</span>
+      </div>
+
+      <div class="grid lg:grid-cols-12 gap-6 items-center">
+        <div class="lg:col-span-5 space-y-4">
+          <div class="rs-card rounded-2xl p-6 space-y-3">
+            <div class="font-mono text-xs font-bold c-gold uppercase">Навіщо Шнорр модифікував Ель-Гамаля?</div>
+            <p class="text-xs sm:text-sm c-secondary leading-relaxed">
+              В Ель-Гамалі модуль <span class="font-mono">p</span> має бути не менше <strong class="c-primary">1024 біт</strong>, через що підпис роздувається до <strong class="c-rose">2048 біт</strong>. Клаус Шнорр переніс обчислення у підгрупу простого порядку <span class="font-mono c-azure font-bold">q | (p − 1)</span> (порядку <span class="font-mono">160–256 біт</span>), різко скоротивши розмір підпису!
+            </p>
+            <div class="rs-inset rounded-xl p-3.5 font-mono text-xs space-y-1.5">
+              <div><strong class="c-azure">Ключі:</strong> <span class="c-primary">g<sup>q</sup> ≡ 1 (mod p)</span>; секрет <span class="c-gold">x ∈ [1, q−1]</span>; відкритий <span class="c-emerald">y = g<sup>−x</sup> mod p</span>.</div>
+              <div><strong class="c-gold">Підпис (e, s):</strong> <span class="c-primary">r = g<sup>k</sup> mod p</span>, <span class="c-primary">e = h(r || M)</span>, <span class="c-primary">s = (k + x·e) mod q</span>.</div>
+              <div><strong class="c-emerald">Перевірка:</strong> <span class="c-primary">r' = g<sup>s</sup> · y<sup>e</sup> mod p</span> → <span class="c-emerald">h(r' || M) == e</span>.</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Animated SVG Diagram 7.2: Klaus Schnorr Digital Signature Scheme -->
+        <div class="lg:col-span-7 rs-card rounded-3xl p-5">
+          <div class="flex items-center justify-between text-[11px] font-mono c-muted mb-2">
+            <span class="font-bold c-gold">Рис. 7.2 · Схема цифрового підпису Клауса – Шнорра</span>
+            <span class="c-azure font-bold">(S₁, S₂) ≡ (e, s)</span>
+          </div>
+          <div class="overflow-x-auto">
+            <svg viewBox="0 0 580 215" class="w-full min-w-[490px] h-auto" role="img" aria-label="Рис. 7.2 Схема цифрового підпису Клауса Шнорра">
+              <!-- Dashed Grouping Boxes -->
+              <rect x="88" y="16" width="184" height="162" rx="12" fill="none" stroke="var(--gold-bright)" stroke-width="1.6" stroke-dasharray="6 4" />
+              <text x="180" y="196" text-anchor="middle" fill="var(--gold-bright)" font-family="Inter" font-size="11" font-weight="800">Підпис (Сторона A)</text>
+
+              <rect x="342" y="16" width="184" height="162" rx="12" fill="none" stroke="var(--azure)" stroke-width="1.6" stroke-dasharray="6 4" />
+              <text x="434" y="196" text-anchor="middle" fill="var(--azure)" font-family="Inter" font-size="11" font-weight="800">Перевірка (Сторона B)</text>
+
+              <!-- Signing Side Inputs & Flows -->
+              <line x1="12" y1="54" x2="104" y2="54" stroke="var(--azure)" stroke-width="2" class="stream-fast" />
+              <text x="46" y="45" text-anchor="middle" fill="var(--azure)" font-family="JetBrains Mono" font-size="9.5" font-weight="700">(e₁, r, M)</text>
+              <rect x="104" y="36" width="54" height="36" rx="7" fill="var(--svg-surface-2)" stroke="var(--azure)" stroke-width="1.6" />
+              <text x="131" y="58" text-anchor="middle" fill="var(--text-primary)" font-family="JetBrains Mono" font-size="10.5" font-weight="800">f₁(·)</text>
+
+              <line x1="158" y1="54" x2="188" y2="54" stroke="var(--gold-bright)" stroke-width="2" class="stream-fast" />
+              <rect x="188" y="36" width="54" height="36" rx="7" fill="var(--gold-bg)" stroke="var(--gold-bright)" stroke-width="1.6" />
+              <text x="215" y="58" text-anchor="middle" fill="var(--gold-bright)" font-family="JetBrains Mono" font-size="10.5" font-weight="800">h(·)</text>
+
+              <!-- S1 line across to comparator -->
+              <line x1="242" y1="54" x2="466" y2="54" stroke="var(--gold-bright)" stroke-width="2.2" class="stream-fast" />
+              <line x1="466" y1="54" x2="466" y2="86" stroke="var(--gold-bright)" stroke-width="2.2" />
+              <text x="304" y="45" text-anchor="middle" fill="var(--gold-bright)" font-family="JetBrains Mono" font-size="11" font-weight="800">S₁ (e)</text>
+
+              <!-- Lower Signing Flow -->
+              <line x1="12" y1="136" x2="118" y2="136" stroke="var(--gold-bright)" stroke-width="2" class="stream-fast" />
+              <text x="52" y="127" text-anchor="middle" fill="var(--gold-bright)" font-family="JetBrains Mono" font-size="9.5" font-weight="700">(d, r, S₁)</text>
+              <rect x="118" y="118" width="66" height="36" rx="7" fill="var(--svg-surface-2)" stroke="var(--gold-bright)" stroke-width="1.6" />
+              <text x="151" y="140" text-anchor="middle" fill="var(--text-primary)" font-family="JetBrains Mono" font-size="10.5" font-weight="800">f₂(·)</text>
+
+              <line x1="184" y1="136" x2="362" y2="136" stroke="var(--azure)" stroke-width="2" class="stream-fast" />
+              <text x="304" y="127" text-anchor="middle" fill="var(--azure)" font-family="JetBrains Mono" font-size="11" font-weight="800">S₂ (s)</text>
+
+              <!-- Verification f3 -->
+              <rect x="362" y="118" width="66" height="36" rx="7" fill="var(--svg-surface-2)" stroke="var(--azure)" stroke-width="1.6" />
+              <text x="395" y="140" text-anchor="middle" fill="var(--text-primary)" font-family="JetBrains Mono" font-size="10.5" font-weight="800">f₃(·)</text>
+              <polyline points="428,136 466,136 466,118" fill="none" stroke="var(--azure)" stroke-width="2.2" class="stream-fast" />
+
+              <!-- Diamond Comparator ≡ -->
+              <polygon points="466,86 486,102 466,118 446,102" fill="var(--emerald-bg)" stroke="var(--emerald)" stroke-width="2" />
+              <text x="466" y="106" text-anchor="middle" fill="var(--emerald)" font-family="JetBrains Mono" font-size="13" font-weight="800">≡</text>
+
+              <!-- Accepted Output -->
+              <line x1="486" y1="102" x2="566" y2="102" stroke="var(--emerald)" stroke-width="2.4" class="stream-fast" />
+              <text x="546" y="92" text-anchor="middle" fill="var(--emerald)" font-family="JetBrains Mono" font-size="9.5" font-weight="800">ТАК ✓</text>
+            </svg>
+          </div>
+        </div>
+      </div>
+
+      <!-- INTERACTIVE LAB 3: DUAL PROTOCOL TRACER (GQ SCHEME & KLAUS SCHNORR) -->
+      <div id="lab-3" class="rs-card rounded-3xl p-6 sm:p-8 space-y-6" style="border-color: var(--border-strong);">
+        <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+          <div>
+            <span class="font-mono text-xs uppercase tracking-wider c-azure font-bold">Лабораторія 3 · Живі BigInt-трасувальники протоколів</span>
+            <h3 class="text-xl sm:text-2xl font-extrabold c-primary mt-0.5">Симулятор GQ-схеми (ISO/IEC 14888-2) та підпису Клауса Шнорра</h3>
+          </div>
+
+          <div class="inline-flex rounded-xl p-1 rs-inset font-mono text-xs shrink-0">
+            <button id="trTabGq" type="button" class="px-4 py-2 rounded-lg font-bold text-white cursor-pointer transition" style="background: var(--azure);">A. GQ-схема (Ідентифікація)</button>
+            <button id="trTabSchnorr" type="button" class="px-4 py-2 rounded-lg font-bold c-secondary cursor-pointer transition">B. Підпис Клауса Шнорра</button>
+          </div>
+        </div>
+
+        <!-- TAB A: GQ IDENTITY SIGNATURE -->
+        <div id="trPanelGq" class="space-y-5">
+          <div class="grid md:grid-cols-12 gap-4 items-end">
+            <div class="md:col-span-4 rs-inset rounded-2xl p-3.5 space-y-1">
+              <label for="gqIdInput" class="block font-mono text-xs font-bold c-azure">Ідентифікатор сторони A (I<sub>A</sub>):</label>
+              <input id="gqIdInput" type="text" value="Іваненко_Іван_UA1042" class="w-full rounded-lg px-3 py-1.5 font-mono text-xs font-bold border outline-none" style="background: var(--bg-card-solid); color: var(--text-primary); border-color: var(--border-subtle);" />
+            </div>
+            <div class="md:col-span-5 rs-inset rounded-2xl p-3.5 space-y-1">
+              <label for="gqMsgInput" class="block font-mono text-xs font-bold c-gold">Повідомлення m для підпису:</label>
+              <input id="gqMsgInput" type="text" value="Платіжне доручення №77" class="w-full rounded-lg px-3 py-1.5 font-mono text-xs font-bold border outline-none" style="background: var(--bg-card-solid); color: var(--text-primary); border-color: var(--border-subtle);" />
+            </div>
+            <div class="md:col-span-3">
+              <button id="gqNewKBtn" type="button" class="w-full px-4 py-3 rounded-xl text-xs font-mono font-bold text-white cursor-pointer transition hover:opacity-90" style="background: var(--azure);">
+                🎲 Нове випадкове k
+              </button>
+            </div>
+          </div>
+
+          <div class="grid sm:grid-cols-2 lg:grid-cols-4 gap-3 font-mono text-xs">
+            <div class="rs-inset rounded-2xl p-4 space-y-1">
+              <div class="c-muted">1. ДТС генерує ключі (n=3233, e=17):</div>
+              <div id="gqKeyOut" class="font-extrabold c-azure break-all">—</div>
+              <div id="gqCheckIdentity" class="text-[10px] c-emerald font-bold">—</div>
+            </div>
+            <div class="rs-inset rounded-2xl p-4 space-y-1">
+              <div class="c-muted">2. Разове r = kᵉ mod n:</div>
+              <div id="gqROut" class="font-extrabold c-gold">—</div>
+              <div class="text-[10px] c-muted">Рандомізація підпису</div>
+            </div>
+            <div class="rs-inset rounded-2xl p-4 space-y-1">
+              <div class="c-muted">3. Підпис (s, v):</div>
+              <div id="gqSigOut" class="font-extrabold c-primary break-all">—</div>
+              <div class="text-[10px] c-muted">v = h(m||r) mod e</div>
+            </div>
+            <div class="rs-inset rounded-2xl p-4 space-y-1 border-l-4" style="border-left-color: var(--emerald);">
+              <div class="c-muted">4. Верифікація u = sᵉ·Yᵛ mod n:</div>
+              <div id="gqVerOut" class="font-extrabold c-emerald">—</div>
+              <div id="gqVerBadge" class="text-[10px] c-emerald font-bold">v' == v ✓</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- TAB B: KLAUS SCHNORR SIGNATURE -->
+        <div id="trPanelSchnorr" class="hidden space-y-5">
+          <div class="grid md:grid-cols-12 gap-4 items-end">
+            <div class="md:col-span-4 rs-inset rounded-2xl p-3.5 space-y-1">
+              <div class="font-mono text-xs font-bold c-gold">Параметри групи (p = 263, q = 131, g = 4):</div>
+              <div class="font-mono text-[11px] c-secondary">q | (p − 1) → 131 | 262; g¹³¹ ≡ 1 (mod 263)</div>
+            </div>
+            <div class="md:col-span-5 rs-inset rounded-2xl p-3.5 space-y-1">
+              <label for="schMsgInput" class="block font-mono text-xs font-bold c-azure">Повідомлення M:</label>
+              <input id="schMsgInput" type="text" value="Контракт Шнорра #2026" class="w-full rounded-lg px-3 py-1.5 font-mono text-xs font-bold border outline-none" style="background: var(--bg-card-solid); color: var(--text-primary); border-color: var(--border-subtle);" />
+            </div>
+            <div class="md:col-span-3">
+              <button id="schNewKBtn" type="button" class="w-full px-4 py-3 rounded-xl text-xs font-mono font-bold text-white cursor-pointer transition hover:opacity-90" style="background: var(--gold);">
+                🎲 Нове випадкове k
+              </button>
+            </div>
+          </div>
+
+          <div class="grid sm:grid-cols-2 lg:grid-cols-4 gap-3 font-mono text-xs">
+            <div class="rs-inset rounded-2xl p-4 space-y-1">
+              <div class="c-muted">1. Ключі (x = 47, y = g⁻ˣ mod p):</div>
+              <div id="schKeyOut" class="font-extrabold c-gold">—</div>
+              <div class="text-[10px] c-muted">y = 149 (публічний)</div>
+            </div>
+            <div class="rs-inset rounded-2xl p-4 space-y-1">
+              <div class="c-muted">2. Зобов'язання r = gᵏ mod p:</div>
+              <div id="schROut" class="font-extrabold c-azure">—</div>
+              <div id="schKDisp" class="text-[10px] c-muted">—</div>
+            </div>
+            <div class="rs-inset rounded-2xl p-4 space-y-1">
+              <div class="c-muted">3. Підпис (e = h(r||M), s = k+xe):</div>
+              <div id="schSigOut" class="font-extrabold c-primary">—</div>
+              <div class="text-[10px] c-muted">s обчислено mod q = 131</div>
+            </div>
+            <div class="rs-inset rounded-2xl p-4 space-y-1 border-l-4" style="border-left-color: var(--emerald);">
+              <div class="c-muted">4. Перевірка r' = gˢ·yᵉ mod p:</div>
+              <div id="schVerOut" class="font-extrabold c-emerald">—</div>
+              <div id="schVerBadge" class="text-[10px] c-emerald font-bold">e' == e ✓</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== SECTION II.3 & II.4: ESIGN ТА ЦИФРОВІ ПІДПИСИ З ВІДНОВЛЕННЯМ (ISO/IEC 9796) ==================== -->
+    <section id="sec-02-3" class="pt-16 space-y-8 reveal">
+      <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-3 pb-4 border-b" style="border-color: var(--border-subtle);">
+        <div>
+          <span class="font-mono text-xs uppercase tracking-widest c-emerald font-bold">Розділи ІІ.3 та ІІ.4</span>
+          <h2 class="text-2xl sm:text-3xl font-extrabold c-primary mt-1">Схема ESIGN (Nippon) та підписи з відновленням повідомлення (ISO/IEC 9796)</h2>
+        </div>
+        <span class="font-mono text-xs c-muted">n = p²q · Передобчислення · ISO/IEC 9796-1 / -2 / -3</span>
+      </div>
+
+      <!-- ESIGN + ISO/IEC 9796 Overview -->
+      <div class="grid lg:grid-cols-12 gap-6">
+        <!-- ESIGN Card -->
+        <div class="lg:col-span-6 rs-card rounded-2xl p-6 space-y-3 border-t-4" style="border-top-color: var(--emerald);">
+          <div class="flex items-center justify-between font-mono text-xs">
+            <span class="font-bold px-2.5 py-1 rounded-lg b-emerald">ІІ.3 · ESIGN (Nippon, Японія)</span>
+            <span class="c-gold font-bold">У 10–100× швидше за RSA!</span>
+          </div>
+          <p class="text-xs sm:text-sm c-secondary leading-relaxed">
+            Схема <strong class="c-primary">ESIGN (Efficient digital SIGNature)</strong> спирається на складність факторизації спеціального модуля <strong class="font-mono c-emerald">n = p²q</strong> (де <span class="font-mono">p ≥ q</span> приблизно рівної довжини). Відкритий ключ — <span class="font-mono">(n, k)</span> з <span class="font-mono">k ∈ {4, 8, 16, 32, 64, 128, 256, 512, 1024}</span>, закритий — <span class="font-mono">(p, q)</span>.
+          </p>
+          <div class="rs-inset rounded-xl p-3.5 font-mono text-xs space-y-1">
+            <div><strong class="c-azure">Передобчислення:</strong> <span class="c-primary">u₁ = xᵏ mod n</span>, &nbsp; <span class="c-primary">u₂ = (k·xᵏ⁻¹)⁻¹ mod p</span> (прискорення до 10×!)</div>
+            <div><strong class="c-gold">Підпис:</strong> <span class="c-primary">w = ⌈(V − u₁)/(pq)⌉</span>, &nbsp; <span class="c-primary">s = x + (w·u₂ mod p)·p·q</span></div>
+            <div><strong class="c-emerald">Верифікація:</strong> <span class="c-primary">u = sᵏ mod n ∈ [V, V + pq)</span></div>
+          </div>
+        </div>
+
+        <!-- ISO/IEC 9796 Three Parts -->
+        <div class="lg:col-span-6 rs-card rounded-2xl p-6 space-y-3 border-t-4" style="border-top-color: var(--azure);">
+          <div class="flex items-center justify-between font-mono text-xs">
+            <span class="font-bold px-2.5 py-1 rounded-lg b-azure">ІІ.4 · ISO/IEC 9796 (З відновленням повідомлення)</span>
+            <span class="c-muted">3 частини стандарту</span>
+          </div>
+          <p class="text-xs sm:text-sm c-secondary">
+            На відміну від схем із додаванням (де верифікатору потрібні і <span class="font-mono">m</span>, і <span class="font-mono">s</span>), у схемах із відновленням повідомлення <strong class="c-primary">на вхід верифікації надходить лише підпис s</strong>:
+          </p>
+          <div class="space-y-2 text-xs">
+            <div class="rs-inset rounded-xl p-3"><strong class="font-mono c-azure">ISO/IEC 9796-1 (1991):</strong> на основі RSA-перетворення для <strong>коротких повідомлень</strong> із функцією внесення надмірності.</div>
+            <div class="rs-inset rounded-xl p-3"><strong class="font-mono c-gold">ISO/IEC 9796-2 (1997):</strong> використовує геш-функцію, забезпечує <strong>часткове відновлення</strong> та працює для повідомлень <strong>довільної довжини</strong>.</div>
+            <div class="rs-inset rounded-xl p-3"><strong class="font-mono c-emerald">ISO/IEC 9796-3:</strong> використовує задачу <strong>дискретного логарифма</strong> (схема ElGamal).</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- INTERACTIVE LAB 4: PERFORMANCE BENCHMARK & LIVE ESIGN INTERVAL VERIFIER -->
+      <div id="lab-4" class="rs-card rounded-3xl p-6 sm:p-8 space-y-6" style="border-color: var(--border-strong);">
+        <div>
+          <span class="font-mono text-xs uppercase tracking-wider c-emerald font-bold">Лабораторія 4 · Бенчмарк швидкодії (Табл. порівняння) &amp; ESIGN sᵏ mod p²q</span>
+          <h3 class="text-xl sm:text-2xl font-extrabold c-primary mt-0.5">Порівняння алгоритмів ЕЦП та живий верифікатор інтервалу ESIGN</h3>
+        </div>
+
+        <div class="grid lg:grid-cols-12 gap-6 items-start">
+          <!-- Left: Performance & Key-Size Visual Comparison -->
+          <div class="lg:col-span-6 rs-inset rounded-2xl p-5 space-y-4 font-mono text-xs">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <span class="font-bold c-primary uppercase">Бенчмарк при 768-бітному модулі:</span>
+              <div class="inline-flex rounded-lg p-0.5" style="background: var(--bg-card-solid);">
+                <button data-eb="ops" class="eb-btn px-2.5 py-1 rounded-md font-bold text-white cursor-pointer transition" style="background: var(--emerald);">Модульні множення</button>
+                <button data-eb="keys" class="eb-btn px-2.5 py-1 rounded-md font-bold c-secondary cursor-pointer transition">Розмір ключів (біт)</button>
+              </div>
+            </div>
+            <div id="esignBenchBars" class="space-y-3"></div>
+          </div>
+
+          <!-- Right: Live ESIGN Interval Verifier (n = p^2 * q) -->
+          <div class="lg:col-span-6 rs-inset rounded-2xl p-5 space-y-4 font-mono text-xs">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <span class="font-bold c-emerald uppercase">Живий обчислювач ESIGN (n = p²·q):</span>
+              <button id="esignNewXBtn" type="button" class="px-3 py-1 rounded-lg font-bold b-gold cursor-pointer">🎲 Нове випадкове x</button>
+            </div>
+
+            <div class="grid grid-cols-3 gap-2">
+              <div class="p-2.5 rounded-xl border" style="background: var(--bg-card-solid); border-color: var(--border-subtle);">
+                <div class="text-[10px] c-muted">Модуль n = 17²·19:</div>
+                <div class="text-sm font-extrabold c-primary mt-0.5">n = 5491</div>
+              </div>
+              <div class="p-2.5 rounded-xl border" style="background: var(--bg-card-solid); border-color: var(--border-subtle);">
+                <label for="esignKSel" class="block text-[10px] c-muted">Степінь k ≥ 4:</label>
+                <select id="esignKSel" class="w-full mt-0.5 font-extrabold text-sm bg-transparent c-azure outline-none cursor-pointer">
+                  <option value="4" selected>k = 4</option>
+                  <option value="8">k = 8</option>
+                  <option value="16">k = 16</option>
+                </select>
+              </div>
+              <div class="p-2.5 rounded-xl border" style="background: var(--bg-card-solid); border-color: var(--border-subtle);">
+                <label for="esignVInput" class="block text-[10px] c-muted">Геш v ∈ [1..16]:</label>
+                <input id="esignVInput" type="number" min="1" max="16" value="9" class="w-full mt-0.5 font-extrabold text-sm bg-transparent c-gold outline-none" />
+              </div>
+            </div>
+
+            <div id="esignCalcSteps" class="p-3 rounded-xl space-y-1 leading-relaxed" style="background: var(--bg-card-solid);"></div>
+
+            <!-- Visual Interval Gauge -->
+            <div class="space-y-1.5">
+              <div class="flex justify-between text-[10.5px]">
+                <span id="esignIntStart" class="c-muted">V = 2907</span>
+                <span class="c-emerald font-bold">Вікно валідності [V, V + pq)</span>
+                <span id="esignIntEnd" class="c-muted">V+pq = 3230</span>
+              </div>
+              <div class="relative w-full h-4 rounded-full overflow-hidden border" style="background: var(--bg-card-solid); border-color: var(--emerald);">
+                <div id="esignHitMarker" class="absolute top-0 bottom-0 w-2.5 rounded-full transition-all duration-300" style="left: 45%; background: var(--gold-bright);"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== АНІМОВАНИЙ РОЗБІР ==================== -->
+    <section id="sec-anim" class="tzs-section reveal">
+      <div class="tzs-head">
+        <span class="tzs-kicker">Анімований розбір</span>
+        <h2 class="tzs-title">Підпис, перевірка і підміна в дорозі</h2>
+        <p class="tzs-lead">Аліса підписує геш повідомлення секретним ключем RSA, Боб перевіряє відкритим. Потім зловмисник змінює одну цифру суми переказу — і перевірка підпису падає.</p>
+      </div>
+      <div class="tzs-root" data-tzs="11"><p class="tzs-lead">Завантаження анімації…</p></div>
+    </section>
+
+    <!-- ==================== ПОЯСНЕННЯ «ПРОСТОЮ МОВОЮ» (8 КАРТОК) ==================== -->
+    <section id="sec-plain" class="pt-16 space-y-6 reveal">
+      <div class="pb-4 border-b" style="border-color: var(--border-subtle);">
+        <span class="font-mono text-xs uppercase tracking-widest c-gold font-bold">На зрозумілість</span>
+        <h2 class="text-2xl sm:text-3xl font-extrabold c-primary mt-1">Пояснення «Простою мовою» (8 карток понять)</h2>
+        <p class="text-xs c-muted mt-1">Натисніть на будь-яку картку, щоб відкрити зрозумілу аналогію без складних формул.</p>
+      </div>
+      <div id="plainGrid" class="grid sm:grid-cols-2 lg:grid-cols-4 gap-4"></div>
+    </section>
+
+    <!-- ==================== ПІДСУМКОВИЙ САМОКОНТРОЛЬ (6 ПИТАНЬ) ==================== -->
+    <section id="sec-quiz" class="pt-16 reveal">
+      <div class="rs-card rounded-3xl p-6 sm:p-8" style="border-color: var(--border-strong);">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 mb-5 border-b" style="border-color: var(--border-subtle);">
+          <div>
+            <span class="font-mono text-xs uppercase tracking-widest c-azure font-bold">Самоперевірка</span>
+            <h2 class="text-2xl font-extrabold c-primary mt-1">Інтерактивний самоконтроль (6 запитань)</h2>
+          </div>
+          <div class="flex items-center gap-3">
+            <span id="quizScore" class="font-mono text-xs font-bold px-3 py-1.5 rounded-lg b-azure">Бали: 0 / 6</span>
+            <button id="quizReset" type="button" class="px-3.5 py-1.5 rounded-lg text-xs font-mono font-bold rs-inset c-primary cursor-pointer hover:border-amber-500 transition">↺ Пройти ще раз</button>
+          </div>
+        </div>
+
+        <div class="w-full h-2 rounded-full overflow-hidden mb-6" style="background: var(--border-subtle);">
+          <div id="quizProgress" class="h-full w-0 transition-all duration-300" style="background: linear-gradient(90deg, var(--azure), var(--gold), var(--emerald));"></div>
+        </div>
+
+        <div id="quizList" class="space-y-5"></div>
+      </div>
+    </section>
+  </main>
+
+  <!-- FOOTER -->
+  <footer class="border-t py-8" style="border-color: var(--border-subtle); background: var(--bg-elevated);">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs font-mono c-muted">
+      <div>Дисципліна: <strong class="c-primary">Технології захисту інформації</strong> · Лекція №11 (Пара №18)</div>
+      <div>Викладач: <strong class="c-gold">Микола Пошивак</strong> · ДСТУ 4145-2002 · ISO/IEC 9796 &amp; 14888</div>
+    </div>
+  </footer>
+
+  <!-- ==================== VANILLA JAVASCRIPT (REAL BIG-INT DIGITAL SIGNATURES) ==================== -->
+  <script>
+    document.addEventListener('DOMContentLoaded', () => {
+      try {
+        /* 1. DARK / LIGHT THEME SWITCHER (localStorage) */
+        const htmlEl = document.documentElement;
+        const themeToggle = document.getElementById('themeToggle');
+        const themeKnob = document.getElementById('themeKnob');
+
+        function applyTheme(mode) {
+          htmlEl.setAttribute('data-theme', mode);
+          if (mode === 'light') {
+            themeKnob.style.transform = 'translateX(24px)';
+            themeKnob.textContent = '☀';
+          } else {
+            themeKnob.style.transform = 'translateX(0px)';
+            themeKnob.textContent = '☾';
+          }
+          try { localStorage.setItem('tzi_lec11_theme', mode); } catch (_) {}
+        }
+
+        let savedTheme = 'dark';
+        try { savedTheme = localStorage.getItem('tzi_lec11_theme') || 'dark'; } catch (_) {}
+        applyTheme(savedTheme);
+
+        themeToggle.addEventListener('click', () => {
+          applyTheme(htmlEl.getAttribute('data-theme') === 'light' ? 'dark' : 'light');
+        });
+
+        /* 2. READING PROGRESS & MOBILE MENU */
+        const progressEl = document.getElementById('readingProgress');
+        window.addEventListener('scroll', () => {
+          const st = window.scrollY;
+          const dh = document.documentElement.scrollHeight - window.innerHeight;
+          progressEl.style.width = (dh > 0 ? Math.min(100, (st / dh) * 100) : 0) + '%';
+        }, { passive: true });
+
+        const mobileBtn = document.getElementById('mobileMenuBtn');
+        const mobileMenu = document.getElementById('mobileMenu');
+        mobileBtn.addEventListener('click', () => mobileMenu.classList.toggle('hidden'));
+        document.querySelectorAll('.mobile-nav-item').forEach(a => {
+          a.addEventListener('click', () => mobileMenu.classList.add('hidden'));
+        });
+
+        /* 3. SCROLL REVEAL & SCROLLSPY */
+        const revealObs = new IntersectionObserver(entries => {
+          entries.forEach(e => { if (e.isIntersecting) e.target.classList.add('visible'); });
+        }, { threshold: 0.07 });
+        document.querySelectorAll('.reveal').forEach(el => revealObs.observe(el));
+
+        const navLinks = document.querySelectorAll('.nav-link');
+        const spyIds = ['sec-01', 'sec-02', 'sec-02-1', 'sec-02-2', 'sec-02-3', 'sec-plain', 'sec-quiz'];
+        const spyObs = new IntersectionObserver(entries => {
+          entries.forEach(e => {
+            if (e.isIntersecting) {
+              navLinks.forEach(l => l.classList.remove('active'));
+              const active = document.querySelector(`.nav-link[href="#${e.target.id}"]`);
+              if (active) active.classList.add('active');
+            }
+          });
+        }, { rootMargin: '-28% 0px -58% 0px' });
+        spyIds.forEach(id => { const el = document.getElementById(id); if (el) spyObs.observe(el); });
+
+        /* ==================== NUMBER THEORY HELPERS (BIG-INT) ==================== */
+        function modPowBig(base, exp, mod) {
+          if (mod === 1n) return 0n;
+          let result = 1n;
+          base = ((base % mod) + mod) % mod;
+          while (exp > 0n) {
+            if (exp % 2n === 1n) result = (result * base) % mod;
+            exp = exp / 2n;
+            base = (base * base) % mod;
+          }
+          return result;
+        }
+
+        function modInverseBig(a, m) {
+          let m0 = m, y = 0n, x = 1n;
+          a = ((a % m) + m) % m;
+          if (m === 1n) return 0n;
+          while (a > 1n) {
+            const q = a / m;
+            let t = m;
+            m = a % m;
+            a = t;
+            t = y;
+            y = x - q * y;
+            x = t;
+          }
+          if (x < 0n) x += m0;
+          return x;
+        }
+
+        function gcdBig(a, b) {
+          a = a < 0n ? -a : a;
+          b = b < 0n ? -b : b;
+          while (b > 0n) {
+            const t = b;
+            b = a % b;
+            a = t;
+          }
+          return a;
+        }
+
+        // Deterministic 64-bit hash to BigInt
+        function simpleBigHash(str) {
+          const bytes = new TextEncoder().encode(str);
+          let h = 0xcbf29ce484222325n;
+          const prime = 0x100000001b3n;
+          for (let i = 0; i < bytes.length; i++) {
+            h ^= BigInt(bytes[i]);
+            h = (h * prime) & 0xFFFFFFFFFFFFFFFFn;
+          }
+          return h;
+        }
+
+        /* ==================== LAB 1: RSA DIGITAL SIGNATURE SIMULATOR ==================== */
+        // Real 64-bit RSA primes p = 32416190071, q = 32416187567 -> n > 10^21!
+        const RSA_P = 32416190071n;
+        const RSA_Q = 32416187567n;
+        const RSA_N = RSA_P * RSA_Q; // 1050809096929785941257n (> 10^21!)
+        const RSA_PHI = (RSA_P - 1n) * (RSA_Q - 1n);
+        const RSA_E = 65537n;
+        const RSA_D = modInverseBig(RSA_E, RSA_PHI);
+
+        const rsaDocInput = document.getElementById('rsaDocInput');
+        let signedSignatureS = 0n;
+
+        function signRsaDoc() {
+          const doc = rsaDocInput.value || 'Документ';
+          const M = (simpleBigHash(doc) % (RSA_N - 4n)) + 2n; // safely in [2, n-2]
+          signedSignatureS = modPowBig(M, RSA_D, RSA_N);
+          document.getElementById('rsaSigState').textContent = 'Створено власником закритого ключа d';
+          document.getElementById('rsaSigState').className = 'text-[10.5px] c-emerald font-bold';
+          verifyRsaDoc();
+        }
+
+        function verifyRsaDoc() {
+          const doc = rsaDocInput.value || 'Документ';
+          const M = (simpleBigHash(doc) % (RSA_N - 4n)) + 2n;
+          const recoveredM = modPowBig(signedSignatureS, RSA_E, RSA_N);
+
+          document.getElementById('rsaHashM').textContent = M.toString();
+          document.getElementById('rsaSigS').textContent = signedSignatureS.toString();
+          document.getElementById('rsaRecoveredM').textContent = recoveredM.toString();
+
+          const banner = document.getElementById('rsaVerifyBanner');
+          if (recoveredM === M) {
+            banner.className = 'rounded-2xl p-4 b-emerald text-xs sm:text-sm leading-relaxed font-semibold';
+            banner.innerHTML = '✅ ПІДПИС СПРАВЖНІЙ (Sᵉ mod n == M): Документ не змінювався, авторство власника закритого ключа d юридично підтверджено!';
+          } else {
+            banner.className = 'rounded-2xl p-4 b-rose text-xs sm:text-sm leading-relaxed font-semibold';
+            banner.innerHTML = '⛔ ПІДПИС НЕДІЙСНИЙ (Sᵉ mod n ≠ M): Виявлено перекручування документа або підробку підпису! Натисніть «Підписати ключем d», щоб створити новий дійсний підпис.';
+          }
+        }
+
+        document.getElementById('rsaSignBtn').addEventListener('click', signRsaDoc);
+        rsaDocInput.addEventListener('input', verifyRsaDoc);
+
+        document.getElementById('rsaTamperDocBtn').addEventListener('click', () => {
+          const cur = rsaDocInput.value || 'Договір';
+          const idx = Math.max(0, cur.length - 2);
+          const chars = cur.split('');
+          chars[idx] = chars[idx] === '0' ? '9' : '0';
+          rsaDocInput.value = chars.join('');
+          verifyRsaDoc();
+        });
+
+        document.getElementById('rsaForgeSigBtn').addEventListener('click', () => {
+          const doc = rsaDocInput.value || 'Документ';
+          const M = (simpleBigHash(doc) % (RSA_N - 4n)) + 2n;
+          const fakeD = 1234567891n;
+          signedSignatureS = modPowBig(M, fakeD, RSA_N);
+          document.getElementById('rsaSigState').textContent = '⚠️ Спроба підробки чужим ключем d_fake!';
+          document.getElementById('rsaSigState').className = 'text-[10.5px] c-rose font-bold';
+          verifyRsaDoc();
+        });
+        signRsaDoc();
+
+        /* ==================== LAB 2: DIAGRAM 7.1 & STANDARDS EXPLORER ==================== */
+        const diag71Notes = {
+          recovery: '<strong>Схеми ЕЦП із відновленням повідомлення (ISO/IEC 9796):</strong> все або частина підписаного повідомлення відновлюється безпосередньо із самого підпису s — на вхід верифікації надходить лише s.',
+          appendix: '<strong>Схеми ЕЦП із додаванням (ISO/IEC 14888, ДСТУ 4145-2002):</strong> цифровий підпис s приєднується до повідомлення m; для перевірки потрібні і m, і s, а також однобічна геш-функція.',
+          rand: '<strong>Рандомізовані схеми (GQ, Шнорр, DSA, ECDSA):</strong> під час генерації використовується випадкове число (k або r), тому навіть однакові повідомлення щоразу отримують різні підписи.',
+          det: '<strong>Детерміновані схеми (класичний RSA):</strong> один і той самий вхідний рядок даних приводить до формування однакового цифрового підпису.',
+          onetime: '<strong>Одноразові схеми (підписи Лампорта / Меркла):</strong> кожна пара ключів безпечно використовується для підпису лише одного повідомлення (застосовується у постквантовій криптографії).',
+          manytime: '<strong>Багаторазові схеми:</strong> одна й та сама пара ключів безпечно використовується для підписання необмеженої кількості документів протягом строку дії сертифіката.'
+        };
+
+        document.querySelectorAll('.diag71-node').forEach(node => {
+          node.addEventListener('click', () => {
+            const key = node.dataset.d71;
+            document.getElementById('diag71Info').innerHTML = diag71Notes[key] || '';
+          });
+        });
+
+        const standardsList = [
+          { name: 'ISO/IEC 9796 (-1, -2, -3, -4)', cat: 'recovery', tag: 'З відновленням', desc: 'Міжнародний стандарт ЕЦП із відновленням повідомлення: -1 (RSA для коротких), -2 (з геш-функцією для довільної довжини), -3 (ElGamal).' },
+          { name: 'ISO/IEC 14888 (-2, -3)', cat: 'appendix', tag: 'З додаванням', desc: 'Механізми ЕЦП з додаванням для повідомлень довільної довжини: -2 (GQ-схема з ДТС), -3 (DSA, Pointcheval-Vaudenay, ECDSA, ESIGN).' },
+          { name: 'ДСТУ 4145-2002', cat: 'ecc', tag: 'Стандарт України (ЕК)', desc: 'Національний стандарт ЕЦП України на еліптичних кривих над двійковими полями з додаванням.' },
+          { name: 'FIPS 186 (DSS)', cat: 'appendix', tag: 'Нац. стандарт США', desc: 'Американський національний стандарт цифрового підпису (DSA / RSA / ECDSA).' },
+          { name: 'ANSI X9.62 & IEEE P1363', cat: 'ecc', tag: 'Фінансовий (ЕК)', desc: 'Американський фінансовий стандарт цифрового підпису з додаванням на еліптичних кривих (ECDSA).' },
+          { name: 'PKCS #1', cat: 'appendix', tag: 'RSA-стандарт', desc: 'Промисловий стандарт криптографії з відкритим ключем, що визначає формати та схеми ЕЦП на основі RSA.' },
+          { name: 'IEEE 1363', cat: 'recovery', tag: 'Універсальний', desc: 'Стандарт цифрового підпису з додаванням і відновленням повідомлення на базі факторизації та дискретного логарифма.' },
+          { name: 'ISO/IEC CD 15946-2', cat: 'ecc', tag: 'Міжнародний (ЕК)', desc: 'Міжнародний стандарт цифрового підпису на еліптичних кривих із додаванням.' },
+          { name: 'ISO/IEC 10118 (-1…-4)', cat: 'appendix', tag: 'Геш-функції для ЕЦП', desc: 'Стандарт однобічних геш-функцій: -1 (модель), -2 (блокові шифри), -3 (SHS, RIPEMD-128/160), -4 (модульне квадратування).' }
+        ];
+
+        function renderStandards(filter) {
+          const grid = document.getElementById('standardsGrid');
+          grid.innerHTML = '';
+          const items = filter === 'all' ? standardsList : standardsList.filter(s => s.cat === filter);
+          items.forEach(st => {
+            const badgeCls = st.cat === 'recovery' ? 'b-azure' : (st.cat === 'ecc' ? 'b-emerald' : 'b-gold');
+            const card = document.createElement('div');
+            card.className = 'rs-inset rounded-2xl p-4 space-y-1.5';
+            card.innerHTML = `
+              <div class="flex items-center justify-between gap-2">
+                <span class="font-mono text-xs font-extrabold c-primary">${st.name}</span>
+                <span class="px-2 py-0.5 rounded font-mono text-[10px] font-bold ${badgeCls}">${st.tag}</span>
+              </div>
+              <p class="text-xs c-secondary leading-relaxed">${st.desc}</p>
+            `;
+            grid.appendChild(card);
+          });
+        }
+
+        document.querySelectorAll('.sf-btn').forEach(btn => {
+          btn.addEventListener('click', () => {
+            document.querySelectorAll('.sf-btn').forEach(b => {
+              b.style.background = 'var(--bg-inset)'; b.style.color = 'var(--text-secondary)';
+            });
+            btn.style.background = 'var(--azure)'; btn.style.color = '#fff';
+            renderStandards(btn.dataset.sf);
+          });
+        });
+        renderStandards('all');
+
+        /* ==================== LAB 3: LIVE PROTOCOL TRACERS (GQ & KLAUS SCHNORR) ==================== */
+        const trTabGq = document.getElementById('trTabGq');
+        const trTabSchnorr = document.getElementById('trTabSchnorr');
+        const trPanelGq = document.getElementById('trPanelGq');
+        const trPanelSchnorr = document.getElementById('trPanelSchnorr');
+
+        trTabGq.addEventListener('click', () => {
+          trPanelGq.classList.remove('hidden'); trPanelSchnorr.classList.add('hidden');
+          trTabGq.style.background = 'var(--azure)'; trTabGq.style.color = '#fff';
+          trTabSchnorr.style.background = 'transparent'; trTabSchnorr.style.color = 'var(--text-secondary)';
+        });
+        trTabSchnorr.addEventListener('click', () => {
+          trPanelSchnorr.classList.remove('hidden'); trPanelGq.classList.add('hidden');
+          trTabSchnorr.style.background = 'var(--gold)'; trTabSchnorr.style.color = '#fff';
+          trTabGq.style.background = 'transparent'; trTabGq.style.color = 'var(--text-secondary)';
+        });
+
+        // TAB A: GQ Identity Signature (p=53, q=61 -> n=3233, phi=3120, e=17)
+        const GQ_N = 3233n, GQ_PHI = 3120n, GQ_E = 17n;
+        let gqNonceK = 419n;
+
+        function renderGqLab() {
+          const idStr = document.getElementById('gqIdInput').value || 'User_A';
+          const msgStr = document.getElementById('gqMsgInput').value || 'Message';
+
+          // Map I_A -> Y = f(I_A) coprime to n=3233 (p=53, q=61)
+          let Y = (simpleBigHash(idStr) % (GQ_N - 4n)) + 2n;
+          while (gcdBig(Y, GQ_N) !== 1n) Y += 1n;
+
+          // ДТС computes a such that Y * a^e ≡ 1 (mod n) => a = (Y^(-1))^(e^(-1) mod phi) mod n
+          const yInv = modInverseBig(Y, GQ_N);
+          const eInv = modInverseBig(GQ_E, GQ_PHI);
+          const a = modPowBig(yInv, eInv, GQ_N);
+          const checkId = (Y * modPowBig(a, GQ_E, GQ_N)) % GQ_N;
+
+          // Signing by A with random k
+          const r = modPowBig(gqNonceK, GQ_E, GQ_N);
+          let v = simpleBigHash(`${msgStr}||${r}`) % GQ_E;
+          if (v === 0n) v = 1n;
+          // s = k * a^v mod n so that s^e * Y^v ≡ k^e * (a^e * Y)^v ≡ r (mod n)
+          const s = (gqNonceK * modPowBig(a, v, GQ_N)) % GQ_N;
+
+          // Verification by B using only (n, e, I_A -> Y)
+          const u = (modPowBig(s, GQ_E, GQ_N) * modPowBig(Y, v, GQ_N)) % GQ_N;
+          let vPrime = simpleBigHash(`${msgStr}||${u}`) % GQ_E;
+          if (vPrime === 0n) vPrime = 1n;
+
+          document.getElementById('gqKeyOut').textContent = `Y = ${Y}, секрет a = ${a}`;
+          document.getElementById('gqCheckIdentity').textContent = `Перевірка ДТС: Y·aᵉ mod n = ${checkId} ✓`;
+          document.getElementById('gqROut').textContent = `k = ${gqNonceK} → r = ${r}`;
+          document.getElementById('gqSigOut').textContent = `(s = ${s}, v = ${v})`;
+          document.getElementById('gqVerOut').textContent = `u = ${u} → v' = ${vPrime}`;
+          document.getElementById('gqVerBadge').textContent = (v === vPrime) ? `v' == v (${vPrime} == ${v}) ✓ Підпис дійсний!` : 'Помилка';
+        }
+
+        document.getElementById('gqNewKBtn').addEventListener('click', () => {
+          gqNonceK = BigInt(10 + Math.floor(Math.random() * 3000));
+          renderGqLab();
+        });
+        document.getElementById('gqIdInput').addEventListener('input', renderGqLab);
+        document.getElementById('gqMsgInput').addEventListener('input', renderGqLab);
+        renderGqLab();
+
+        // TAB B: Klaus Schnorr Signature (p = 263, q = 131, g = 4 -> 4^131 mod 263 == 1)
+        const SCH_P = 263n, SCH_Q = 131n, SCH_G = 4n, SCH_X = 47n;
+        const SCH_Y = modInverseBig(modPowBig(SCH_G, SCH_X, SCH_P), SCH_P); // y = g^(-x) mod p = 149
+        let schNonceK = 73n;
+
+        function renderSchnorrLab() {
+          const msg = document.getElementById('schMsgInput').value || 'Contract';
+          const r = modPowBig(SCH_G, schNonceK, SCH_P);
+          let e = simpleBigHash(`${r}||${msg}`) % SCH_Q;
+          if (e === 0n) e = 1n;
+          const s = (schNonceK + SCH_X * e) % SCH_Q;
+
+          // Verification: r' = g^s * y^e mod p
+          const rPrime = (modPowBig(SCH_G, s, SCH_P) * modPowBig(SCH_Y, e, SCH_P)) % SCH_P;
+          let ePrime = simpleBigHash(`${rPrime}||${msg}`) % SCH_Q;
+          if (ePrime === 0n) ePrime = 1n;
+
+          document.getElementById('schKeyOut').textContent = `x = ${SCH_X}, y = ${SCH_Y}`;
+          document.getElementById('schROut').textContent = `r = ${r}`;
+          document.getElementById('schKDisp').textContent = `Випадкове k = ${schNonceK}`;
+          document.getElementById('schSigOut').textContent = `(e = ${e}, s = ${s})`;
+          document.getElementById('schVerOut').textContent = `r' = ${rPrime} → e' = ${ePrime}`;
+          document.getElementById('schVerBadge').textContent = (e === ePrime) ? `e' == e (${ePrime} == ${e}) ✓ Підпис прийнято!` : 'Відхилено';
+        }
+
+        document.getElementById('schNewKBtn').addEventListener('click', () => {
+          schNonceK = BigInt(2 + Math.floor(Math.random() * 128));
+          renderSchnorrLab();
+        });
+        document.getElementById('schMsgInput').addEventListener('input', renderSchnorrLab);
+        renderSchnorrLab();
+
+        /* ==================== LAB 4: PERFORMANCE BENCHMARK & LIVE ESIGN INTERVAL VERIFIER ==================== */
+        const esignBenchData = {
+          ops: [
+            { name: 'RSA (768-біт модуль)', val: 1152, max: 1152, label: '1 152 модульних множень', color: 'var(--rose)' },
+            { name: 'FFS (Фейга–Фіата–Шаміра)', val: 64, max: 1152, label: '64 модульних множення', color: 'var(--gold-bright)' },
+            { name: 'ESIGN (k = 4, з передобчисл.)', val: 15, max: 1152, label: 'У 10–100× швидше за RSA!', color: 'var(--emerald)' },
+            { name: 'GQ-схема (ISO 14888-2)', val: 8, max: 1152, label: '2 степеня + 1 множення', color: 'var(--azure)' }
+          ],
+          keys: [
+            { name: 'FFS (Фейга–Фіата–Шаміра)', val: 99072, max: 99072, label: '98 304b (прив.) / 99 072b (публ.)', color: 'var(--rose)' },
+            { name: 'GQ-схема (n=768, e=128)', val: 960, max: 99072, label: '768b (прив.) / 896+u біт (публ.)', color: 'var(--azure)' },
+            { name: 'RSA / ESIGN (768-біт)', val: 768, max: 99072, label: '768 біт (компактні ключі)', color: 'var(--emerald)' }
+          ]
+        };
+
+        function renderEsignBench(mode) {
+          const box = document.getElementById('esignBenchBars');
+          box.innerHTML = '';
+          esignBenchData[mode].forEach(item => {
+            const pct = Math.max(5, Math.round((item.val / item.max) * 100));
+            const div = document.createElement('div');
+            div.className = 'space-y-1';
+            div.innerHTML = `
+              <div class="flex justify-between"><span class="font-bold c-primary">${item.name}</span><span class="font-bold" style="color:${item.color};">${item.label}</span></div>
+              <div class="h-2.5 rounded-full overflow-hidden" style="background: var(--border-subtle);">
+                <div class="h-full rounded-full transition-all duration-500" style="width:${pct}%; background:${item.color};"></div>
+              </div>
+            `;
+            box.appendChild(div);
+          });
+        }
+
+        document.querySelectorAll('.eb-btn').forEach(btn => {
+          btn.addEventListener('click', () => {
+            document.querySelectorAll('.eb-btn').forEach(b => {
+              b.style.background = 'transparent'; b.style.color = 'var(--text-secondary)';
+            });
+            btn.style.background = 'var(--emerald)'; btn.style.color = '#fff';
+            renderEsignBench(btn.dataset.eb);
+          });
+        });
+        renderEsignBench('ops');
+
+        // Live ESIGN Interval Verifier (p = 17, q = 19 -> pq = 323, n = p^2 * q = 5491)
+        const ES_P = 17n, ES_Q = 19n, ES_PQ = 323n, ES_N = 5491n;
+        let esignX = 43n;
+
+        function renderEsignCalc() {
+          const k = BigInt(document.getElementById('esignKSel').value || '4');
+          let v = BigInt(Math.max(1, Math.min(16, parseInt(document.getElementById('esignVInput').value || '9', 10))));
+          document.getElementById('esignVInput').value = v.toString();
+
+          const V = v * ES_PQ;
+          const u1 = modPowBig(esignX, k, ES_N);
+          const kXk1 = (k * modPowBig(esignX, k - 1n, ES_P)) % ES_P;
+          const u2 = modInverseBig(kXk1, ES_P);
+
+          let diff = V - u1;
+          while (diff < 0n) diff += ES_N;
+          const w = (diff + ES_PQ - 1n) / ES_PQ; // ceiling division
+          const t = (w * u2) % ES_P;
+          const s = esignX + t * ES_PQ;
+
+          const uVerify = modPowBig(s, k, ES_N);
+          const inWindow = (uVerify >= V && uVerify < V + ES_PQ);
+          const offsetPct = Math.min(94, Math.max(4, Number(((uVerify - V) * 100n) / ES_PQ)));
+
+          document.getElementById('esignIntStart').textContent = `V = ${V}`;
+          document.getElementById('esignIntEnd').textContent = `V + pq = ${V + ES_PQ}`;
+          document.getElementById('esignHitMarker').style.left = `${offsetPct}%`;
+
+          document.getElementById('esignCalcSteps').innerHTML = `
+            <div>1. Передобчислення (x=${esignX}): <span class="c-azure font-bold">u₁ = ${u1}</span>, <span class="c-azure font-bold">u₂ = ${u2}</span></div>
+            <div>2. Підпис: w = ${w} ➔ <span class="c-gold font-extrabold">s = ${s}</span></div>
+            <div>3. Верифікація: <span class="c-emerald font-extrabold">u = sᵏ mod 5491 = ${uVerify}</span> ∈ [${V}, ${V + ES_PQ}) <strong>${inWindow ? '✓ ВІКНО ПІДТВЕРДЖЕНО!' : ''}</strong></div>
+          `;
+        }
+
+        document.getElementById('esignNewXBtn').addEventListener('click', () => {
+          let cand = BigInt(5 + Math.floor(Math.random() * 300));
+          while (cand % ES_P === 0n) cand += 1n;
+          esignX = cand;
+          renderEsignCalc();
+        });
+        document.getElementById('esignKSel').addEventListener('change', renderEsignCalc);
+        document.getElementById('esignVInput').addEventListener('input', renderEsignCalc);
+        renderEsignCalc();
+
+        /* ==================== «ПРОСТОЮ МОВОЮ» (8 CONCEPT CARDS) ==================== */
+        const plainCards = [
+          {
+            icon: '✒️',
+            title: '1. ЕЦП (Цифрова печатка)',
+            text: 'На відміну від скану підпису, який можна скопіювати у Paint, ЕЦП математично «привʼязаний» до кожного біта документа: зміниш одну кому — підпис миттєво стає недійсним.'
+          },
+          {
+            icon: '⚖️',
+            title: '2. Неспростовність (Non-repudiation)',
+            text: 'Оскільки закритий ключ d є лише у вас, ви не зможете потім заявити в суді: «Цей електронний договір підписав не я, а хтось інший».'
+          },
+          {
+            icon: '📎',
+            title: '3. З додаванням vs З відновленням',
+            text: 'У схемі з додаванням файл і підпис їдуть поруч у двох окремих конвертах (m + s). У схемі з відновленням (ISO 9796) короткий текст зашитий усередині самого підпису s!'
+          },
+          {
+            icon: '🎲',
+            title: '4. Рандомізований підпис (k / r)',
+            text: 'У Шноррі та GQ щоразу підмішується випадкове число k. Тому два підписи під одним і тим самим текстом «Привіт» виглядають зовсім по-різному, але обидва проходять перевірку!'
+          },
+          {
+            icon: '🪪',
+            title: '5. GQ-схема (Ідентифікація без сертифікатів)',
+            text: 'Замість купівлі сертифіката вашим відкритим ключем стає ваш паспорт або корпоративний ID. Але секретний ключ видає головний офіс (ДТС), тому схема підходить лише для закритих компаній.'
+          },
+          {
+            icon: '✂️',
+            title: '6. Компактність підпису Шнорра',
+            text: 'Ель-Гамаль генерував громіздкі підписи (2048 біт). Клаус Шнорр переніс обчислення в компактну підгрупу q | (p−1), скоротивши підпис у рази при тій самій надійності.'
+          },
+          {
+            icon: '🚀',
+            title: '7. Передобчислення ESIGN (10–100×)',
+            text: 'Поки процесор простоює, ESIGN заздалегідь обчислює числа u₁ та u₂. Коли приходить документ, підпис формується майже миттєво — влучанням у вузьке математичне вікно [V, V+pq).'
+          },
+          {
+            icon: '🏰',
+            title: '8. Банківська планка 10²¹',
+            text: '10²¹ операцій — це стільки обчислень, скільки мережа з 1 000 суперкомпʼютерів виконуватиме безперервно протягом 30 років. Саме такий запас закладено в банківські стандарти ЕЦП.'
+          }
+        ];
+
+        const plainGrid = document.getElementById('plainGrid');
+        plainCards.forEach(item => {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'rs-card rounded-2xl p-5 text-left cursor-pointer flex flex-col justify-between';
+          btn.innerHTML = `
+            <div class="flex items-center justify-between gap-2 w-full">
+              <span class="font-bold text-sm c-primary">${item.icon} ${item.title}</span>
+              <span class="p-arr font-mono text-xs c-gold transition-transform">▼</span>
+            </div>
+            <p class="p-body hidden mt-3 pt-3 border-t text-xs c-secondary leading-relaxed" style="border-color: var(--border-subtle);">${item.text}</p>
+          `;
+          btn.addEventListener('click', () => {
+            const body = btn.querySelector('.p-body');
+            const arr = btn.querySelector('.p-arr');
+            body.classList.toggle('hidden');
+            arr.style.transform = body.classList.contains('hidden') ? 'rotate(0deg)' : 'rotate(180deg)';
+          });
+          plainGrid.appendChild(btn);
+        });
+
+        /* ==================== INTERACTIVE QUIZ (6 QUESTIONS) ==================== */
+        const quizData = [
+          {
+            q: '1. Як формується та як перевіряється цифровий підпис на прикладі криптосистеми RSA (за ідеєю Діффі та Хеллмана)?',
+            opts: [
+              'Підпис створюється приватним ключем S = Mᵈ mod n, а перевіряється публічним ключем через Sᵉ mod n = M',
+              'Підпис створюється публічним ключем S = Mᵉ mod n, а перевіряється приватним ключем',
+              'Для підпису і перевірки використовується один і той самий симетричний ключ DES'
+            ],
+            ok: 0,
+            exp: 'Підпис накладається закритим (приватним) ключем d (S = Mᵈ mod n), а кожен отримувач перевіряє його відкритим ключем e (Sᵉ mod n = M).'
+          },
+          {
+            q: '2. Який державний стандарт України визначає алгоритм електронного цифрового підпису на еліптичних кривих?',
+            opts: [
+              'ГОСТ 28147-89',
+              'ДСТУ 4145-2002',
+              'FIPS PUB 46'
+            ],
+            ok: 1,
+            exp: 'ДСТУ 4145-2002 — державний стандарт України на ЕЦП з додаванням на основі еліптичних кривих.'
+          },
+          {
+            q: '3. Який мінімальний рівень стійкості до фальсифікації закладено при порівнянні банківських стандартів ЕЦП у лекції?',
+            opts: [
+              'Не нижче 10²¹ (еквівалентно 30 рокам безперервної роботи мережі з 1 000 суперкомпʼютерів)',
+              'Не нижче 10⁶ операцій',
+              'Не нижче 2³² операцій'
+            ],
+            ok: 0,
+            exp: 'У банківських системах рівень стійкості підпису до фальсифікації має бути не нижче 10²¹, а базова довжина ключів і підпису становить 64 байти.'
+          },
+          {
+            q: '4. Чому ідентифікаційна GQ-схема (Гіллоу – Куіскуотера, ISO/IEC 14888-2) зазвичай застосовується лише в закритих корпоративних доменах?',
+            opts: [
+              'Тому що вона працює занадто повільно',
+              'Тому що особисті (секретні) ключі всіх користувачів генерує Довірча третя сторона (ДТС), яка має до них доступ',
+              'Тому що вона не використовує прості числа'
+            ],
+            ok: 1,
+            exp: 'Хоча GQ-схема позбавляє необхідності у сертифікатах (відкритий ключ будується з I_A), ДТС знає секретні ключі всіх учасників, що прийнятно лише в закритих доменах.'
+          },
+          {
+            q: '5. Яку головну проблему схеми Ель-Гамаля вирішує схема цифрового підпису Клауса Шнорра?',
+            opts: [
+              'Зменшує великий розмір підпису (який в Ель-Гамалі сягає 2048 біт) за рахунок обчислень у підгрупі простого порядку q | (p − 1)',
+              'Повністю відмовляється від використання геш-функцій',
+              'Замінює модульну арифметику на таблиці S-боксів DES'
+            ],
+            ok: 0,
+            exp: 'Шнорр використав підгрупу простого порядку q | (p − 1), що дозволило суттєво зменшити довжину цифрового підпису порівняно зі схемою Ель-Гамаля.'
+          },
+          {
+            q: '6. Який модуль використовується у швидкісній схемі підпису ESIGN (Nippon) та у скільки разів передобчислення прискорюють формування підпису?',
+            opts: [
+              'Модуль n = p · q; прискорення в 2 рази',
+              'Модуль n = p² · q; передобчислення прискорюють формування підпису до 10 разів (а при k = 4 генерація швидша за RSA у 10–100 разів)',
+              'Модуль n = 2⁶⁴ − 1; прискорення відсутнє'
+            ],
+            ok: 1,
+            exp: 'ESIGN використовує модуль n = p²q, передобчислення u₁, u₂ дають прискорення до 10 разів, а при k = 4 на 768-бітному модулі ESIGN перевершує RSA у 10–100 разів.'
+          }
+        ];
+
+        let qScore = 0, qAnswered = 0, qDone = {};
+        function renderQuiz() {
+          qScore = 0; qAnswered = 0; qDone = {};
+          document.getElementById('quizScore').textContent = 'Бали: 0 / 6';
+          document.getElementById('quizProgress').style.width = '0%';
+          const list = document.getElementById('quizList');
+          list.innerHTML = '';
+
+          quizData.forEach((item, qi) => {
+            const box = document.createElement('div');
+            box.className = 'rs-inset rounded-2xl p-5 space-y-3';
+            let optsHtml = '';
+            item.opts.forEach((opt, oi) => {
+              optsHtml += `<button type="button" data-q="${qi}" data-o="${oi}" class="q-opt w-full text-left px-4 py-3 rounded-xl border text-xs sm:text-sm c-primary transition cursor-pointer" style="background: var(--bg-card-solid); border-color: var(--border-subtle);">${opt}</button>`;
+            });
+            box.innerHTML = `
+              <div class="font-bold c-primary text-sm sm:text-base">${item.q}</div>
+              <div class="space-y-2">${optsHtml}</div>
+              <div id="qExp${qi}" class="hidden rounded-xl px-4 py-2.5 text-xs leading-relaxed"></div>
+            `;
+            list.appendChild(box);
+          });
+
+          list.querySelectorAll('.q-opt').forEach(btn => {
+            btn.addEventListener('click', () => {
+              const qi = parseInt(btn.dataset.q, 10);
+              const oi = parseInt(btn.dataset.o, 10);
+              if (qDone[qi]) return;
+              qDone[qi] = true;
+              qAnswered++;
+
+              const qObj = quizData[qi];
+              const isOk = oi === qObj.ok;
+              if (isOk) qScore++;
+
+              list.querySelectorAll(`.q-opt[data-q="${qi}"]`).forEach((sb, idx) => {
+                sb.disabled = true;
+                sb.style.cursor = 'default';
+                if (idx === qObj.ok) {
+                  sb.style.background = 'var(--emerald-bg)';
+                  sb.style.borderColor = 'var(--emerald)';
+                  sb.style.color = 'var(--emerald)';
+                  sb.style.fontWeight = '700';
+                } else if (idx === oi && !isOk) {
+                  sb.style.background = 'var(--rose-bg)';
+                  sb.style.borderColor = 'var(--rose)';
+                  sb.style.color = 'var(--rose)';
+                } else {
+                  sb.style.opacity = '0.45';
+                }
+              });
+
+              const exp = document.getElementById(`qExp${qi}`);
+              exp.classList.remove('hidden');
+              exp.className = `rounded-xl px-4 py-2.5 text-xs leading-relaxed ${isOk ? 'b-emerald' : 'b-rose'}`;
+              exp.innerHTML = `<strong>${isOk ? '✓ Правильно!' : '✗ Не зовсім.'}</strong> ${qObj.exp}`;
+              document.getElementById('quizScore').textContent = `Бали: ${qScore} / 6`;
+              document.getElementById('quizProgress').style.width = `${Math.round((qAnswered / quizData.length) * 100)}%`;
+            });
+          });
+        }
+        document.getElementById('quizReset').addEventListener('click', renderQuiz);
+        renderQuiz();
+
+      } catch (err) {
+        console.error('Lecture 11 init error:', err);
+      }
+    });
+  </script>
+  <!-- Спільний помічник курсу: прогрес, зміст, тест, навігація -->
+  <script src="../../assets/js/lecture-kit.min.js" defer></script>
+</body>
+</html>

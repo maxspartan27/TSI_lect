@@ -1,0 +1,1970 @@
+<!DOCTYPE html>
+<html lang="uk" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Лекція №14 (Пара №31): Механізми та протоколи керування ключами в PKI | ТЗІ</title>
+  <!-- seo:start -->
+  <meta name="description" content="ISO/IEC 11770: ієрархія ключів, життєвий цикл, CRL, протоколи ЦРК/ЦПК та обмін Діффі — Хеллмана.">
+  <meta property="og:type" content="article">
+  <meta property="og:title" content="Лекція №14. Механізми та протоколи керування ключами в PKI">
+  <meta property="og:description" content="ISO/IEC 11770: ієрархія ключів, життєвий цикл, CRL, протоколи ЦРК/ЦПК та обмін Діффі — Хеллмана.">
+  <meta property="og:locale" content="uk_UA">
+  <!-- seo:end -->
+  <link rel="icon" href="../../assets/img/icon.svg" type="image/svg+xml">
+  <link rel="preload" href="../../assets/fonts/inter-cyrillic-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="../../assets/fonts/fonts.css">
+  <style>
+    /* ================= ULTRAVIOLET CRYSTAL KEY & LUMINOUS LIME BLUEPRINT TOKENS ================= */
+    :root,
+    html[data-theme="dark"] {
+      --bg-main: #080712;
+      --bg-elevated: #0E0C1D;
+      --bg-card: rgba(18, 16, 38, 0.90);
+      --bg-card-solid: #121026;
+      --bg-inset: #0B0A18;
+      --border-subtle: rgba(168, 85, 247, 0.20);
+      --border-strong: rgba(163, 230, 53, 0.50);
+
+      --text-primary: #F5F3FF;
+      --text-secondary: #B4AED1;
+      --text-muted: #726B94;
+
+      --purple: #A855F7;
+      --purple-bright: #C084FC;
+      --purple-bg: rgba(168, 85, 247, 0.16);
+      --purple-glow: rgba(168, 85, 247, 0.30);
+
+      --lime: #A3E635;
+      --lime-bright: #BEF264;
+      --lime-bg: rgba(163, 230, 53, 0.14);
+      --lime-glow: rgba(163, 230, 53, 0.26);
+
+      --cyan: #38BDF8;
+      --cyan-bg: rgba(56, 189, 248, 0.14);
+
+      --amber: #F59E0B;
+      --amber-bg: rgba(245, 158, 11, 0.16);
+
+      --rose: #F43F5E;
+      --rose-bg: rgba(244, 63, 94, 0.16);
+
+      --grid-line: rgba(168, 85, 247, 0.048);
+      --grid-major: rgba(163, 230, 53, 0.055);
+      --shadow-card: 0 18px 44px -14px rgba(0, 0, 0, 0.85);
+
+      --svg-surface: #0D0B1C;
+      --svg-surface-2: #171430;
+      --svg-ink: #F5F3FF;
+      --svg-stroke: #342E5C;
+    }
+
+    html[data-theme="light"] {
+      --bg-main: #F7F5FC;
+      --bg-elevated: #FFFFFF;
+      --bg-card: rgba(255, 255, 255, 0.95);
+      --bg-card-solid: #FFFFFF;
+      --bg-inset: #EFEBF8;
+      --border-subtle: rgba(109, 40, 217, 0.14);
+      --border-strong: rgba(77, 124, 15, 0.45);
+
+      --text-primary: #18142C;
+      --text-secondary: #484266;
+      --text-muted: #6E688C;
+
+      --purple: #6D28D9;
+      --purple-bright: #5B21B6;
+      --purple-bg: rgba(109, 40, 217, 0.10);
+      --purple-glow: rgba(109, 40, 217, 0.16);
+
+      --lime: #4D7C0F;
+      --lime-bright: #3F6212;
+      --lime-bg: rgba(77, 124, 15, 0.11);
+      --lime-glow: rgba(77, 124, 15, 0.15);
+
+      --cyan: #0284C7;
+      --cyan-bg: rgba(2, 132, 199, 0.10);
+
+      --amber: #B45309;
+      --amber-bg: rgba(180, 83, 9, 0.11);
+
+      --rose: #E11D48;
+      --rose-bg: rgba(225, 29, 72, 0.11);
+
+      --grid-line: rgba(109, 40, 217, 0.042);
+      --grid-major: rgba(77, 124, 15, 0.055);
+      --shadow-card: 0 12px 30px -10px rgba(24, 20, 44, 0.09);
+
+      --svg-surface: #EFEBF8;
+      --svg-surface-2: #E4DDF4;
+      --svg-ink: #18142C;
+      --svg-stroke: #9A90BA;
+    }
+
+    /* ================= RESET & BASE ================= */
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html { scroll-behavior: smooth; font-size: 16px; }
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      background-color: var(--bg-main);
+      color: var(--text-primary);
+      line-height: 1.6;
+      background-image:
+        linear-gradient(var(--grid-major) 1px, transparent 1px),
+        linear-gradient(90deg, var(--grid-major) 1px, transparent 1px),
+        linear-gradient(var(--grid-line) 1px, transparent 1px),
+        linear-gradient(90deg, var(--grid-line) 1px, transparent 1px);
+      background-size: 120px 120px, 120px 120px, 24px 24px, 24px 24px;
+      transition: background-color 0.35s ease, color 0.35s ease;
+      overflow-x: hidden;
+    }
+
+    h1, h2, h3, h4 {
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      line-height: 1.18;
+    }
+    .font-mono {
+      font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+
+    /* ================= LAYOUT ================= */
+    .container {
+      width: 100%;
+      max-width: 1260px;
+      margin: 0 auto;
+      padding: 0 1.25rem;
+    }
+    .section-block { padding-top: 4.5rem; }
+    .section-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 0.75rem;
+      padding-bottom: 1rem;
+      margin-bottom: 1.75rem;
+      border-bottom: 1px solid var(--border-subtle);
+    }
+    .section-kicker {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.75rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--lime);
+    }
+    .section-title {
+      font-size: clamp(1.45rem, 2.5vw, 2.02rem);
+      color: var(--text-primary);
+      margin-top: 0.25rem;
+    }
+    .section-meta {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.74rem;
+      color: var(--text-muted);
+    }
+
+    /* ================= SURFACES & CARDS ================= */
+    .uv-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border-subtle);
+      border-radius: 1.35rem;
+      box-shadow: var(--shadow-card);
+      backdrop-filter: blur(14px);
+      transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.25s ease, box-shadow 0.25s ease, background-color 0.35s ease;
+    }
+    .uv-card:hover {
+      border-color: var(--border-strong);
+      box-shadow: 0 18px 42px -14px var(--purple-glow), var(--shadow-card);
+    }
+    .uv-card-strong { border-color: var(--border-strong); }
+    .uv-inset {
+      background: var(--bg-inset);
+      border: 1px solid var(--border-subtle);
+      border-radius: 1rem;
+      transition: background-color 0.35s ease, border-color 0.35s ease;
+    }
+
+    /* Colors & Badges */
+    .c-primary { color: var(--text-primary); }
+    .c-secondary { color: var(--text-secondary); }
+    .c-muted { color: var(--text-muted); }
+    .c-purple { color: var(--purple-bright); }
+    .c-lime { color: var(--lime); }
+    .c-cyan { color: var(--cyan); }
+    .c-amber { color: var(--amber); }
+    .c-rose { color: var(--rose); }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.4rem;
+      padding: 0.28rem 0.68rem;
+      border-radius: 0.65rem;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.72rem;
+      font-weight: 700;
+    }
+    .b-purple { background: var(--purple-bg); border: 1px solid color-mix(in srgb, var(--purple) 45%, transparent); color: var(--purple-bright); }
+    .b-lime { background: var(--lime-bg); border: 1px solid color-mix(in srgb, var(--lime) 45%, transparent); color: var(--lime); }
+    .b-cyan { background: var(--cyan-bg); border: 1px solid color-mix(in srgb, var(--cyan) 42%, transparent); color: var(--cyan); }
+    .b-amber { background: var(--amber-bg); border: 1px solid color-mix(in srgb, var(--amber) 44%, transparent); color: var(--amber); }
+    .b-rose { background: var(--rose-bg); border: 1px solid color-mix(in srgb, var(--rose) 42%, transparent); color: var(--rose); }
+
+    /* Grids */
+    .grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.25rem; }
+    .grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1.15rem; }
+    .grid-4 { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 1rem; }
+    @media (max-width: 1024px) {
+      .grid-4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .grid-3 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+    @media (max-width: 680px) {
+      .grid-4, .grid-3, .grid-2 { grid-template-columns: 1fr; }
+    }
+
+    /* ================= PROGRESS BAR & STICKY NAV ================= */
+    .progress-wrap {
+      position: fixed;
+      top: 0; left: 0;
+      width: 100%; height: 4px;
+      z-index: 60;
+      background: var(--border-subtle);
+    }
+    .progress-bar {
+      height: 100%; width: 0%;
+      background: linear-gradient(90deg, var(--purple), var(--lime), var(--cyan));
+      transition: width 0.1s linear;
+    }
+
+    .sticky-header {
+      position: sticky;
+      top: 4px;
+      z-index: 50;
+      padding-top: 0.65rem;
+    }
+    .navbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem;
+      padding: 0.6rem 1rem;
+      border-radius: 1.1rem;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 0.65rem;
+      text-decoration: none;
+      color: var(--text-primary);
+      flex-shrink: 0;
+    }
+    .brand-num {
+      width: 2.25rem; height: 2.25rem;
+      border-radius: 0.7rem;
+      display: flex; align-items: center; justify-content: center;
+      font-family: 'JetBrains Mono', monospace;
+      font-weight: 800; font-size: 0.88rem;
+      color: #fff;
+      background: linear-gradient(135deg, var(--purple), var(--lime));
+      box-shadow: 0 4px 14px var(--purple-glow);
+    }
+    .nav-links {
+      display: flex;
+      align-items: center;
+      gap: 0.25rem;
+      flex-wrap: wrap;
+    }
+    .nav-link {
+      text-decoration: none;
+      font-size: 0.75rem;
+      font-weight: 600;
+      color: var(--text-secondary);
+      padding: 0.4rem 0.65rem;
+      border-radius: 0.7rem;
+      border: 1px solid transparent;
+      transition: all 0.2s ease;
+    }
+    .nav-link:hover { color: var(--text-primary); }
+    .nav-link.active {
+      color: var(--lime);
+      background: var(--lime-bg);
+      border-color: var(--border-strong);
+    }
+    @media (max-width: 1120px) {
+      .nav-links, .hide-tablet { display: none; }
+    }
+
+    /* Theme Toggle Button */
+    .theme-btn {
+      position: relative;
+      width: 3.5rem; height: 2rem;
+      border-radius: 999px;
+      padding: 0.25rem;
+      display: flex; align-items: center; justify-content: space-between;
+      background: var(--bg-inset);
+      border: 1px solid var(--border-strong);
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+    .theme-knob {
+      position: absolute;
+      left: 0.25rem; top: 0.22rem;
+      width: 1.48rem; height: 1.48rem;
+      border-radius: 50%;
+      background: var(--purple);
+      color: #fff;
+      font-size: 0.7rem;
+      display: flex; align-items: center; justify-content: center;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.4);
+      transition: transform 0.3s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    /* Mobile Menu */
+    .mob-btn {
+      display: none;
+      padding: 0.45rem;
+      border-radius: 0.7rem;
+      background: var(--bg-inset);
+      border: 1px solid var(--border-subtle);
+      color: var(--text-primary);
+      cursor: pointer;
+    }
+    @media (max-width: 1120px) { .mob-btn { display: inline-flex; } }
+    .mob-menu {
+      display: none;
+      margin-top: 0.5rem;
+      padding: 0.75rem;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 0.5rem;
+    }
+    .mob-menu.open { display: grid; }
+    .mob-menu a {
+      text-decoration: none;
+      font-size: 0.78rem;
+      font-weight: 600;
+      color: var(--text-primary);
+      padding: 0.55rem 0.75rem;
+      border-radius: 0.75rem;
+      background: var(--bg-inset);
+      border: 1px solid var(--border-subtle);
+    }
+
+    /* ================= HERO SECTION ================= */
+    .hero-grid {
+      display: grid;
+      grid-template-columns: 1.22fr 1fr;
+      gap: 2rem;
+      align-items: center;
+      padding-top: 2.5rem;
+      padding-bottom: 1.5rem;
+    }
+    @media (max-width: 960px) { .hero-grid { grid-template-columns: 1fr; padding-top: 1.75rem; } }
+    .hero-title {
+      font-size: clamp(1.9rem, 3.7vw, 2.95rem);
+      font-weight: 800;
+      line-height: 1.12;
+      margin: 1rem 0;
+    }
+    .hero-grad {
+      display: block;
+      margin-top: 0.35rem;
+      background: linear-gradient(90deg, var(--purple-bright), var(--lime), var(--cyan));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+    .plan-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 0.75rem;
+      margin-top: 1.5rem;
+    }
+    @media (max-width: 600px) { .plan-grid { grid-template-columns: 1fr; } }
+    .plan-link {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+      padding: 0.85rem 1rem;
+      text-decoration: none;
+    }
+
+    /* ================= CONTROLS, BUTTONS, INPUTS, METERS ================= */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.4rem;
+      padding: 0.55rem 0.9rem;
+      border-radius: 0.75rem;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.74rem;
+      font-weight: 700;
+      border: 1px solid var(--border-subtle);
+      background: var(--bg-inset);
+      color: var(--text-secondary);
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+    .btn:hover:not(:disabled) { border-color: var(--border-strong); color: var(--text-primary); }
+    .btn:disabled { opacity: 0.4; cursor: not-allowed; }
+    .btn-purple { background: var(--purple); color: #fff; border-color: var(--purple); }
+    .btn-purple:hover:not(:disabled) { opacity: 0.92; color: #fff; }
+    .btn-lime { background: var(--lime); color: #091202; border-color: var(--lime); }
+    html[data-theme="light"] .btn-lime { color: #ffffff; }
+    .btn-lime:hover:not(:disabled) { opacity: 0.92; }
+    .btn-cyan { background: var(--cyan); color: #051018; border-color: var(--cyan); }
+    .btn-rose { background: var(--rose); color: #fff; border-color: var(--rose); }
+    .btn-amber { background: var(--amber); color: #fff; border-color: var(--amber); }
+
+    .input-box, .select-box {
+      width: 100%;
+      padding: 0.55rem 0.75rem;
+      border-radius: 0.7rem;
+      border: 1px solid var(--border-strong);
+      background: var(--bg-card-solid);
+      color: var(--text-primary);
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.82rem;
+      font-weight: 700;
+      outline: none;
+    }
+    input[type="range"] {
+      width: 100%;
+      accent-color: var(--lime);
+      cursor: pointer;
+    }
+
+    .meter-track {
+      width: 100%;
+      height: 0.6rem;
+      border-radius: 999px;
+      background: var(--border-subtle);
+      overflow: hidden;
+    }
+    .meter-fill {
+      height: 100%;
+      border-radius: 999px;
+      transition: width 0.35s ease;
+    }
+
+    /* Accordion Cards */
+    .gloss-btn {
+      width: 100%;
+      text-align: left;
+      padding: 1.15rem;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+    .gloss-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.5rem;
+      width: 100%;
+    }
+    .gloss-body {
+      display: none;
+      margin-top: 0.75rem;
+      padding-top: 0.75rem;
+      border-top: 1px solid var(--border-subtle);
+      font-size: 0.8rem;
+      color: var(--text-secondary);
+      line-height: 1.55;
+    }
+    .gloss-btn.open .gloss-body { display: block; }
+    .gloss-btn.open .gloss-arr { transform: rotate(180deg); }
+    .gloss-arr { transition: transform 0.2s ease; color: var(--lime); font-family: 'JetBrains Mono', monospace; font-size: 0.75rem; }
+
+    /* Quiz */
+    .quiz-opt {
+      width: 100%;
+      text-align: left;
+      padding: 0.8rem 1rem;
+      border-radius: 0.85rem;
+      border: 1px solid var(--border-subtle);
+      background: var(--bg-card-solid);
+      color: var(--text-primary);
+      font-size: 0.85rem;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+    .quiz-opt:hover:not(:disabled) { border-color: var(--border-strong); }
+    .quiz-opt:disabled { cursor: default; }
+
+    /* Scroll Reveal */
+    .reveal {
+      opacity: 0;
+      transform: translateY(22px);
+      transition: opacity 0.65s cubic-bezier(0.22, 1, 0.36, 1), transform 0.65s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .reveal.visible { opacity: 1; transform: translateY(0); }
+
+    /* ================= SVG ANIMATIONS ================= */
+    @keyframes spinCW { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+    @keyframes spinCCW { from { transform: rotate(360deg); } to { transform: rotate(0deg); } }
+    @keyframes dashFlow { to { stroke-dashoffset: -48; } }
+    @keyframes crystalAura {
+      0%, 100% { filter: drop-shadow(0 0 10px rgba(168, 85, 247, 0.45)); }
+      50% { filter: drop-shadow(0 0 24px rgba(163, 230, 53, 0.8)); }
+    }
+    @keyframes floatKey {
+      0%, 100% { transform: translateY(0px); }
+      50% { transform: translateY(-6px); }
+    }
+
+    .orbit-cw { transform-box: fill-box; transform-origin: center; animation: spinCW 24s linear infinite; }
+    .orbit-ccw { transform-box: fill-box; transform-origin: center; animation: spinCCW 16s linear infinite; }
+    .stream-fast { stroke-dasharray: 8 8; animation: dashFlow 0.95s linear infinite; }
+    .stream-med { stroke-dasharray: 6 10; animation: dashFlow 1.8s linear infinite; }
+    .crystal-aura { animation: crystalAura 3.4s ease-in-out infinite; }
+    .float-key { animation: floatKey 4.2s ease-in-out infinite; }
+
+    .state-node, .pki-node { cursor: pointer; transition: filter 0.2s ease; }
+    .state-node:hover, .pki-node:hover { filter: brightness(1.16); }
+
+    /* Spacing & Typography Helpers */
+    .p-3 { padding: 0.75rem; }
+    .p-4 { padding: 1rem; }
+    .p-5 { padding: 1.25rem; }
+    .p-6 { padding: 1.5rem; }
+    .mt-1 { margin-top: 0.25rem; }
+    .mt-2 { margin-top: 0.5rem; }
+    .mt-3 { margin-top: 0.75rem; }
+    .mt-4 { margin-top: 1rem; }
+    .mb-1 { margin-bottom: 0.25rem; }
+    .mb-2 { margin-bottom: 0.5rem; }
+    .mb-3 { margin-bottom: 0.75rem; }
+    .mb-4 { margin-bottom: 1rem; }
+    .space-y-2 > * + * { margin-top: 0.5rem; }
+    .space-y-3 > * + * { margin-top: 0.75rem; }
+    .space-y-4 > * + * { margin-top: 1rem; }
+    .space-y-5 > * + * { margin-top: 1.25rem; }
+    .flex-between { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.65rem; }
+    .flex-wrap-gap { display: flex; flex-wrap: wrap; gap: 0.45rem; align-items: center; }
+    .text-xs { font-size: 0.76rem; }
+    .text-sm { font-size: 0.875rem; }
+    .text-base { font-size: 1rem; }
+    .text-lg { font-size: 1.125rem; }
+    .text-xl { font-size: 1.3rem; }
+    .font-bold { font-weight: 700; }
+    .font-extrabold { font-weight: 800; }
+    .hidden { display: none !important; }
+
+    /* Custom Scrollbar */
+    ::-webkit-scrollbar { width: 8px; height: 8px; }
+    ::-webkit-scrollbar-track { background: var(--bg-main); }
+    ::-webkit-scrollbar-thumb { background: var(--svg-stroke); border-radius: 999px; }
+    ::-webkit-scrollbar-thumb:hover { background: var(--purple); }
+  </style>
+  <link rel="stylesheet" href="../../assets/lecture/fx.min.css">
+  <link rel="stylesheet" href="../../assets/lecture/scenes.min.css">
+  <link rel="stylesheet" href="../../assets/lecture/reader.min.css">
+</head>
+<body>
+
+  <!-- TOP READING PROGRESS BAR -->
+  <div class="progress-wrap">
+    <div id="readingProgress" class="progress-bar"></div>
+  </div>
+
+  <!-- STICKY HEADER & SCROLLSPY NAVIGATION -->
+  <header class="sticky-header">
+    <div class="container">
+      <nav class="uv-card navbar">
+        <a href="#hero" class="brand">
+          <span class="brand-num">14</span>
+          <div>
+            <div class="font-mono text-xs c-lime font-bold" style="font-size:0.68rem;">ТЗІ · ПАРА №31</div>
+            <div class="text-sm font-extrabold c-primary">PKI &amp; Керування ключами</div>
+          </div>
+        </a>
+
+        <!-- ScrollSpy Desktop Links -->
+        <div class="nav-links">
+          <a href="#sec-01" class="nav-link">І. ISO 11770-1 &amp; ЖЦ</a>
+          <a href="#sec-pki" class="nav-link">Сертифікація PKI</a>
+          <a href="#sec-02" class="nav-link">ІІ. Симетричні (11770-2)</a>
+          <a href="#sec-03" class="nav-link">ІІІ. Асиметричні (11770-3)</a>
+          <a href="#sec-04" class="nav-link">ІV. Безпека &amp; Ротація</a>
+          <a href="#sec-plain" class="nav-link">Простою мовою</a>
+          <a href="#sec-quiz" class="nav-link">Тест (6)</a>
+        </div>
+
+        <div class="flex-wrap-gap">
+          <span class="badge b-purple hide-tablet">Микола Пошивак</span>
+          <button id="themeToggle" type="button" class="theme-btn" aria-label="Перемкнути темну або світлу тему" title="Змінити тему">
+            <span aria-hidden="true">🌙</span>
+            <span aria-hidden="true">☀️</span>
+            <span id="themeKnob" class="theme-knob">☾</span>
+          </button>
+          <button id="mobileMenuBtn" type="button" class="mob-btn" aria-label="Відкрити меню">☰</button>
+        </div>
+      </nav>
+
+      <!-- Mobile Dropdown -->
+      <div id="mobileMenu" class="uv-card mob-menu">
+        <a href="#sec-01" class="mob-item">І. ISO 11770-1, Ієрархія &amp; ЖЦ</a>
+        <a href="#sec-pki" class="mob-item">Сертифікація PKI &amp; CRL</a>
+        <a href="#sec-02" class="mob-item">ІІ. Симетричні (ISO 11770-2)</a>
+        <a href="#sec-03" class="mob-item">ІІІ. Асиметричні (ISO 11770-3)</a>
+        <a href="#sec-04" class="mob-item">ІV. Криптоперіод та Ротація</a>
+        <a href="#sec-plain" class="mob-item">💡 Простою мовою (8)</a>
+        <a href="#sec-quiz" class="mob-item" style="grid-column: span 2; text-align:center; color: var(--lime);">🎯 Самоконтроль (6)</a>
+      </div>
+    </div>
+  </header>
+
+  <main class="container" style="padding-bottom: 5rem;">
+
+    <!-- ==================== HERO SECTION ==================== -->
+    <section id="hero" class="hero-grid">
+      <div>
+        <div class="flex-wrap-gap">
+          <span class="badge b-purple">Технології захисту інформації · Лекція №14 (Пара №31)</span>
+          <span class="badge b-lime">Викладач: Микола Пошивак</span>
+        </div>
+
+        <h1 class="hero-title">
+          Механізми та протоколи
+          <span class="hero-grad">керування ключами в (PKI) інформаційної системи</span>
+        </h1>
+
+        <p class="c-secondary text-base" style="max-width: 640px;">
+          Інженерний конспект без води за стандартами <strong class="c-primary font-mono">ISO/IEC 11770-1, 11770-2, 11770-3</strong>: ієрархія ключів, 11 функцій життєвого циклу, архітектура сертифікації <strong class="c-purple">PKI</strong> та <strong class="c-lime">CRL</strong>, протоколи обміну через ЦРК/ЦПК і угоди Діффі — Хеллмана, а також стратегії ротації ключів.
+        </p>
+
+        <div class="plan-grid">
+          <a href="#sec-01" class="uv-card plan-link">
+            <span class="badge b-purple">І</span>
+            <div>
+              <div class="text-sm font-bold c-primary">Основні положення та ЖЦ ключа</div>
+              <div class="text-xs c-muted">ISO/IEC 11770-1 · Ієрархія · PKI · CRL</div>
+            </div>
+          </a>
+          <a href="#sec-02" class="uv-card plan-link">
+            <span class="badge b-lime">ІІ</span>
+            <div>
+              <div class="text-sm font-bold c-primary">Симетричні методи керування</div>
+              <div class="text-xs c-muted">ISO/IEC 11770-2 · 13 механізмів · ЦРК / ЦПК</div>
+            </div>
+          </a>
+          <a href="#sec-03" class="uv-card plan-link">
+            <span class="badge b-cyan">ІІІ</span>
+            <div>
+              <div class="text-sm font-bold c-primary">Асиметричні методи керування</div>
+              <div class="text-xs c-muted">ISO/IEC 11770-3 · 16 механізмів · DH</div>
+            </div>
+          </a>
+          <a href="#sec-04" class="uv-card plan-link">
+            <span class="badge b-amber">ІV</span>
+            <div>
+              <div class="text-sm font-bold c-primary">Безпека керування ключами</div>
+              <div class="text-xs c-muted">Криптоперіод · Ротація · Envelope · ЕЦП</div>
+            </div>
+          </a>
+        </div>
+      </div>
+
+      <!-- Hero Animated SVG: Ultraviolet Crystal Key wrapped in Luminous Lime Entropy Streams & PKI Nodes -->
+      <div class="uv-card p-5 crystal-aura">
+        <div class="flex-between text-xs font-mono c-muted mb-2">
+          <span>ULTRAVIOLET PKI CORE // ISO 11770</span>
+          <span class="c-lime font-bold">CA · RA · KDC · KTC · CRL · HSM</span>
+        </div>
+
+        <svg viewBox="0 0 430 400" style="width:100%; height:auto;" role="img" aria-label="Анімоване креслення кришталевого ключа в потоках лаймової ентропії та орбітальних вузлів PKI">
+          <defs>
+            <radialGradient id="uvHalo" cx="50%" cy="50%" r="50%">
+              <stop offset="0%" stop-color="#A855F7" stop-opacity="0.38" />
+              <stop offset="55%" stop-color="#A3E635" stop-opacity="0.14" />
+              <stop offset="100%" stop-color="#080712" stop-opacity="0" />
+            </radialGradient>
+            <linearGradient id="crystalKeyGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+              <stop offset="0%" style="stop-color: var(--purple-bright);" />
+              <stop offset="100%" style="stop-color: var(--cyan);" />
+            </linearGradient>
+          </defs>
+
+          <circle cx="215" cy="200" r="176" fill="url(#uvHalo)" />
+
+          <!-- Outer Orbiting Ring (CW): 6 PKI Infrastructure Nodes -->
+          <g class="orbit-cw">
+            <circle cx="215" cy="200" r="154" fill="none" stroke="var(--purple)" stroke-opacity="0.45" stroke-width="1.8" stroke-dasharray="14 8 3 8" />
+            <!-- CA -->
+            <g transform="translate(215, 46)">
+              <rect x="-24" y="-12" width="48" height="24" rx="12" fill="var(--svg-surface)" stroke="var(--lime)" stroke-width="1.8" />
+              <text x="0" y="4" text-anchor="middle" fill="var(--lime)" font-family="JetBrains Mono" font-size="10" font-weight="800">CA</text>
+            </g>
+            <!-- RA -->
+            <g transform="translate(348, 123)">
+              <rect x="-24" y="-12" width="48" height="24" rx="12" fill="var(--svg-surface)" stroke="var(--purple-bright)" stroke-width="1.8" />
+              <text x="0" y="4" text-anchor="middle" fill="var(--purple-bright)" font-family="JetBrains Mono" font-size="10" font-weight="800">RA</text>
+            </g>
+            <!-- KDC -->
+            <g transform="translate(348, 277)">
+              <rect x="-26" y="-12" width="52" height="24" rx="12" fill="var(--svg-surface)" stroke="var(--cyan)" stroke-width="1.8" />
+              <text x="0" y="4" text-anchor="middle" fill="var(--cyan)" font-family="JetBrains Mono" font-size="10" font-weight="800">KDC</text>
+            </g>
+            <!-- CRL -->
+            <g transform="translate(215, 354)">
+              <rect x="-26" y="-12" width="52" height="24" rx="12" fill="var(--svg-surface)" stroke="var(--rose)" stroke-width="1.8" />
+              <text x="0" y="4" text-anchor="middle" fill="var(--rose)" font-family="JetBrains Mono" font-size="10" font-weight="800">CRL</text>
+            </g>
+            <!-- KTC -->
+            <g transform="translate(82, 277)">
+              <rect x="-26" y="-12" width="52" height="24" rx="12" fill="var(--svg-surface)" stroke="var(--cyan)" stroke-width="1.8" />
+              <text x="0" y="4" text-anchor="middle" fill="var(--cyan)" font-family="JetBrains Mono" font-size="10" font-weight="800">KTC</text>
+            </g>
+            <!-- HSM -->
+            <g transform="translate(82, 123)">
+              <rect x="-26" y="-12" width="52" height="24" rx="12" fill="var(--svg-surface)" stroke="var(--lime)" stroke-width="1.8" />
+              <text x="0" y="4" text-anchor="middle" fill="var(--lime)" font-family="JetBrains Mono" font-size="10" font-weight="800">HSM</text>
+            </g>
+          </g>
+
+          <!-- Inner Counter-Rotating Ring (CCW) -->
+          <g class="orbit-ccw">
+            <circle cx="215" cy="200" r="112" fill="none" stroke="var(--lime)" stroke-opacity="0.45" stroke-width="1.8" stroke-dasharray="8 6" />
+          </g>
+
+          <!-- Central Ultraviolet Crystal Key with Luminous Lime Entropy Helix -->
+          <g class="float-key" transform="translate(215, 200)">
+            <!-- Trefoil Crystal Key Bow -->
+            <circle cx="0" cy="-64" r="24" fill="var(--purple-bg)" stroke="url(#crystalKeyGrad)" stroke-width="2.6" />
+            <circle cx="-22" cy="-42" r="20" fill="var(--purple-bg)" stroke="url(#crystalKeyGrad)" stroke-width="2.6" />
+            <circle cx="22" cy="-42" r="20" fill="var(--purple-bg)" stroke="url(#crystalKeyGrad)" stroke-width="2.6" />
+            <circle cx="0" cy="-48" r="10" fill="var(--svg-surface)" stroke="var(--lime)" stroke-width="2" />
+
+            <!-- Crystal Shaft -->
+            <rect x="-8" y="-24" width="16" height="114" rx="6" fill="var(--svg-surface-2)" stroke="url(#crystalKeyGrad)" stroke-width="2.4" />
+            <!-- Key Bit Teeth -->
+            <path d="M 8 52 H 32 V 64 H 18 V 72 H 34 V 84 H 8 Z" fill="var(--purple-bg)" stroke="url(#crystalKeyGrad)" stroke-width="2.2" stroke-linejoin="round" />
+
+            <!-- Luminous Lime Entropy Stream Wrapping Around Key -->
+            <path d="M -28 -52 C 36 -36, -34 4, 28 24 C -28 46, 32 74, -22 94"
+                  fill="none" stroke="var(--lime)" stroke-width="2.8" stroke-linecap="round" class="stream-fast" />
+            <path d="M 28 -52 C -36 -36, 34 4, -28 24 C 28 46, -32 74, 22 94"
+                  fill="none" stroke="var(--cyan)" stroke-width="1.8" stroke-linecap="round" class="stream-med" />
+          </g>
+
+          <text x="215" y="388" text-anchor="middle" fill="var(--text-muted)" font-family="JetBrains Mono" font-size="9.5">
+            ISO/IEC 11770-1 · 11770-2 · 11770-3 · LIFECYCLE &amp; PKI
+          </text>
+        </svg>
+      </div>
+    </section>
+
+    <!-- ==================== РОЗДІЛ І. ОСНОВНІ ПОЛОЖЕННЯ КЕРУВАННЯ КЛЮЧАМИ (ISO/IEC 11770-1) ==================== -->
+    <section id="sec-01" class="section-block reveal">
+      <div class="section-header">
+        <div>
+          <div class="section-kicker">Розділ І · ISO/IEC 11770-1</div>
+          <h2 class="section-title">Основні положення керування ключами та життєвий цикл ключа</h2>
+        </div>
+        <span class="section-meta">7 питань стандарту · 3 загрози · 10 термінів</span>
+      </div>
+
+      <!-- Core Definition, 7 Questions, 5 Support Areas, 3 Threats, Policy -->
+      <div class="grid-2 mb-4">
+        <div class="uv-card p-6 space-y-3">
+          <span class="badge b-purple">Сутність керування ключами (ISO/IEC 11770-1)</span>
+          <p class="text-sm c-secondary">
+            <strong class="c-primary">Керування ключами (Key Management)</strong> — множина методів і процедур, що здійснюють встановлення і керування ключовими взаєминами між авторизованими об'єктами.
+          </p>
+          <div class="uv-inset p-3.5 text-xs c-secondary space-y-1">
+            <div class="font-bold c-lime">5 напрямів підтримки:</div>
+            <div>1) Ініціалізація користувачів усередині домену безпеки;</div>
+            <div>2) Генерація, розподіл та інсталяція ключового матеріалу;</div>
+            <div>3) Керування і контроль використання ключів;</div>
+            <div>4) Відновлення, анулювання та знищення ключів;</div>
+            <div>5) Зберігання, резервування/відновлення та архівування.</div>
+          </div>
+          <div class="uv-inset p-3.5 text-xs c-secondary space-y-1">
+            <div class="font-bold c-purple">7 основних питань ISO/IEC 11770-1:</div>
+            <div>Мета, загрози і політика; основні визначення; життєвий цикл і функції; класифікація ключів; моделі розподілу та методи захисту; сертифікація ключів; інформаційні об'єкти керування ключами (ASN.1) та життєвий цикл сертифіката.</div>
+          </div>
+        </div>
+
+        <div class="space-y-4">
+          <div class="uv-card p-5 space-y-2.5">
+            <div class="font-mono text-xs font-bold c-rose">3 основні загрози, яким запобігає керування ключами:</div>
+            <div class="uv-inset p-3 text-xs"><strong class="c-rose">1.</strong> Компрометація конфіденційності секретних ключів;</div>
+            <div class="uv-inset p-3 text-xs"><strong class="c-amber">2.</strong> Компрометація автентичності секретних і відкритих ключів;</div>
+            <div class="uv-inset p-3 text-xs"><strong class="c-purple">3.</strong> Неавторизоване використання секретних і відкритих ключів.</div>
+          </div>
+
+          <div class="uv-card p-5 space-y-2.5">
+            <div class="font-mono text-xs font-bold c-cyan">3 складові Політики безпеки керування ключами:</div>
+            <div class="uv-inset p-3 text-xs"><strong class="c-cyan">1. Заходи і процедури:</strong> технічні та організаційні аспекти (як автоматичні, так і ручні).</div>
+            <div class="uv-inset p-3 text-xs"><strong class="c-cyan">2. Розподіл ролей:</strong> права, обов'язки та відповідальність кожної зі сторін.</div>
+            <div class="uv-inset p-3 text-xs"><strong class="c-cyan">3. Контрольні журнали:</strong> тип і зміст записів у журналах безпеки про всі події з ключами.</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Interactive 10 Terms Glossary of ISO/IEC 11770-1 -->
+      <div class="uv-card p-5 mb-5 space-y-3">
+        <div class="flex-between">
+          <span class="font-mono text-xs font-bold c-lime uppercase">Інтерактивний довідник 10 ключових визначень ISO/IEC 11770-1 (натисніть термін):</span>
+          <span class="font-mono text-xs c-muted">Офіційна термінологія стандарту</span>
+        </div>
+        <div id="isoTermsBtns" class="flex-wrap-gap"></div>
+        <div id="isoTermDetail" class="uv-inset p-4 text-xs sm:text-sm c-primary leading-relaxed"></div>
+      </div>
+
+      <!-- Custom Animated SVG #1: Key Hierarchy Pyramid & Classification (Fig. 10.1) -->
+      <div class="uv-card p-5 mb-5">
+        <div class="flex-between text-xs font-mono c-muted mb-3">
+          <span class="font-bold c-purple">РИС. 10.1 · КЛАСИФІКАЦІЯ КЛЮЧІВ ТА ПІРАМІДА ІЄРАРХІЇ (ISO/IEC 11770-1)</span>
+          <span class="c-lime font-bold">Правило: ключі нижчого рівня захищаються ключами вищого рівня!</span>
+        </div>
+        <div class="grid-2" style="align-items:center;">
+          <!-- Left: Animated Key Hierarchy Pyramid SVG -->
+          <div style="overflow-x:auto;">
+            <svg viewBox="0 0 440 270" style="width:100%; min-width:340px; height:auto;" role="img" aria-label="Піраміда ієрархії криптографічних ключів">
+              <!-- Top Level: Master Key -->
+              <polygon points="220,16 296,86 144,86" fill="var(--purple-bg)" stroke="var(--purple-bright)" stroke-width="2.4" />
+              <text x="220" y="62" text-anchor="middle" fill="var(--purple-bright)" font-family="JetBrains Mono" font-size="11" font-weight="800">ГОЛОВНИЙ</text>
+              <text x="220" y="77" text-anchor="middle" fill="var(--text-primary)" font-family="JetBrains Mono" font-size="9.5" font-weight="700">(Master Key)</text>
+
+              <!-- Downward Protection Arrows -->
+              <line x1="220" y1="86" x2="220" y2="104" stroke="var(--lime)" stroke-width="2.4" class="stream-fast" />
+
+              <!-- Middle Level: KEK & Transport Keys -->
+              <polygon points="136,104 304,104 362,172 78,172" fill="var(--cyan-bg)" stroke="var(--cyan)" stroke-width="2.2" />
+              <text x="220" y="134" text-anchor="middle" fill="var(--cyan)" font-family="JetBrains Mono" font-size="11" font-weight="800">КЛЮЧІ ШИФРУВАННЯ КЛЮЧІВ (KEK)</text>
+              <text x="220" y="153" text-anchor="middle" fill="var(--text-primary)" font-family="Inter" font-size="10">та Транспортні ключі (Key-Transport Keys)</text>
+
+              <!-- Downward Protection Arrows -->
+              <line x1="220" y1="172" x2="220" y2="190" stroke="var(--lime)" stroke-width="2.4" class="stream-fast" />
+
+              <!-- Bottom Level: Data Keys -->
+              <polygon points="70,190 370,190 426,254 14,254" fill="var(--lime-bg)" stroke="var(--lime)" stroke-width="2.2" />
+              <text x="220" y="218" text-anchor="middle" fill="var(--lime)" font-family="JetBrains Mono" font-size="11.5" font-weight="800">КЛЮЧІ ДАНИХ (Data Keys)</text>
+              <text x="220" y="238" text-anchor="middle" fill="var(--text-primary)" font-family="Inter" font-size="10">Короткострокові сеансові ключі + довгострокові ключі ЕЦП</text>
+            </svg>
+          </div>
+
+          <!-- Right: 4 Classification Axes from Fig. 10.1 -->
+          <div class="space-y-2.5 text-xs">
+            <div class="uv-inset p-3.5">
+              <div class="font-mono font-bold c-purple">1. За типом криптосистеми:</div>
+              <p class="c-secondary mt-1">• <strong>Симетричні ключі</strong> (секретні); • <strong>Несиметричні:</strong> Особистий (private, секретний) та Відкритий (public, загальнодоступний).</p>
+            </div>
+            <div class="uv-inset p-3.5">
+              <div class="font-mono font-bold c-cyan">2. За призначенням:</div>
+              <p class="c-secondary mt-1">• <strong>Системи шифрування:</strong> ключі шифрування, розшифрування, вектори ініціалізації (IV).<br>• <strong>Системи автентифікації:</strong> ключ печатки (MAC, sealing key), ключ підпису (особистий), ключ перевірки підпису.</p>
+            </div>
+            <div class="uv-inset p-3.5">
+              <div class="font-mono font-bold c-lime">3. За ієрархічністю:</div>
+              <p class="c-secondary mt-1">Головні ключі (захищаються фізично/організаційно: кур'єри, ізоляція HSM) → KEK / Транспортні ключі → Ключі даних.</p>
+            </div>
+            <div class="uv-inset p-3.5">
+              <div class="font-mono font-bold c-amber">4. За часом використання (Криптоперіод):</div>
+              <p class="c-secondary mt-1"><strong>Короткострокові</strong> (сеанси зв'язку) та <strong>Довгострокові</strong> (головні ключі, KEK, зберігання архівів, ключі угоди).</p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Custom Animated SVG #2 & LABORATORY #1: KEY LIFECYCLE STATE MACHINE (FIG 10.2 & 10.3) -->
+      <div id="lab-1" class="uv-card uv-card-strong p-6 space-y-5">
+        <div class="flex-between">
+          <div>
+            <span class="badge b-lime">Лабораторія №1 · Рис. 10.2 та Рис. 10.3 (ISO/IEC 11770-1)</span>
+            <h3 class="text-xl font-extrabold c-primary mt-1">Симулятор Життєвого циклу ключа, 11 функцій та 12 етапів керування</h3>
+          </div>
+          <span id="lcCurrentBadge" class="badge b-amber">Стан: ЧЕРГОВИЙ (Pending Active)</span>
+        </div>
+
+        <div class="grid-2" style="align-items:start;">
+          <!-- Interactive SVG State Machine (Fig 10.2) -->
+          <div class="uv-inset p-4">
+            <div class="text-xs font-mono c-muted mb-2">Рис. 10.2 · Взаємозв'язок основних (3) і перехідних (5) станів:</div>
+            <svg viewBox="0 0 460 320" style="width:100%; height:auto;" role="img" aria-label="Рис. 10.2 Автомат станів життєвого циклу криптографічного ключа">
+              <!-- Generation -> Pending -->
+              <text x="200" y="18" text-anchor="middle" fill="var(--cyan)" font-family="JetBrains Mono" font-size="10.5" font-weight="800">1. Генерація (generate-key)</text>
+              <line x1="200" y1="24" x2="200" y2="48" stroke="var(--cyan)" stroke-width="2.2" class="stream-fast" />
+
+              <!-- State 1: Pending Active -->
+              <g id="svgStatePending" class="state-node">
+                <rect x="115" y="48" width="170" height="48" rx="12" fill="var(--amber-bg)" stroke="var(--amber)" stroke-width="2.4" />
+                <text x="200" y="70" text-anchor="middle" fill="var(--amber)" font-family="JetBrains Mono" font-size="11.5" font-weight="800">ЧЕРГОВИЙ СТАН</text>
+                <text x="200" y="86" text-anchor="middle" fill="var(--text-secondary)" font-family="JetBrains Mono" font-size="9">(Pending Active)</text>
+              </g>
+
+              <!-- Pending -> Destruction -->
+              <line x1="285" y1="72" x2="346" y2="72" stroke="var(--rose)" stroke-width="2" stroke-dasharray="4 4" />
+              <text x="398" y="76" text-anchor="middle" fill="var(--rose)" font-family="JetBrains Mono" font-size="10" font-weight="800">Знищення</text>
+
+              <!-- Activation: Pending -> Active -->
+              <line x1="200" y1="96" x2="200" y2="144" stroke="var(--lime)" stroke-width="2.4" class="stream-fast" />
+              <text x="255" y="124" fill="var(--lime)" font-family="JetBrains Mono" font-size="9.5" font-weight="700">Активізація</text>
+
+              <!-- State 2: Active -->
+              <g id="svgStateActive" class="state-node">
+                <rect x="115" y="144" width="170" height="48" rx="12" fill="var(--svg-surface-2)" stroke="var(--svg-stroke)" stroke-width="2" />
+                <text x="200" y="166" text-anchor="middle" fill="var(--lime)" font-family="JetBrains Mono" font-size="11.5" font-weight="800">АКТИВНИЙ СТАН</text>
+                <text x="200" y="182" text-anchor="middle" fill="var(--text-secondary)" font-family="JetBrains Mono" font-size="9">(Active · Криптоперіод)</text>
+              </g>
+
+              <!-- Deactivation: Active -> Post-Active -->
+              <line x1="224" y1="192" x2="224" y2="242" stroke="var(--purple-bright)" stroke-width="2.2" class="stream-fast" />
+              <text x="282" y="221" fill="var(--purple-bright)" font-family="JetBrains Mono" font-size="9.5" font-weight="700">Деактивізація</text>
+
+              <!-- Reactivation: Post-Active -> Active -->
+              <line x1="176" y1="242" x2="176" y2="192" stroke="var(--cyan)" stroke-width="2" stroke-dasharray="4 4" />
+              <text x="122" y="221" text-anchor="middle" fill="var(--cyan)" font-family="JetBrains Mono" font-size="9.5" font-weight="700">Реактивізація</text>
+
+              <!-- State 3: Post-Active -->
+              <g id="svgStatePost" class="state-node">
+                <rect x="115" y="242" width="170" height="48" rx="12" fill="var(--svg-surface-2)" stroke="var(--svg-stroke)" stroke-width="2" />
+                <text x="200" y="264" text-anchor="middle" fill="var(--purple-bright)" font-family="JetBrains Mono" font-size="11.5" font-weight="800">ПОСТАКТИВНИЙ СТАН</text>
+                <text x="200" y="280" text-anchor="middle" fill="var(--text-secondary)" font-family="JetBrains Mono" font-size="9">(Post-Active · Архів)</text>
+              </g>
+
+              <!-- Post-Active -> Pending loop -->
+              <polyline points="115,266 44,266 44,72 115,72" fill="none" stroke="var(--svg-stroke)" stroke-width="1.6" stroke-dasharray="4 4" />
+
+              <!-- Post-Active -> Destruction -->
+              <line x1="285" y1="266" x2="346" y2="266" stroke="var(--rose)" stroke-width="2.4" class="stream-fast" />
+              <g id="svgStateDestroyed">
+                <rect x="346" y="246" width="102" height="40" rx="10" fill="var(--rose-bg)" stroke="var(--rose)" stroke-width="1.8" />
+                <text x="397" y="270" text-anchor="middle" fill="var(--rose)" font-family="JetBrains Mono" font-size="10.5" font-weight="800">ЗНИЩЕНО</text>
+              </g>
+            </svg>
+          </div>
+
+          <!-- Controls, Allowed Operations & Audit Log -->
+          <div class="space-y-4">
+            <div class="uv-inset p-4 space-y-2.5">
+              <div class="font-mono text-xs font-bold c-primary">Керування перехідними станами ключа <code class="c-lime">KEY-2026-UA</code>:</div>
+              <div class="flex-wrap-gap">
+                <button id="lcBtnActivate" type="button" class="btn btn-lime">⚡ Активізувати</button>
+                <button id="lcBtnDeactivate" type="button" class="btn btn-purple">⏸ Деактивізувати (Кінець криптоперіоду)</button>
+                <button id="lcBtnCompromise" type="button" class="btn btn-rose">🚨 Компрометація (Revoke!)</button>
+                <button id="lcBtnReactivate" type="button" class="btn btn-cyan">↻ Реактивізувати</button>
+                <button id="lcBtnDestroy" type="button" class="btn btn-rose">🔥 Знищити (Destroy)</button>
+                <button id="lcBtnReset" type="button" class="btn">↺ Новий ключ</button>
+              </div>
+            </div>
+
+            <!-- Real-time Operation Permissions Matrix -->
+            <div class="uv-inset p-4 space-y-2 font-mono text-xs">
+              <div class="font-bold c-cyan">Матриця дозволених криптографічних операцій у поточному стані:</div>
+              <div class="grid-2" id="lcOpsMatrix" style="gap:0.5rem;"></div>
+            </div>
+
+            <!-- Audit Log -->
+            <div class="uv-inset p-4 space-y-1.5 font-mono text-xs">
+              <div class="font-bold c-muted">Контрольний журнал подій безпеки (ISO/IEC 11770-1):</div>
+              <div id="lcAuditLog" class="space-y-1" style="max-height: 7.5rem; overflow-y:auto; font-size:0.71rem;"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Collapsible Reference: 11 Functions & 12 Lifecycle Stages -->
+        <details class="uv-inset p-4">
+          <summary class="font-mono text-xs font-bold c-purple cursor-pointer">📋 Розгорнути повний перелік: 11 функцій керування ключами та 12 етапів життєвого циклу (Рис. 10.3)</summary>
+          <div class="grid-2 mt-3 text-xs c-secondary" style="gap:1rem;">
+            <div class="space-y-1">
+              <div class="font-bold c-lime font-mono">11 функцій (Key Management Services):</div>
+              <div>1. Генерація (generate-key) · 2. Реєстрація (register-key) · 3. Створення сертифіката · 4. Розподіл (distribute-key) · 5. Інсталяція (install-key) · 6. Зберігання (store-key) · 7. Похідна ключа (derive-key — незворотне комбінування ключа деривації з несекретними даними) · 8. Архівування (archive-key) · 9. Скасування/анулювання (revoke-key) · 10. Дереєстрація (deregister-key) · 11. Знищення (destroy-key, включно з усіма архівними копіями).</div>
+            </div>
+            <div class="space-y-1">
+              <div class="font-bold c-cyan font-mono">12 етапів життєвого циклу (Рис. 10.3):</div>
+              <div>1. Реєстрація користувача → 2. Ініціалізація користувача → 3. Генерація ключа → 4. Інсталяція ключа (PIN, чіп-карта, завантажник) → 5. Реєстрація ключа в закритій базі → 6. Нормальне використання (збігається з криптоперіодом) → 7. Резервування в незалежному сховищі → 8. Оновлення ключа наприкінці криптоперіоду → 9. Архівування для вирішення спорів → 10. Дереєстрація та повне знищення всіх слідів → 11. Відновлення (при ненавмисній втраті/збої) → 12. Видалення/анулювання при компрометації (перевід у постактивний стан).</div>
+            </div>
+          </div>
+        </details>
+      </div>
+    </section>
+
+    <!-- ==================== ПІДРОЗДІЛ: СЕРТИФІКАЦІЯ КЛЮЧІВ ТА МОДЕЛЬ PKI (РИС. 10.4) ==================== -->
+    <section id="sec-pki" class="section-block reveal">
+      <div class="section-header">
+        <div>
+          <div class="section-kicker">Інфраструктура відкритих ключів · ISO/IEC 11770-1</div>
+          <h2 class="section-title">Сертифікація відкритих ключів, 5 об'єктів PKI (Рис. 10.4) та анулювання (CRL)</h2>
+        </div>
+        <span class="section-meta">Поле даних + Поле підпису CA · Pull / Push · CRL</span>
+      </div>
+
+      <!-- Custom Animated SVG #3: 5 Logical Entities of Certification Process (Fig 10.4) -->
+      <div class="uv-card p-5 mb-5">
+        <div class="flex-between text-xs font-mono c-muted mb-3">
+          <span class="font-bold c-purple">РИС. 10.4 · ОБ'ЄКТИ ПРОЦЕСУ СЕРТИФІКАЦІЇ (КЛІКНІТЬ ПО ВУЗЛУ ДЛЯ РОЛІ)</span>
+          <span class="c-lime font-bold">Сертифікат = [Поле даних] + [Підпис Адміністратора сертифікації]</span>
+        </div>
+        <div style="overflow-x:auto;">
+          <svg viewBox="0 0 880 280" style="width:100%; min-width:680px; height:auto;" role="img" aria-label="Рис. 10.4 Архітектурна діаграма 5 логічних об'єктів процесу сертифікації PKI">
+            <!-- Connection Lines -->
+            <line x1="165" y1="145" x2="365" y2="36" stroke="var(--cyan)" stroke-width="1.8" class="stream-med" />
+            <line x1="515" y1="36" x2="715" y2="145" stroke="var(--cyan)" stroke-width="1.8" class="stream-med" />
+
+            <line x1="190" y1="155" x2="355" y2="96" stroke="var(--purple-bright)" stroke-width="2" class="stream-fast" />
+            <line x1="525" y1="96" x2="690" y2="155" stroke="var(--purple-bright)" stroke-width="2" class="stream-fast" />
+
+            <line x1="195" y1="168" x2="355" y2="156" stroke="var(--lime)" stroke-width="2" class="stream-fast" />
+            <line x1="525" y1="156" x2="685" y2="168" stroke="var(--lime)" stroke-width="2" class="stream-fast" />
+
+            <!-- Direct User A <-> CA -->
+            <line x1="195" y1="184" x2="685" y2="184" stroke="var(--amber)" stroke-width="2.2" class="stream-fast" />
+
+            <!-- CA -> Directory -> User A -->
+            <polyline points="755,212 755,248 525,248" fill="none" stroke="var(--lime)" stroke-width="2.2" class="stream-fast" />
+            <polyline points="355,248 110,248 110,212" fill="none" stroke="var(--lime)" stroke-width="2.2" class="stream-fast" />
+
+            <!-- Top Center 1: Name Server -->
+            <g data-pki="ns" class="pki-node">
+              <rect x="365" y="12" width="150" height="44" rx="10" fill="var(--svg-surface-2)" stroke="var(--cyan)" stroke-width="2" />
+              <text x="440" y="38" text-anchor="middle" fill="var(--cyan)" font-family="Inter" font-size="11.5" font-weight="800">Сервер імен</text>
+            </g>
+
+            <!-- Top Center 2: Registration Authority (RA) -->
+            <g data-pki="ra" class="pki-node">
+              <rect x="355" y="70" width="170" height="46" rx="10" fill="var(--svg-surface-2)" stroke="var(--purple-bright)" stroke-width="2" />
+              <text x="440" y="90" text-anchor="middle" fill="var(--purple-bright)" font-family="Inter" font-size="11" font-weight="800">Адміністратор</text>
+              <text x="440" y="106" text-anchor="middle" fill="var(--text-primary)" font-family="Inter" font-size="11" font-weight="700">реєстрації (RA)</text>
+            </g>
+
+            <!-- Center 3: Key Generation Center -->
+            <g data-pki="kgc" class="pki-node">
+              <rect x="355" y="130" width="170" height="46" rx="10" fill="var(--svg-surface-2)" stroke="var(--lime)" stroke-width="2" />
+              <text x="440" y="150" text-anchor="middle" fill="var(--lime)" font-family="Inter" font-size="11" font-weight="800">Центр генерації</text>
+              <text x="440" y="166" text-anchor="middle" fill="var(--text-primary)" font-family="Inter" font-size="11" font-weight="700">ключів (KGC)</text>
+            </g>
+
+            <!-- Bottom Center 4: Certificate Directory -->
+            <g data-pki="dir" class="pki-node">
+              <rect x="355" y="224" width="170" height="46" rx="10" fill="var(--lime-bg)" stroke="var(--lime)" stroke-width="2" />
+              <text x="440" y="244" text-anchor="middle" fill="var(--lime)" font-family="Inter" font-size="11" font-weight="800">Довідник</text>
+              <text x="440" y="260" text-anchor="middle" fill="var(--text-primary)" font-family="Inter" font-size="11" font-weight="700">сертифікатів (Online)</text>
+            </g>
+
+            <!-- Left: User A -->
+            <g data-pki="user" class="pki-node">
+              <rect x="24" y="146" width="170" height="66" rx="14" fill="var(--svg-surface)" stroke="var(--cyan)" stroke-width="2.4" />
+              <text x="109" y="176" text-anchor="middle" fill="var(--cyan)" font-family="Inter" font-size="13" font-weight="800">Користувач А</text>
+              <text x="109" y="195" text-anchor="middle" fill="var(--text-muted)" font-family="JetBrains Mono" font-size="9.5">Суб'єкт PKI</text>
+            </g>
+
+            <!-- Right: Certification Authority (CA) -->
+            <g data-pki="ca" class="pki-node">
+              <rect x="685" y="146" width="175" height="66" rx="14" fill="var(--purple-bg)" stroke="var(--purple-bright)" stroke-width="2.4" />
+              <text x="772" y="174" text-anchor="middle" fill="var(--purple-bright)" font-family="Inter" font-size="12" font-weight="800">Адміністратор</text>
+              <text x="772" y="193" text-anchor="middle" fill="var(--text-primary)" font-family="Inter" font-size="12" font-weight="800">сертифікації (CA)</text>
+            </g>
+          </svg>
+        </div>
+        <div id="pkiNodeReadout" class="uv-inset p-3.5 mt-3 text-xs sm:text-sm c-primary">
+          🏛️ <strong>Адміністратор сертифікації (CA):</strong> організовує процес сертифікації, ручається за дійсність відкритих ключів своїм цифровим підписом, керує серійними номерами та веде списки анульованих сертифікатів (CRL).
+        </div>
+      </div>
+
+      <!-- LABORATORY #2: INTERACTIVE PKI CERTIFICATE, DISTRIBUTION (PULL/PUSH/P2P) & CRL VERIFIER -->
+      <div id="lab-2" class="uv-card uv-card-strong p-6 space-y-5">
+        <div class="flex-between">
+          <div>
+            <span class="badge b-purple">Лабораторія №2 · Випуск сертифіката X.509, моделі розподілу та перевірка CRL</span>
+            <h3 class="text-xl font-extrabold c-primary mt-1">Інтерактивний PKI-стенд: випуск, доставка (Pull / Push / P2P) та 4 кроки верифікації</h3>
+          </div>
+          <div class="flex-wrap-gap">
+            <button type="button" data-dist="pull" class="dist-btn btn btn-purple">Pull-модель (База даних)</button>
+            <button type="button" data-dist="push" class="dist-btn btn">Push-модель (Примусова)</button>
+            <button type="button" data-dist="p2p" class="dist-btn btn">Самостійна передача (A → B)</button>
+          </div>
+        </div>
+
+        <div class="grid-2">
+          <!-- Left: Certificate Structure (Data Field + Signature Field) -->
+          <div class="uv-inset p-4 space-y-3 font-mono text-xs">
+            <div class="flex-between">
+              <span class="font-bold c-purple">СТРУКТУРА СЕРТИФІКАТА ВІДКРИТОГО КЛЮЧА:</span>
+              <span id="certStatusPill" class="badge b-lime">СТАТУС: ДІЙСНИЙ ✓</span>
+            </div>
+
+            <div class="p-3 rounded-lg space-y-1" style="background: var(--bg-card-solid); border:1px solid var(--border-subtle);">
+              <div class="c-cyan font-bold">[1. ПОЛЕ ДАНИХ СЕРТИФІКАТА]</div>
+              <div>• Серійний номер: <strong>#SN-2026-884109</strong></div>
+              <div>• Суб'єкт: <strong>Користувач А (Коваленко О.П.)</strong></div>
+              <div>• Термін дії: <strong>01.01.2026 — 01.01.2028 (2 роки)</strong></div>
+              <div>• Відкритий ключ: <strong>ECDSA / ДСТУ-4145 (0x04A9F2…8C1E)</strong></div>
+              <div>• Політика та призначення: <strong>КЕП / Автентифікація TLS</strong></div>
+            </div>
+
+            <div class="p-3 rounded-lg space-y-1" style="background: var(--bg-card-solid); border:1px solid var(--purple);">
+              <div class="c-purple font-bold">[2. ПОЛЕ ПІДПИСУ АДМІНІСТРАТОРА (CA)]</div>
+              <div id="certCaSig" class="c-primary" style="word-break:break-all;">Sign<sub>CA_priv</sub>(Hash(Поле даних)) = 0x9F4E2B71C804D5A3…</div>
+            </div>
+
+            <div class="flex-wrap-gap">
+              <button id="certRevokeBtn" type="button" class="btn btn-rose">🚨 Компрометувати ключ А → Додати в CRL</button>
+              <button id="certRestoreBtn" type="button" class="btn btn-lime">↻ Випустити новий чистий сертифікат</button>
+            </div>
+          </div>
+
+          <!-- Right: 4 Verification Steps by Object B + Distribution Info -->
+          <div class="uv-inset p-4 space-y-3 text-xs">
+            <div id="distModelDesc" class="p-3 rounded-lg b-purple font-medium"></div>
+
+            <div class="font-mono font-bold c-primary">4 обов'язкові кроки перевірки сертифіката об'єктом В:</div>
+            <div id="certVerifySteps" class="space-y-2 font-mono"></div>
+
+            <div id="certFinalVerdict" class="p-3.5 rounded-xl b-lime font-semibold leading-relaxed"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== РОЗДІЛ ІІ & ІІІ. СИМЕТРИЧНІ (ISO 11770-2) ТА АСИМЕТРИЧНІ (ISO 11770-3) МЕТОДИ ==================== -->
+    <section id="sec-02" class="section-block reveal">
+      <div class="section-header">
+        <div>
+          <div class="section-kicker">Розділи ІІ та ІІІ · ISO/IEC 11770-2 &amp; ISO/IEC 11770-3</div>
+          <h2 class="section-title">Симетричні та асиметричні механізми встановлення ключів</h2>
+        </div>
+        <span class="section-meta">13 симетричних (9798-2) · 16 асиметричних (9798-3)</span>
+      </div>
+
+      <!-- Comparison Cards: ISO 11770-2 vs ISO 11770-3 -->
+      <div id="sec-03" class="grid-2 mb-5">
+        <div class="uv-card p-6 space-y-3 border-t-4" style="border-top-color: var(--lime);">
+          <div class="flex-between">
+            <span class="badge b-lime">Розділ ІІ · ISO/IEC 11770-2 (1996)</span>
+            <span class="font-mono text-xs c-muted">13 механізмів · ISO/IEC 9798-2</span>
+          </div>
+          <h3 class="text-lg font-extrabold c-primary">Керування ключами на основі симетричних методів</h3>
+          <p class="text-xs sm:text-sm c-secondary">
+            Використовує симетричне шифрування, криптографічні контрольні функції та протоколи автентифікації <span class="font-mono c-lime font-bold">ISO/IEC 9798-2</span>. Визначає <strong>13 механізмів</strong> для 3 моделей у межах одного домену (а також розширення для міждоменної довіри):
+          </p>
+          <div class="space-y-2 text-xs">
+            <div class="uv-inset p-3"><strong class="c-lime font-mono">1. Прямий обмін:</strong> розподіл сеансового ключа між парою об'єктів із передвстановленим загальним головним ключем.</div>
+            <div class="uv-inset p-3"><strong class="c-lime font-mono">2. Через Центр розподілу ключів (ЦРК / KDC):</strong> ЦРК сам генерує сеансовий ключ і розсилає його сторонам А і В на їхніх індивідуальних ключах.</div>
+            <div class="uv-inset p-3"><strong class="c-lime font-mono">3. Через Центр передачі ключів (ЦПК / KTC):</strong> А сама генерує ключ і передає його ЦПК (зашифрованим ключем А–ЦПК), а ЦПК перешифровує його ключем ЦПК–В.</div>
+          </div>
+        </div>
+
+        <div class="uv-card p-6 space-y-3 border-t-4" style="border-top-color: var(--cyan);">
+          <div class="flex-between">
+            <span class="badge b-cyan">Розділ ІІІ · ISO/IEC 11770-3</span>
+            <span class="font-mono text-xs c-muted">16 механізмів · ISO/IEC 9798-3</span>
+          </div>
+          <h3 class="text-lg font-extrabold c-primary">Керування ключами на основі асиметричних методів</h3>
+          <p class="text-xs sm:text-sm c-secondary">
+            Спирається на протоколи несиметричної автентифікації <span class="font-mono c-cyan font-bold">ISO/IEC 9798-3</span>, обмін Діффі — Хеллмана та сертифікати. Включає <strong>3 групи</strong> (загалом 16 механізмів):
+          </p>
+          <div class="space-y-2 text-xs">
+            <div class="uv-inset p-3"><strong class="c-cyan font-mono">1. Узгодження ключа (Key Agreement — 7 механізмів):</strong> спільний секретний ключ обчислюється обома сторонами (наприклад, Діффі — Хеллман) так, що <strong>жодна сторона одноосібно не визначає його значення</strong>.</div>
+            <div class="uv-inset p-3"><strong class="c-purple font-mono">2. Передача ключа (Key Transport — 6 механізмів):</strong> одна сторона формує секретний ключ і захищено доставляє його іншій (шифруванням на відкритому ключі).</div>
+            <div class="uv-inset p-3"><strong class="c-lime font-mono">3. Доступність із перевіркою (3 механізми):</strong> забезпечення доступності ключа способом, який перевіряється за допомогою <strong>сертифікатів</strong>.</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- LABORATORY #3: KEY ESTABLISHMENT PROTOCOL SIMULATOR (KDC / KTC vs DIFFIE-HELLMAN BIGINT) -->
+      <div id="lab-3" class="uv-card uv-card-strong p-6 space-y-5">
+        <div class="flex-between">
+          <div>
+            <span class="badge b-cyan">Лабораторія №3 · Порівняння ISO/IEC 11770-2 та ISO/IEC 11770-3 (BigInt)</span>
+            <h3 class="text-xl font-extrabold c-primary mt-1">Симулятор встановлення ключів: ЦРК / ЦПК (Key Transport) проти Діффі — Хеллмана (Key Agreement)</h3>
+          </div>
+          <div class="flex-wrap-gap">
+            <button type="button" data-proto="kdc" class="proto-btn btn">1. ЦРК / KDC (11770-2)</button>
+            <button type="button" data-proto="ktc" class="proto-btn btn">2. ЦПК / KTC (11770-2)</button>
+            <button type="button" data-proto="dh" class="proto-btn btn btn-cyan">3. Діффі — Хеллман (11770-3)</button>
+          </div>
+        </div>
+
+        <!-- Symmetric KDC / KTC Panel -->
+        <div id="protoSymPanel" class="uv-inset p-5 space-y-3 font-mono text-xs hidden">
+          <div id="protoSymTitle" class="text-sm font-extrabold c-lime"></div>
+          <div id="protoSymSteps" class="space-y-2"></div>
+        </div>
+
+        <!-- Asymmetric Diffie-Hellman BigInt Panel -->
+        <div id="protoDhPanel" class="uv-inset p-5 space-y-4 font-mono text-xs">
+          <div class="flex-between">
+            <span class="font-bold c-cyan">Протокол угоди про ключ Діффі — Хеллмана (ISO/IEC 11770-3): модуль p = 467, генератор g = 2</span>
+            <span class="badge b-lime">Жодна сторона не керує ключем одноосібно!</span>
+          </div>
+
+          <div class="grid-2">
+            <div class="p-3.5 rounded-xl space-y-2" style="background: var(--bg-card-solid); border:1px solid var(--purple);">
+              <div class="flex-between">
+                <span class="font-bold c-purple">Сторона А · Секретне a: <strong id="dhAVal">153</strong></span>
+                <input id="dhASlider" type="range" min="2" max="460" value="153" style="width:9rem;" />
+              </div>
+              <div>1) Публічне значення: <strong class="c-purple">A = 2<sup>a</sup> mod 467 = <span id="dhPubA">218</span></strong> (передається відкрито)</div>
+              <div>2) Спільний секрет: <strong class="c-lime">K<sub>A</sub> = B<sup>a</sup> mod 467 = <span id="dhSecA">—</span></strong></div>
+            </div>
+
+            <div class="p-3.5 rounded-xl space-y-2" style="background: var(--bg-card-solid); border:1px solid var(--cyan);">
+              <div class="flex-between">
+                <span class="font-bold c-cyan">Сторона В · Секретне b: <strong id="dhBVal">289</strong></span>
+                <input id="dhBSlider" type="range" min="2" max="460" value="289" style="width:9rem;" />
+              </div>
+              <div>1) Публічне значення: <strong class="c-cyan">B = 2<sup>b</sup> mod 467 = <span id="dhPubB">114</span></strong> (передається відкрито)</div>
+              <div>2) Спільний секрет: <strong class="c-lime">K<sub>B</sub> = A<sup>b</sup> mod 467 = <span id="dhSecB">—</span></strong></div>
+            </div>
+          </div>
+
+          <div id="dhMatchBanner" class="p-3 rounded-xl b-lime font-semibold"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== РОЗДІЛ ІV. БЕЗПЕКА КЕРУВАННЯ КЛЮЧАМИ ТА СТРАТЕГІЇ РОТАЦІЇ ==================== -->
+    <section id="sec-04" class="section-block reveal">
+      <div class="section-header">
+        <div>
+          <div class="section-kicker">Розділ ІV</div>
+          <h2 class="section-title">Безпека керування ключами: ризики тривалого використання та стратегії ротації</h2>
+        </div>
+        <span class="section-meta">4 причини обмеження · 1 Гбіт/с vs 9600 біт/с · ЕЦП ≤ 2 роки</span>
+      </div>
+
+      <!-- 4 Reasons Why Keys Must Expire -->
+      <div class="grid-4 mb-5">
+        <div class="uv-card p-5 space-y-2" style="border-top: 3px solid var(--rose);">
+          <span class="badge b-rose">Причина 1</span>
+          <div class="text-sm font-extrabold c-primary">Ймовірність компрометації</div>
+          <p class="text-xs c-secondary">Чим довше використовується ключ (рік проти одного дня), тим вища ймовірність його витоку чи викрадення.</p>
+        </div>
+        <div class="uv-card p-5 space-y-2" style="border-top: 3px solid var(--amber);">
+          <span class="badge b-amber">Причина 2</span>
+          <div class="text-sm font-extrabold c-primary">Масштаб втрат при зламі</div>
+          <p class="text-xs c-secondary">Втрата ключа одного документа компрометує лише його; втрата ключа масового шифрування розкриває гігабайти даних.</p>
+        </div>
+        <div class="uv-card p-5 space-y-2" style="border-top: 3px solid var(--purple);">
+          <span class="badge b-purple">Причина 3</span>
+          <div class="text-sm font-extrabold c-primary">Мотивація супротивника</div>
+          <p class="text-xs c-secondary">Добовий ключ дає доступ до трафіку за 1 день, а річний — спокушає зловмисника витратити величезні ресурси на його розкриття.</p>
+        </div>
+        <div class="uv-card p-5 space-y-2" style="border-top: 3px solid var(--cyan);">
+          <span class="badge b-cyan">Причина 4</span>
+          <div class="text-sm font-extrabold c-primary">Накопичення шифротекстів</div>
+          <p class="text-xs c-secondary">Трудомісткість криптоаналізу (лінійного, диференціального, Sweet32) прямо залежить від кількості блоків, зашифрованих на одному ключі.</p>
+        </div>
+      </div>
+
+      <!-- LABORATORY #4: CRYPTOPERIOD & ROTATION ENGINEERING CALCULATOR -->
+      <div id="lab-4" class="uv-card uv-card-strong p-6 space-y-5">
+        <div class="flex-between">
+          <div>
+            <span class="badge b-amber">Лабораторія №4 · Інженерний калькулятор криптоперіоду</span>
+            <h3 class="text-xl font-extrabold c-primary mt-1">Розрахунок обсягу трафіку та політики ротації ключів за типом системи</h3>
+          </div>
+        </div>
+
+        <div class="grid-2">
+          <!-- Controls -->
+          <div class="uv-inset p-4 space-y-3 font-mono text-xs">
+            <div>
+              <label for="rotSystemSel" class="block font-bold c-purple mb-1">1. Тип криптографічного ключа / системи:</label>
+              <select id="rotSystemSel" class="select-box">
+                <option value="phone">Криптографічний телефон (голосовий зв'язок)</option>
+                <option value="channel" selected>Високошвидкісний канал зв'язку (VPN / TLS)</option>
+                <option value="kek">Ключ шифрування ключів (KEK / Master)</option>
+                <option value="archive">Довгострокове зберігання архівів (Envelope)</option>
+                <option value="sign">Особистий ключ цифрового підпису (ЕЦП / КЕП)</option>
+              </select>
+            </div>
+
+            <div id="rotSpeedWrap">
+              <label for="rotSpeedSel" class="block font-bold c-cyan mb-1">2. Швидкість каналу передачі даних:</label>
+              <select id="rotSpeedSel" class="select-box">
+                <option value="9600">Модемний канал: 9 600 біт/с</option>
+                <option value="100000000">Корпоративна мережа: 100 Мбіт/с</option>
+                <option value="1000000000" selected>Магістральний канал: 1 Гбіт/с</option>
+                <option value="10000000000">Дата-центр (ЦОД): 10 Гбіт/с</option>
+              </select>
+            </div>
+          </div>
+
+          <!-- Calculated Output & Policy Recommendation -->
+          <div class="uv-inset p-4 space-y-3 text-xs">
+            <div class="grid-2 font-mono" style="gap:0.65rem;">
+              <div class="p-3 rounded-lg" style="background: var(--bg-card-solid);">
+                <div class="c-muted">Рекомендований криптоперіод:</div>
+                <div id="rotPeriodOut" class="text-base font-extrabold c-lime mt-0.5">—</div>
+              </div>
+              <div class="p-3 rounded-lg" style="background: var(--bg-card-solid);">
+                <div class="c-muted">Обсяг даних за добу / період:</div>
+                <div id="rotVolumeOut" class="text-base font-extrabold c-cyan mt-0.5">—</div>
+              </div>
+            </div>
+            <div id="rotAdviceBox" class="p-3.5 rounded-xl b-purple leading-relaxed font-medium"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== АНІМОВАНИЙ РОЗБІР ==================== -->
+    <section id="sec-anim" class="tzs-section reveal">
+      <div class="tzs-head">
+        <span class="tzs-kicker">Анімований розбір</span>
+        <h2 class="tzs-title">Обмін ключами Діффі — Хеллмана: фарби і числа</h2>
+        <p class="tzs-lead">Класична аналогія зі змішуванням фарб поруч зі справжніми обчисленнями за модулем p = 23: спільний секрет з'являється в обох сторін, хоча жодного секрету не передано.</p>
+      </div>
+      <div class="tzs-root" data-tzs="14"><p class="tzs-lead">Завантаження анімації…</p></div>
+    </section>
+
+    <!-- ==================== БЛОК «ПРОСТОЮ МОВОЮ» (8 КАРТОК) ==================== -->
+    <section id="sec-plain" class="section-block reveal">
+      <div class="section-header">
+        <div>
+          <div class="section-kicker">На зрозумілість</div>
+          <h2 class="section-title">Простою мовою (8 карток із життєвими аналогіями)</h2>
+        </div>
+        <span class="section-meta">Клікніть по картці для пояснення</span>
+      </div>
+      <div id="plainGrid" class="grid-4"></div>
+    </section>
+
+    <!-- ==================== ПІДСУМКОВИЙ САМОКОНТРОЛЬ (6 ПИТАНЬ) ==================== -->
+    <section id="sec-quiz" class="section-block reveal">
+      <div class="uv-card uv-card-strong p-6 space-y-5">
+        <div class="flex-between pb-3" style="border-bottom:1px solid var(--border-subtle);">
+          <div>
+            <div class="section-kicker">Перевірка знань</div>
+            <h2 class="section-title">Підсумковий самоконтроль (6 запитань)</h2>
+          </div>
+          <div class="flex-wrap-gap">
+            <span id="quizScore" class="badge b-lime">Бали: 0 / 6</span>
+            <button id="quizReset" type="button" class="btn">↺ Пройти ще раз</button>
+          </div>
+        </div>
+
+        <div class="meter-track">
+          <div id="quizProgress" class="meter-fill" style="width:0%; background: linear-gradient(90deg, var(--purple), var(--lime), var(--cyan));"></div>
+        </div>
+
+        <div id="quizList" class="space-y-4"></div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- FOOTER -->
+  <footer style="border-top:1px solid var(--border-subtle); background: var(--bg-elevated); padding: 1.75rem 0;">
+    <div class="container flex-between text-xs font-mono c-muted">
+      <div>Дисципліна: <strong class="c-primary">Технології захисту інформації</strong> · Лекція №14 (Пара №31)</div>
+      <div>Викладач: <strong class="c-lime">Микола Пошивак</strong> · ISO/IEC 11770-1, 11770-2, 11770-3</div>
+    </div>
+  </footer>
+
+  <!-- ==================== VANILLA JAVASCRIPT (REAL BIGINT DH, STATE MACHINE, PKI/CRL & ROTATION) ==================== -->
+  <script>
+    document.addEventListener('DOMContentLoaded', () => {
+      try {
+        /* 1. DARK / LIGHT THEME SWITCHER (localStorage) */
+        const htmlEl = document.documentElement;
+        const themeToggle = document.getElementById('themeToggle');
+        const themeKnob = document.getElementById('themeKnob');
+
+        function applyTheme(mode) {
+          htmlEl.setAttribute('data-theme', mode);
+          if (mode === 'light') {
+            themeKnob.style.transform = 'translateX(1.5rem)';
+            themeKnob.textContent = '☀';
+          } else {
+            themeKnob.style.transform = 'translateX(0rem)';
+            themeKnob.textContent = '☾';
+          }
+          try { localStorage.setItem('tzi_lec14_theme', mode); } catch (_) {}
+        }
+
+        let savedTheme = 'dark';
+        try { savedTheme = localStorage.getItem('tzi_lec14_theme') || 'dark'; } catch (_) {}
+        applyTheme(savedTheme);
+
+        themeToggle.addEventListener('click', () => {
+          applyTheme(htmlEl.getAttribute('data-theme') === 'light' ? 'dark' : 'light');
+        });
+
+        /* 2. READING PROGRESS & MOBILE MENU */
+        const progressEl = document.getElementById('readingProgress');
+        window.addEventListener('scroll', () => {
+          const st = window.scrollY;
+          const dh = document.documentElement.scrollHeight - window.innerHeight;
+          progressEl.style.width = (dh > 0 ? Math.min(100, (st / dh) * 100) : 0) + '%';
+        }, { passive: true });
+
+        const mobileBtn = document.getElementById('mobileMenuBtn');
+        const mobileMenu = document.getElementById('mobileMenu');
+        mobileBtn.addEventListener('click', () => mobileMenu.classList.toggle('open'));
+        document.querySelectorAll('.mob-item').forEach(a => {
+          a.addEventListener('click', () => mobileMenu.classList.remove('open'));
+        });
+
+        /* 3. SCROLL REVEAL & SCROLLSPY */
+        const revealObs = new IntersectionObserver(entries => {
+          entries.forEach(e => { if (e.isIntersecting) e.target.classList.add('visible'); });
+        }, { threshold: 0.06 });
+        document.querySelectorAll('.reveal').forEach(el => revealObs.observe(el));
+
+        const navLinks = document.querySelectorAll('.nav-link');
+        const spyIds = ['sec-01', 'sec-pki', 'sec-02', 'sec-03', 'sec-04', 'sec-plain', 'sec-quiz'];
+        const spyObs = new IntersectionObserver(entries => {
+          entries.forEach(e => {
+            if (e.isIntersecting) {
+              navLinks.forEach(l => l.classList.remove('active'));
+              const active = document.querySelector(`.nav-link[href="#${e.target.id}"]`);
+              if (active) active.classList.add('active');
+            }
+          });
+        }, { rootMargin: '-28% 0px -58% 0px' });
+        spyIds.forEach(id => { const el = document.getElementById(id); if (el) spyObs.observe(el); });
+
+        /* ==================== 10 TERMS OF ISO/IEC 11770-1 ==================== */
+        const isoTerms = [
+          { name: '1. Орган сертифікації (CA)', def: 'Довірчий центр створення й закріплення сертифікатів відкритих ключів. Додатково може створювати і призначати ключі обʼєктам.' },
+          { name: '2. Неявна автентифікація ключа', def: 'Завірення одного обʼєкта А в тому, що тільки інший ідентифікований обʼєкт може мати правильний (відповідний) ключ.' },
+          { name: '3. Ключ (Key)', def: 'Послідовність символів, які управляють процесом криптографічного перетворення.' },
+          { name: '4. Центр розподілу ключів (ЦРК / KDC)', def: 'Довірча сторона, яка сама генерує або здобуває, а потім розподіляє ключі обʼєктам, що мають загальний ключ із ЦРК.' },
+          { name: '5. Підтвердження приймання ключа', def: 'Гарантії одного обʼєкта того, що інший ідентифікований обʼєкт реально володіє правильним ключем (Key Confirmation).' },
+          { name: '6. Контроль над ключем (Key Control)', def: 'Здатність вибрати ключ або параметри, які використовуються при обчисленні ключів.' },
+          { name: '7. Центр передачі ключів (ЦПК / KTC)', def: 'Довірча сторона передачі ключів між обʼєктами, кожний із яких має загальний ключ із ЦПК.' },
+          { name: '8. Запровадження в дію ключа', def: 'Процес (Key Establishment), що робить доступним загальний секретний ключ одному або більше обʼєктам (включає угоду про ключ і доставку ключа).' },
+          { name: '9. Угода про ключ (Key Agreement)', def: 'Процес уведення в дію загального секретного ключа між обʼєктами таким шляхом, що ніхто з них одноосібно не може визначити значення цього ключа.' },
+          { name: '10. Доставка ключа (Key Transport)', def: 'Процес (можливо захищений) передачі ключа від одного обʼєкта іншому.' }
+        ];
+
+        const isoTermsBtns = document.getElementById('isoTermsBtns');
+        const isoTermDetail = document.getElementById('isoTermDetail');
+        isoTerms.forEach((t, idx) => {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'btn';
+          btn.textContent = t.name;
+          btn.addEventListener('click', () => {
+            isoTermsBtns.querySelectorAll('button').forEach(b => b.classList.remove('btn-purple'));
+            btn.classList.add('btn-purple');
+            isoTermDetail.innerHTML = `<strong class="c-purple">${t.name}:</strong> ${t.def}`;
+          });
+          isoTermsBtns.appendChild(btn);
+        });
+        isoTermsBtns.querySelector('button').click();
+
+        /* ==================== LABORATORY #1: KEY LIFECYCLE STATE MACHINE (ISO/IEC 11770-1) ==================== */
+        let lcState = 'pending'; // pending | active | post | destroyed
+        let lcCompromised = false;
+
+        function addLcLog(msg, cls = 'c-secondary') {
+          const log = document.getElementById('lcAuditLog');
+          const ts = new Date().toTimeString().slice(0, 8);
+          const row = document.createElement('div');
+          row.className = cls;
+          row.textContent = `[${ts}] ${msg}`;
+          log.prepend(row);
+        }
+
+        function renderLifecycle() {
+          const badge = document.getElementById('lcCurrentBadge');
+          const rPend = document.getElementById('svgStatePending').querySelector('rect');
+          const rAct = document.getElementById('svgStateActive').querySelector('rect');
+          const rPost = document.getElementById('svgStatePost').querySelector('rect');
+          const rDest = document.getElementById('svgStateDestroyed').querySelector('rect');
+
+          // Reset SVG highlights
+          [rPend, rAct, rPost, rDest].forEach(r => {
+            r.setAttribute('stroke-width', '1.8');
+            r.style.opacity = '0.45';
+          });
+
+          let perms = { enc: false, dec: false, sign: false, ver: false };
+
+          if (lcState === 'pending') {
+            badge.textContent = 'Стан: ЧЕРГОВИЙ (Pending Active)';
+            badge.className = 'badge b-amber';
+            rPend.setAttribute('stroke-width', '3.2'); rPend.style.opacity = '1';
+          } else if (lcState === 'active') {
+            badge.textContent = 'Стан: АКТИВНИЙ (Active · Криптоперіод)';
+            badge.className = 'badge b-lime';
+            rAct.setAttribute('stroke-width', '3.2'); rAct.style.opacity = '1';
+            perms = { enc: true, dec: true, sign: true, ver: true };
+          } else if (lcState === 'post') {
+            badge.textContent = lcCompromised ? 'Стан: ПОСТАКТИВНИЙ (АНУЛЬОВАНО / CRL!)' : 'Стан: ПОСТАКТИВНИЙ (Post-Active · Архів)';
+            badge.className = lcCompromised ? 'badge b-rose' : 'badge b-purple';
+            rPost.setAttribute('stroke-width', '3.2'); rPost.style.opacity = '1';
+            perms = { enc: false, dec: !lcCompromised, sign: false, ver: !lcCompromised };
+          } else {
+            badge.textContent = 'Стан: ЗНИЩЕНО (Destroyed · Сліди стерто)';
+            badge.className = 'badge b-rose';
+            rDest.setAttribute('stroke-width', '3.2'); rDest.style.opacity = '1';
+          }
+
+          // Update Button states
+          document.getElementById('lcBtnActivate').disabled = (lcState !== 'pending');
+          document.getElementById('lcBtnDeactivate').disabled = (lcState !== 'active');
+          document.getElementById('lcBtnCompromise').disabled = (lcState !== 'active' && lcState !== 'pending');
+          document.getElementById('lcBtnReactivate').disabled = (lcState !== 'post' || lcCompromised);
+          document.getElementById('lcBtnDestroy').disabled = (lcState === 'destroyed' || lcState === 'active');
+
+          // Render Permissions Matrix
+          const opsData = [
+            { label: 'Шифрування (Encrypt)', ok: perms.enc },
+            { label: 'Розшифрування (Decrypt)', ok: perms.dec },
+            { label: 'Накладання ЕЦП (Sign)', ok: perms.sign },
+            { label: 'Перевірка ЕЦП (Verify)', ok: perms.ver }
+          ];
+          const mat = document.getElementById('lcOpsMatrix');
+          mat.innerHTML = '';
+          opsData.forEach(op => {
+            const d = document.createElement('div');
+            d.className = `p-2.5 rounded-lg font-bold ${op.ok ? 'b-lime' : 'b-rose'}`;
+            d.textContent = `${op.ok ? '✓' : '✕'} ${op.label}`;
+            mat.appendChild(d);
+          });
+        }
+
+        document.getElementById('lcBtnActivate').addEventListener('click', () => {
+          lcState = 'active';
+          addLcLog('TRANSITION: Активізація (Pending → Active). Ключ введено у криптоперіод.', 'c-lime');
+          renderLifecycle();
+        });
+        document.getElementById('lcBtnDeactivate').addEventListener('click', () => {
+          lcState = 'post';
+          addLcLog('TRANSITION: Деактивізація (Active → Post-Active). Термін дії вийшов; дозволено лише Decrypt / Verify.', 'c-purple');
+          renderLifecycle();
+        });
+        document.getElementById('lcBtnCompromise').addEventListener('click', () => {
+          lcState = 'post';
+          lcCompromised = true;
+          addLcLog('ALERT [revoke-key]: Компрометація! Ключ негайно переведено в Постактивний стан і внесено до CRL.', 'c-rose');
+          renderLifecycle();
+        });
+        document.getElementById('lcBtnReactivate').addEventListener('click', () => {
+          lcState = 'active';
+          addLcLog('TRANSITION: Реактивізація (Post-Active → Active). Повторне використання дозволено політикою.', 'c-cyan');
+          renderLifecycle();
+        });
+        document.getElementById('lcBtnDestroy').addEventListener('click', () => {
+          lcState = 'destroyed';
+          addLcLog('FINAL [deregister-key + destroy-key]: Запис видалено з довідника, усі копії ключа безпечно знищено.', 'c-rose');
+          renderLifecycle();
+        });
+        document.getElementById('lcBtnReset').addEventListener('click', () => {
+          lcState = 'pending';
+          lcCompromised = false;
+          document.getElementById('lcAuditLog').innerHTML = '';
+          addLcLog('INIT [generate-key]: Згенеровано новий ключ KEY-2026-UA у черговому стані.', 'c-amber');
+          renderLifecycle();
+        });
+        addLcLog('INIT [generate-key]: Згенеровано ключ KEY-2026-UA у черговому стані.', 'c-amber');
+        renderLifecycle();
+
+        /* ==================== PKI DIAGRAM 10.4 INTERACTIVE NODES ==================== */
+        const pkiNodeNotes = {
+          ca: '🏛️ <strong>Адміністратор сертифікації (CA):</strong> організовує процес сертифікації відкритих ключів, ручається за їхню дійсність своїм цифровим підписом, призначає серійні номери та веде списки анульованих сертифікатів (CRL).',
+          ra: '🪪 <strong>Адміністратор реєстрації (RA):</strong> авторизує обʼєкти з унікальними іменами як членів домену безпеки, перевіряє документи (паспорт) та звʼязує ключовий матеріал із субʼєктом.',
+          ns: '🏷️ <strong>Сервер імен (Name Server):</strong> керує простором імен користувачів із метою забезпечення кожного учасника системи гарантовано унікальним іменем (DN).',
+          kgc: '🔑 <strong>Центр генерації ключів (KGC):</strong> централізовано генерує пари відкритого/закритого ключів, а також симетричні ключі та паролі (якщо ключ не генерується користувачем самостійно).',
+          dir: '📚 <strong>Довідник сертифікатів (Online):</strong> підтримує сертифікати та списки CRL в online-режимі, у стані повної готовності до запитів користувачів.',
+          user: '👤 <strong>Користувач А:</strong> отримує сертифікат відкритого ключа; при самостійній генерації зобовʼязаний надати CA доказ володіння (Proof of Possession) відповідним закритим ключем.'
+        };
+        document.querySelectorAll('.pki-node').forEach(node => {
+          node.addEventListener('click', () => {
+            document.getElementById('pkiNodeReadout').innerHTML = pkiNodeNotes[node.dataset.pki] || '';
+          });
+        });
+
+        /* ==================== LABORATORY #2: PKI CERTIFICATE, DISTRIBUTION & CRL VERIFIER ==================== */
+        let certRevoked = false;
+        let curDistModel = 'pull';
+
+        const distTexts = {
+          pull: '<strong>Pull-модель (Запитальна):</strong> Довідник сертифікатів працює як відкрита online-база даних; користувач В самостійно витягує сертифікат А з бази в міру необхідності.',
+          push: '<strong>Push-модель (Примусова):</strong> Сертифікати примусово розсилаються всім користувачам періодично або одразу після створення (оптимально для закритих систем).',
+          p2p: '<strong>Самостійне передавання:</strong> Користувач А за необхідності сам надсилає свій сертифікат відкритого ключа користувачу В разом із підписаним повідомленням.'
+        };
+
+        function renderPkiLab() {
+          document.getElementById('distModelDesc').innerHTML = distTexts[curDistModel];
+
+          const pill = document.getElementById('certStatusPill');
+          pill.textContent = certRevoked ? 'СТАТУС: АНУЛЬОВАНО (У CRL!)' : 'СТАТУС: ДІЙСНИЙ ✓';
+          pill.className = `badge ${certRevoked ? 'b-rose' : 'b-lime'}`;
+
+          const steps = [
+            { ok: true, text: '1. Отримано автентичний відкритий ключ Адміністратора сертифікації (CA) при реєстрації.' },
+            { ok: true, text: '2. Ідентифікаційна інформація в сертифікаті точно відповідає Користувачу А.' },
+            { ok: true, text: '3. Поточна дата (25.11.2026) у межах строку дії; підпис CA під сертифікатом дійсний.' },
+            { ok: !certRevoked, text: certRevoked ? '4. КРИТИЧНО: Серійний номер #SN-2026-884109 знайдено у списку анульованих сертифікатів (CRL)!' : '4. Перевірка за списком CRL: сертифікат НЕ анульований.' }
+          ];
+
+          const stepsBox = document.getElementById('certVerifySteps');
+          stepsBox.innerHTML = '';
+          steps.forEach(s => {
+            const div = document.createElement('div');
+            div.className = `p-2.5 rounded-lg font-bold ${s.ok ? 'b-lime' : 'b-rose'}`;
+            div.textContent = `${s.ok ? '✓' : '✕'} ${s.text}`;
+            stepsBox.appendChild(div);
+          });
+
+          const verdict = document.getElementById('certFinalVerdict');
+          if (!certRevoked) {
+            verdict.className = 'p-3.5 rounded-xl b-lime font-semibold leading-relaxed';
+            verdict.innerHTML = '✅ <strong>ДОВІРУ ПІДТВЕРДЖЕНО:</strong> Усі 4 кроки верифікації пройшли успішно. Обʼєкт В може безпечно використовувати відкритий ключ А.';
+          } else {
+            verdict.className = 'p-3.5 rounded-xl b-rose font-semibold leading-relaxed';
+            verdict.innerHTML = '⛔ <strong>СЕРТИФІКАТ ВІДХИЛЕНО (CRL HIT):</strong> Ключ Користувача А скомпрометовано і внесено до списку CRL! Будь-які операції з цим ключем заблоковано.';
+          }
+        }
+
+        document.querySelectorAll('.dist-btn').forEach(btn => {
+          btn.addEventListener('click', () => {
+            curDistModel = btn.dataset.dist;
+            document.querySelectorAll('.dist-btn').forEach(b => b.classList.remove('btn-purple'));
+            btn.classList.add('btn-purple');
+            renderPkiLab();
+          });
+        });
+        document.getElementById('certRevokeBtn').addEventListener('click', () => {
+          certRevoked = true;
+          renderPkiLab();
+        });
+        document.getElementById('certRestoreBtn').addEventListener('click', () => {
+          certRevoked = false;
+          renderPkiLab();
+        });
+        renderPkiLab();
+
+        /* ==================== LABORATORY #3: KEY ESTABLISHMENT (KDC / KTC vs DIFFIE-HELLMAN BIGINT) ==================== */
+        function modPowBig(b, e, m) {
+          let res = 1n;
+          b = ((b % m) + m) % m;
+          while (e > 0n) {
+            if (e % 2n === 1n) res = (res * b) % m;
+            e /= 2n;
+            b = (b * b) % m;
+          }
+          return res;
+        }
+
+        function setProtoMode(mode) {
+          const symPanel = document.getElementById('protoSymPanel');
+          const dhPanel = document.getElementById('protoDhPanel');
+          const symTitle = document.getElementById('protoSymTitle');
+          const symSteps = document.getElementById('protoSymSteps');
+
+          if (mode === 'dh') {
+            symPanel.classList.add('hidden');
+            dhPanel.classList.remove('hidden');
+            updateDiffieHellman();
+            return;
+          }
+
+          dhPanel.classList.add('hidden');
+          symPanel.classList.remove('hidden');
+
+          if (mode === 'kdc') {
+            symTitle.textContent = 'Модель 1: Центр розподілу ключів — ЦРК / KDC (ISO/IEC 11770-2, Key Transport)';
+            symSteps.innerHTML = `
+              <div class="p-3 rounded-lg" style="background: var(--bg-card-solid);">1. <strong>А → ЦРК:</strong> Запит на встановлення захищеного зʼєднання зі стороною В.</div>
+              <div class="p-3 rounded-lg" style="background: var(--bg-card-solid);">2. <strong>Генерація в ЦРК:</strong> Довірчий центр ЦРК сам генерує сеансовий ключ <code>K_AB</code> (контроль над ключем належить ЦРК).</div>
+              <div class="p-3 rounded-lg" style="background: var(--bg-card-solid);">3. <strong>ЦРК → А і В:</strong> ЦРК шифрує <code>K_AB</code> індивідуальним ключем <code>K_A</code> для А та ключем <code>K_B</code> для В (включно з <em>key confirmation</em> за ISO/IEC 9798-2).</div>
+            `;
+          } else {
+            symTitle.textContent = 'Модель 2: Центр передачі ключів — ЦПК / KTC (ISO/IEC 11770-2, Key Transport)';
+            symSteps.innerHTML = `
+              <div class="p-3 rounded-lg" style="background: var(--bg-card-solid);">1. <strong>Генерація в А:</strong> Сторона А самостійно генерує сеансовий ключ <code>K_AB</code> (А має <em>key control</em>).</div>
+              <div class="p-3 rounded-lg" style="background: var(--bg-card-solid);">2. <strong>А → ЦПК:</strong> А шифрує <code>K_AB</code> своїм ключем із центром <code>K_{A-ЦПК}</code> та надсилає до ЦПК.</div>
+              <div class="p-3 rounded-lg" style="background: var(--bg-card-solid);">3. <strong>ЦПК → В:</strong> ЦПК розшифровує <code>K_AB</code>, перешифровує його ключем <code>K_{ЦПК-B}</code> і доставляє стороні В.</div>
+            `;
+          }
+        }
+
+        const dhASlider = document.getElementById('dhASlider');
+        const dhBSlider = document.getElementById('dhBSlider');
+
+        function updateDiffieHellman() {
+          const P = 467n, G = 2n;
+          const a = BigInt(dhASlider.value);
+          const b = BigInt(dhBSlider.value);
+
+          const pubA = modPowBig(G, a, P);
+          const pubB = modPowBig(G, b, P);
+          const secA = modPowBig(pubB, a, P);
+          const secB = modPowBig(pubA, b, P);
+
+          document.getElementById('dhAVal').textContent = a.toString();
+          document.getElementById('dhBVal').textContent = b.toString();
+          document.getElementById('dhPubA').textContent = pubA.toString();
+          document.getElementById('dhPubB').textContent = pubB.toString();
+          document.getElementById('dhSecA').textContent = secA.toString();
+          document.getElementById('dhSecB').textContent = secB.toString();
+
+          document.getElementById('dhMatchBanner').innerHTML = `
+            ✅ <strong>УГОДУ ПРО КЛЮЧ ДОСЯГНУТО:</strong> K<sub>A</sub> = ${secA} == K<sub>B</sub> = ${secB}. Відкритим каналом передавалися лише A = ${pubA} і B = ${pubB}; спільний секретний ключ ${secA} ніколи не передавався мережею!
+          `;
+        }
+
+        document.querySelectorAll('.proto-btn').forEach(btn => {
+          btn.addEventListener('click', () => {
+            document.querySelectorAll('.proto-btn').forEach(b => b.classList.remove('btn-cyan'));
+            btn.classList.add('btn-cyan');
+            setProtoMode(btn.dataset.proto);
+          });
+        });
+        dhASlider.addEventListener('input', updateDiffieHellman);
+        dhBSlider.addEventListener('input', updateDiffieHellman);
+        updateDiffieHellman();
+
+        /* ==================== LABORATORY #4: CRYPTOPERIOD & ROTATION ENGINEERING CALCULATOR ==================== */
+        const rotSystemSel = document.getElementById('rotSystemSel');
+        const rotSpeedSel = document.getElementById('rotSpeedSel');
+
+        function formatBytes(bytes) {
+          if (bytes >= 1e12) return (bytes / 1e12).toFixed(2) + ' ТБ';
+          if (bytes >= 1e9) return (bytes / 1e9).toFixed(2) + ' ГБ';
+          if (bytes >= 1e6) return (bytes / 1e6).toFixed(2) + ' МБ';
+          return (bytes / 1e3).toFixed(1) + ' КБ';
+        }
+
+        function renderRotationCalc() {
+          const sys = rotSystemSel.value;
+          const bps = parseFloat(rotSpeedSel.value);
+          const speedWrap = document.getElementById('rotSpeedWrap');
+          const periodOut = document.getElementById('rotPeriodOut');
+          const volumeOut = document.getElementById('rotVolumeOut');
+          const adviceBox = document.getElementById('rotAdviceBox');
+
+          speedWrap.style.opacity = (sys === 'channel') ? '1' : '0.45';
+
+          if (sys === 'phone') {
+            periodOut.textContent = '1 телефонна розмова';
+            volumeOut.textContent = '~2–5 МБ / сеанс';
+            adviceBox.innerHTML = '<strong>Стратегія для криптотелефону:</strong> генерується одноразовий сеансовий ключ виключно на тривалість однієї голосової розмови; для кожного нового дзвінка встановлюється новий ключ.';
+          } else if (sys === 'channel') {
+            const bytesPerDay = (bps / 8) * 86400;
+            volumeOut.textContent = `${formatBytes(bytesPerDay)} / добу`;
+            if (bps >= 1e9) {
+              periodOut.textContent = 'Кілька хвилин / годин';
+              adviceBox.innerHTML = `<strong>Високошвидкісний канал (${bps / 1e9} Гбіт/с):</strong> за добу передається <strong>${formatBytes(bytesPerDay)}</strong>! Через величезну кількість шифротекстів ключ потрібно змінювати значно частіше, ніж раз на добу (кожні 15–60 хв або за лічильником гігабайтів).`;
+            } else if (bps >= 1e8) {
+              periodOut.textContent = 'Щодня (≤ 24 год)';
+              adviceBox.innerHTML = `<strong>Канал 100 Мбіт/с:</strong> за наявності ефективного протоколу передачі сеансові ключі повинні змінюватися <strong>щодня</strong>, щоб обмежити обсяг матеріалу для криптоаналізу.`;
+            } else {
+              periodOut.textContent = '1–7 діб (низький трафік)';
+              adviceBox.innerHTML = `<strong>Модемний канал 9600 біт/с:</strong> за добу передається лише <strong>${formatBytes(bytesPerDay)}</strong>. Криптоперіод може бути довшим, ніж у каналу 1 Гбіт/с, через малу кількість накопичених шифротекстів.`;
+            }
+          } else if (sys === 'kek') {
+            periodOut.textContent = '1 місяць — 1 рік';
+            volumeOut.textContent = 'Кілька кілобайтів (ключі)';
+            adviceBox.innerHTML = '<strong>Ключі шифрування ключів (KEK):</strong> міняти щодня не потрібно, оскільки на них шифруються лише випадкові ключі (мало шифротексту і неможливо вгадати відкритий текст). Зазвичай KEK змінюють <strong>раз на місяць або раз на рік</strong> і зберігають у HSM.';
+          } else if (sys === 'archive') {
+            periodOut.textContent = 'Унікальний DEK + ротація KEK';
+            volumeOut.textContent = 'Терабайти архівів';
+            adviceBox.innerHTML = '<strong>Довгострокове зберігання даних:</strong> архів <u>не можна</u> щодня розшифровувати й перешифровувати на новому ключі (це накопичує матеріал для атаки!). Рішення — <strong>Envelope Encryption</strong>: дані шифруються на унікальному ключі даних (DEK), а сам DEK обгортається ключем шифрування ключів (KEK).';
+          } else {
+            periodOut.textContent = 'До 2 років (підпис нових)';
+            volumeOut.textContent = 'Необмежено документів';
+            adviceBox.innerHTML = '<strong>Секретний ключ ЕЦП:</strong> у багатьох криптомережах строк дії обмежується <strong>2 роками</strong>. Для підписання нових документів вводиться новий ключ, але <strong>старий ключ (переведений у постактивний стан) зберігається</strong> для перевірки підписів, зроблених під час його дії.';
+          }
+        }
+
+        rotSystemSel.addEventListener('change', renderRotationCalc);
+        rotSpeedSel.addEventListener('change', renderRotationCalc);
+        renderRotationCalc();
+
+        /* ==================== БЛОК «ПРОСТОЮ МОВОЮ» (8 КАРТОК) ==================== */
+        const plainCards = [
+          {
+            icon: '📅',
+            title: '1. Криптоперіод (Строк придатності)',
+            text: 'Як банківська картка або паспорт: жоден ключ не може діяти вічно. Коли строк спливає, ключ автоматично виводиться з роботи, щоб хакер не встиг зібрати достатньо даних для злому.'
+          },
+          {
+            icon: '🏰',
+            title: '2. Ієрархія ключів (Матрьошка)',
+            text: 'Головний ключ (Master Key) лежить у броньованому сейфі (HSM). Ним замикають транспортні ключі (KEK), а вже тими — одноразові ключі для файлів і чатів. Ключ нижчого рівня ніколи не захищає вищий.'
+          },
+          {
+            icon: '🚦',
+            title: '3. Три стани ключа (Рис. 10.2)',
+            text: 'Черговий — ключ уже надрукований, але ще лежить у конверті до 1-го числа. Активний — ним підписують і шифрують. Постактивний — підписувати нове вже не можна, але старі документи ще можна перевірити.'
+          },
+          {
+            icon: '🚚',
+            title: '4. ЦРК (KDC) проти ЦПК (KTC)',
+            text: 'У ЦРК (Центрі розподілу) сам центр вигадує пароль від кімнати і видає обом друзям. У ЦПК (Центрі передачі) Аліса сама вигадує пароль і просить центр безпечно переказати його Бобу.'
+          },
+          {
+            icon: '🤝',
+            title: '5. Доставка vs Угода про ключ',
+            text: 'Доставка (Key Transport) — це переслати готовий ключ у сейфі. Угода (Key Agreement, як Діффі — Хеллман) — це коли Аліса і Боб змішують свої таємні фарби й отримують спільний колір, який ніхто не міг навʼязати одноосібно.'
+          },
+          {
+            icon: '🪪',
+            title: '6. Сертифікат відкритого ключа',
+            text: 'Цифровий паспорт, де написано: «Цей відкритий ключ справді належить Івану Коваленку», і стоїть підпис Адміністратора сертифікації (CA), якому довіряють усі учасники системи.'
+          },
+          {
+            icon: '🚫',
+            title: '7. Список CRL (Стоп-лист)',
+            text: 'Якщо у працівника вкрали флешку з ключем, чекати 2 роки до закінчення сертифіката небезпечно. Його серійний номер негайно вносять у чорний список CRL, і всі системи миттєво припиняють йому довіряти.'
+          },
+          {
+            icon: '📦',
+            title: '8. Захист архівів (Envelope)',
+            text: 'Щоб не переписувати 10 терабайт архіву щомісяця на новий ключ, архів шифрують один раз на своєму ключі, а змінюють лише маленький «ключ від замка» (KEK), яким зашифровано сам ключ архіву.'
+          }
+        ];
+
+        const plainGrid = document.getElementById('plainGrid');
+        plainCards.forEach(item => {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'uv-card gloss-btn';
+          btn.innerHTML = `
+            <div class="gloss-head">
+              <span class="font-bold text-sm c-primary">${item.icon} ${item.title}</span>
+              <span class="gloss-arr">▼</span>
+            </div>
+            <p class="gloss-body">${item.text}</p>
+          `;
+          btn.addEventListener('click', () => btn.classList.toggle('open'));
+          plainGrid.appendChild(btn);
+        });
+
+        /* ==================== ПІДСУМКОВИЙ САМОКОНТРОЛЬ (6 ПИТАНЬ) ==================== */
+        const quizData = [
+          {
+            q: '1. У чому полягає принципова відмінність між «Угодою про ключ» (Key Agreement) та «Доставкою ключа» (Key Transport) за ISO/IEC 11770-1?',
+            opts: [
+              'В угоді про ключ (наприклад, Діффі — Хеллман) спільний секрет обчислюється сторонами так, що жодна з них одноосібно не визначає його значення, а при доставці ключ передається від одного обʼєкта іншому',
+              'Угода про ключ працює лише в симетричних шифрах, а доставка — лише в геш-функціях',
+              'Це два синоніми для ручного перевезення ключів курʼєром'
+            ],
+            ok: 0,
+            exp: 'У процесі Key Agreement жоден із учасників не має одноосібного контролю над значенням ключа (key control), тоді як при Key Transport ключ формується однією стороною та доставляється іншій.'
+          },
+          {
+            q: '2. Яке правило ієрархії ключів діє при захисті ключового матеріалу (Головні ключі → KEK → Ключі даних)?',
+            opts: [
+              'Ключі даних захищають головний ключ системи',
+              'Для захисту ключів одного рівня ієрархії можуть використовуватися ключі тільки вищого рівня ієрархії (а головні ключі захищаються організаційно та фізично)',
+              'Усі ключі зберігаються у відкритому вигляді в довіднику сертифікатів'
+            ],
+            ok: 1,
+            exp: 'Ключі нижчого рівня (ключі даних) захищаються ключами вищого рівня (KEK / транспортними), які, своєю чергою, захищаються головними ключами.'
+          },
+          {
+            q: '3. Що відбувається з ключем у «Постактивному стані» (Post-Active) за стандартом ISO/IEC 11770-1 (Рис. 10.2)?',
+            opts: [
+              'Він повністю фізично знищений і не може використовуватися для жодної операції',
+              'Він може використовуватися тільки для дешифрування або верифікації підписів (але не для створення нових шифротекстів чи підписів)',
+              'Він автоматично публікується у відкритому доступі'
+            ],
+            ok: 1,
+            exp: 'У постактивному стані ключ виводиться з основного використання (після завершення криптоперіоду чи анулювання), але залишається придатним для розшифрування старих даних або перевірки раніше створених підписів.'
+          },
+          {
+            q: '4. Який механізм анулювання сертифікатів відкритих ключів рекомендовано стандартами як основний?',
+            opts: [
+              'Ведення списку анульованих сертифікатів — CRL (Certificate Revocation List), що містить серійні номери відкликаних сертифікатів',
+              'Видалення всіх користувачів із домену безпеки',
+              'Зміна алгоритму RSA на шифр Цезаря'
+            ],
+            ok: 0,
+            exp: 'Стандарти рекомендують вирішувати завдання анулювання ключів через ведення списку анульованих сертифікатів (CRL), підписаного органом сертифікації (CA).'
+          },
+          {
+            q: '5. Чим відрізняється Центр розподілу ключів (ЦРК / KDC) від Центру передачі ключів (ЦПК / KTC) у стандарті ISO/IEC 11770-2?',
+            opts: [
+              'ЦРК сам генерує або здобуває сеансовий ключ і розподіляє його сторонам, тоді як ЦПК приймає вже сформований однією зі сторін ключ і перешифровує його для іншої сторони',
+              'ЦРК працює лише без ключів, а ЦПК використовує тільки асиметричні сертифікати',
+              'ЦРК використовується виключно для знищення ключів'
+            ],
+            ok: 0,
+            exp: 'ЦРК (KDC) є джерелом генерації сеансового ключа для сторін А і В, а ЦПК (KTC) виступає довірчим посередником перешифрування ключа, створеного стороною А.'
+          },
+          {
+            q: '6. Чому дані довгострокового архівного зберігання НЕ рекомендується щодня розшифровувати та повторно шифрувати на новому ключі?',
+            opts: [
+              'Тому що це призводить до накопичення криптоаналітиком великого обсягу робочого матеріалу (шифротекстів одного тексту на різних ключах); натомість дані шифрують на унікальному ключі, який обгортають ключем шифрування ключів (KEK)',
+              'Тому що після трьох перешифрувань текст стискається до нуля байтів',
+              'Тому що стандарт ISO/IEC 11770-3 забороняє шифрування архівів'
+            ],
+            ok: 0,
+            exp: 'Багаторазове перешифрування архіву накопичує матеріал для криптоаналізу. Правильний підхід — зашифрувати архів на унікальному ключі даних і періодично перешифровувати лише цей маленький ключ за допомогою KEK.'
+          }
+        ];
+
+        let qScore = 0, qAnswered = 0, qDone = {};
+        function renderQuiz() {
+          qScore = 0; qAnswered = 0; qDone = {};
+          document.getElementById('quizScore').textContent = 'Бали: 0 / 6';
+          document.getElementById('quizProgress').style.width = '0%';
+          const list = document.getElementById('quizList');
+          list.innerHTML = '';
+
+          quizData.forEach((item, qi) => {
+            const box = document.createElement('div');
+            box.className = 'uv-inset p-5 space-y-3';
+            let optsHtml = '';
+            item.opts.forEach((opt, oi) => {
+              optsHtml += `<button type="button" data-q="${qi}" data-o="${oi}" class="quiz-opt">${opt}</button>`;
+            });
+            box.innerHTML = `
+              <div class="font-bold c-primary text-sm sm:text-base">${item.q}</div>
+              <div class="space-y-2">${optsHtml}</div>
+              <div id="qExp${qi}" class="hidden p-3 rounded-lg text-xs leading-relaxed"></div>
+            `;
+            list.appendChild(box);
+          });
+
+          list.querySelectorAll('.quiz-opt').forEach(btn => {
+            btn.addEventListener('click', () => {
+              const qi = parseInt(btn.dataset.q, 10);
+              const oi = parseInt(btn.dataset.o, 10);
+              if (qDone[qi]) return;
+              qDone[qi] = true;
+              qAnswered++;
+
+              const qObj = quizData[qi];
+              const isOk = oi === qObj.ok;
+              if (isOk) qScore++;
+
+              list.querySelectorAll(`.quiz-opt[data-q="${qi}"]`).forEach((sb, idx) => {
+                sb.disabled = true;
+                if (idx === qObj.ok) {
+                  sb.style.background = 'var(--lime-bg)';
+                  sb.style.borderColor = 'var(--lime)';
+                  sb.style.color = 'var(--lime)';
+                  sb.style.fontWeight = '700';
+                } else if (idx === oi && !isOk) {
+                  sb.style.background = 'var(--rose-bg)';
+                  sb.style.borderColor = 'var(--rose)';
+                  sb.style.color = 'var(--rose)';
+                } else {
+                  sb.style.opacity = '0.45';
+                }
+              });
+
+              const exp = document.getElementById(`qExp${qi}`);
+              exp.classList.remove('hidden');
+              exp.className = `p-3 rounded-lg text-xs leading-relaxed ${isOk ? 'b-lime' : 'b-rose'}`;
+              exp.innerHTML = `<strong>${isOk ? '✓ Правильно!' : '✗ Не зовсім.'}</strong> ${qObj.exp}`;
+              document.getElementById('quizScore').textContent = `Бали: ${qScore} / 6`;
+              document.getElementById('quizProgress').style.width = `${Math.round((qAnswered / quizData.length) * 100)}%`;
+            });
+          });
+        }
+        document.getElementById('quizReset').addEventListener('click', renderQuiz);
+        renderQuiz();
+
+      } catch (err) {
+        console.error('Lecture 14 init error:', err);
+      }
+    });
+  </script>
+  <!-- Спільний помічник курсу: прогрес, зміст, тест, навігація -->
+  <script src="../../assets/js/lecture-kit.min.js" defer></script>
+</body>
+</html>

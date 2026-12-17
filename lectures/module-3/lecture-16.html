@@ -1,0 +1,2166 @@
+<!DOCTYPE html>
+<html lang="uk" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Лекція №16 (Пара №33): Методи та пристрої забезпечення захисту і безпеки | ТЗІ</title>
+  <!-- seo:start -->
+  <meta name="description" content="Firewall, NAT, DMZ, Proxy, модель порушника та апаратна ізоляція оперативної пам'яті.">
+  <meta property="og:type" content="article">
+  <meta property="og:title" content="Лекція №16. Методи та пристрої забезпечення захисту і безпеки">
+  <meta property="og:description" content="Firewall, NAT, DMZ, Proxy, модель порушника та апаратна ізоляція оперативної пам'яті.">
+  <meta property="og:locale" content="uk_UA">
+  <!-- seo:end -->
+  <link rel="icon" href="../../assets/img/icon.svg" type="image/svg+xml">
+  <link rel="preload" href="../../assets/fonts/inter-cyrillic-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="../../assets/fonts/fonts.css">
+  <style>
+    /* ==========================================================================
+       TACTICAL TITANIUM HARDWARE & SILICON MEMORY BLUEPRINT — DESIGN TOKENS
+       ========================================================================== */
+    :root,
+    html[data-theme="dark"] {
+      --bg-main: #070B10;
+      --bg-elevated: #0B111A;
+      --bg-card: rgba(15, 22, 34, 0.90);
+      --bg-card-solid: #0F1622;
+      --bg-inset: #090E16;
+      --border-subtle: rgba(163, 230, 53, 0.16);
+      --border-strong: rgba(163, 230, 53, 0.50);
+
+      --text-primary: #F1F5F9;
+      --text-secondary: #9FB0C7;
+      --text-muted: #64748B;
+
+      --lime: #A3E635;
+      --lime-bright: #BEF264;
+      --lime-bg: rgba(163, 230, 53, 0.14);
+      --lime-glow: rgba(163, 230, 53, 0.28);
+
+      --amber: #F59E0B;
+      --amber-bright: #FBBF24;
+      --amber-bg: rgba(245, 158, 11, 0.16);
+
+      --cyan: #38BDF8;
+      --cyan-bright: #7DD3FC;
+      --cyan-bg: rgba(56, 189, 248, 0.15);
+
+      --crimson: #FB7185;
+      --crimson-strong: #F43F5E;
+      --crimson-bg: rgba(244, 63, 94, 0.16);
+
+      --emerald: #10B981;
+      --emerald-bg: rgba(16, 185, 129, 0.15);
+
+      --grid-line: rgba(163, 230, 53, 0.042);
+      --grid-major: rgba(56, 189, 248, 0.058);
+      --shadow-card: 0 18px 42px -14px rgba(0, 0, 0, 0.86);
+
+      --svg-surface: #0A1019;
+      --svg-surface-2: #121D2E;
+      --svg-ink: #F1F5F9;
+      --svg-stroke: #2B3B54;
+      --titanium-1: #1E293B;
+      --titanium-2: #0F172A;
+    }
+
+    html[data-theme="light"] {
+      --bg-main: #F4F7FA;
+      --bg-elevated: #FFFFFF;
+      --bg-card: rgba(255, 255, 255, 0.96);
+      --bg-card-solid: #FFFFFF;
+      --bg-inset: #EAF0F6;
+      --border-subtle: rgba(3, 105, 161, 0.14);
+      --border-strong: rgba(77, 124, 15, 0.48);
+
+      --text-primary: #0F172A;
+      --text-secondary: #3E4C5E;
+      --text-muted: #64748B;
+
+      --lime: #4D7C0F;
+      --lime-bright: #3F6212;
+      --lime-bg: rgba(77, 124, 15, 0.11);
+      --lime-glow: rgba(77, 124, 15, 0.16);
+
+      --amber: #B45309;
+      --amber-bright: #92400E;
+      --amber-bg: rgba(180, 83, 9, 0.11);
+
+      --cyan: #0369A1;
+      --cyan-bright: #0284C7;
+      --cyan-bg: rgba(3, 105, 161, 0.10);
+
+      --crimson: #E11D48;
+      --crimson-strong: #BE123C;
+      --crimson-bg: rgba(225, 29, 72, 0.11);
+
+      --emerald: #047857;
+      --emerald-bg: rgba(4, 120, 87, 0.11);
+
+      --grid-line: rgba(3, 105, 161, 0.042);
+      --grid-major: rgba(77, 124, 15, 0.055);
+      --shadow-card: 0 12px 30px -10px rgba(15, 23, 42, 0.09);
+
+      --svg-surface: #EDF2F7;
+      --svg-surface-2: #DFE7F0;
+      --svg-ink: #0F172A;
+      --svg-stroke: #8A9BB0;
+      --titanium-1: #CBD5E1;
+      --titanium-2: #E2E8F0;
+    }
+
+    /* ==========================================================================
+       RESET & BASE STYLES
+       ========================================================================== */
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html { scroll-behavior: smooth; font-size: 16px; }
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      background-color: var(--bg-main);
+      color: var(--text-primary);
+      line-height: 1.6;
+      background-image:
+        linear-gradient(var(--grid-major) 1px, transparent 1px),
+        linear-gradient(90deg, var(--grid-major) 1px, transparent 1px),
+        linear-gradient(var(--grid-line) 1px, transparent 1px),
+        linear-gradient(90deg, var(--grid-line) 1px, transparent 1px);
+      background-size: 120px 120px, 120px 120px, 24px 24px, 24px 24px;
+      transition: background-color 0.35s ease, color 0.35s ease;
+      overflow-x: hidden;
+    }
+
+    h1, h2, h3, h4 {
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      line-height: 1.18;
+    }
+    .font-mono {
+      font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+
+    /* ==========================================================================
+       LAYOUT & SECTION CONTAINERS
+       ========================================================================== */
+    .container {
+      width: 100%;
+      max-width: 1260px;
+      margin: 0 auto;
+      padding: 0 1.25rem;
+    }
+    .section-block { padding-top: 4.5rem; }
+    .section-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 0.75rem;
+      padding-bottom: 1rem;
+      margin-bottom: 1.75rem;
+      border-bottom: 1px solid var(--border-subtle);
+    }
+    .section-kicker {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.75rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--lime);
+    }
+    .section-title {
+      font-size: clamp(1.45rem, 2.5vw, 2.02rem);
+      color: var(--text-primary);
+      margin-top: 0.25rem;
+    }
+    .section-meta {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.74rem;
+      color: var(--text-muted);
+    }
+
+    /* ==========================================================================
+       SURFACES, CARDS & BADGES
+       ========================================================================== */
+    .tt-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border-subtle);
+      border-radius: 1.35rem;
+      box-shadow: var(--shadow-card);
+      backdrop-filter: blur(14px);
+      transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.25s ease, box-shadow 0.25s ease, background-color 0.35s ease;
+    }
+    .tt-card:hover {
+      border-color: var(--border-strong);
+      box-shadow: 0 18px 42px -14px var(--lime-glow), var(--shadow-card);
+    }
+    .tt-card-strong { border-color: var(--border-strong); }
+    .tt-inset {
+      background: var(--bg-inset);
+      border: 1px solid var(--border-subtle);
+      border-radius: 1rem;
+      transition: background-color 0.35s ease, border-color 0.35s ease;
+    }
+
+    .c-primary { color: var(--text-primary); }
+    .c-secondary { color: var(--text-secondary); }
+    .c-muted { color: var(--text-muted); }
+    .c-lime { color: var(--lime); }
+    .c-amber { color: var(--amber-bright); }
+    .c-cyan { color: var(--cyan); }
+    .c-crimson { color: var(--crimson); }
+    .c-emerald { color: var(--emerald); }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.4rem;
+      padding: 0.28rem 0.68rem;
+      border-radius: 0.65rem;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.72rem;
+      font-weight: 700;
+    }
+    .b-lime { background: var(--lime-bg); border: 1px solid color-mix(in srgb, var(--lime) 45%, transparent); color: var(--lime); }
+    .b-amber { background: var(--amber-bg); border: 1px solid color-mix(in srgb, var(--amber) 45%, transparent); color: var(--amber-bright); }
+    .b-cyan { background: var(--cyan-bg); border: 1px solid color-mix(in srgb, var(--cyan) 44%, transparent); color: var(--cyan); }
+    .b-crimson { background: var(--crimson-bg); border: 1px solid color-mix(in srgb, var(--crimson) 45%, transparent); color: var(--crimson); }
+    .b-emerald { background: var(--emerald-bg); border: 1px solid color-mix(in srgb, var(--emerald) 44%, transparent); color: var(--emerald); }
+
+    /* Responsive Grids */
+    .grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.25rem; }
+    .grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1.15rem; }
+    .grid-4 { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 1rem; }
+    @media (max-width: 1024px) {
+      .grid-4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .grid-3 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+    @media (max-width: 680px) {
+      .grid-4, .grid-3, .grid-2 { grid-template-columns: 1fr; }
+    }
+
+    /* ==========================================================================
+       READING PROGRESS BAR & STICKY NAVIGATION
+       ========================================================================== */
+    .progress-wrap {
+      position: fixed;
+      top: 0; left: 0;
+      width: 100%; height: 4px;
+      z-index: 60;
+      background: var(--border-subtle);
+    }
+    .progress-bar {
+      height: 100%; width: 0%;
+      background: linear-gradient(90deg, var(--lime), var(--cyan), var(--amber));
+      transition: width 0.1s linear;
+    }
+
+    .sticky-header {
+      position: sticky;
+      top: 4px;
+      z-index: 50;
+      padding-top: 0.65rem;
+    }
+    .navbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem;
+      padding: 0.6rem 1rem;
+      border-radius: 1.1rem;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 0.65rem;
+      text-decoration: none;
+      color: var(--text-primary);
+      flex-shrink: 0;
+    }
+    .brand-num {
+      width: 2.25rem; height: 2.25rem;
+      border-radius: 0.7rem;
+      display: flex; align-items: center; justify-content: center;
+      font-family: 'JetBrains Mono', monospace;
+      font-weight: 800; font-size: 0.88rem;
+      color: #070B10;
+      background: linear-gradient(135deg, var(--lime), var(--cyan));
+      box-shadow: 0 4px 14px var(--lime-glow);
+    }
+    html[data-theme="light"] .brand-num { color: #ffffff; }
+
+    .nav-links {
+      display: flex;
+      align-items: center;
+      gap: 0.2rem;
+      flex-wrap: wrap;
+    }
+    .nav-link {
+      text-decoration: none;
+      font-size: 0.74rem;
+      font-weight: 600;
+      color: var(--text-secondary);
+      padding: 0.38rem 0.6rem;
+      border-radius: 0.7rem;
+      border: 1px solid transparent;
+      transition: all 0.2s ease;
+    }
+    .nav-link:hover { color: var(--text-primary); }
+    .nav-link.active {
+      color: var(--lime);
+      background: var(--lime-bg);
+      border-color: var(--border-strong);
+    }
+    @media (max-width: 1140px) {
+      .nav-links, .hide-tablet { display: none; }
+    }
+
+    /* Theme Toggle */
+    .theme-btn {
+      position: relative;
+      width: 3.5rem; height: 2rem;
+      border-radius: 999px;
+      padding: 0.25rem;
+      display: flex; align-items: center; justify-content: space-between;
+      background: var(--bg-inset);
+      border: 1px solid var(--border-strong);
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+    .theme-knob {
+      position: absolute;
+      left: 0.25rem; top: 0.22rem;
+      width: 1.48rem; height: 1.48rem;
+      border-radius: 50%;
+      background: var(--lime);
+      color: #070B10;
+      font-size: 0.7rem;
+      font-weight: 800;
+      display: flex; align-items: center; justify-content: center;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.4);
+      transition: transform 0.3s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    html[data-theme="light"] .theme-knob { color: #ffffff; }
+
+    /* Mobile Dropdown */
+    .mob-btn {
+      display: none;
+      padding: 0.45rem 0.65rem;
+      border-radius: 0.7rem;
+      background: var(--bg-inset);
+      border: 1px solid var(--border-subtle);
+      color: var(--text-primary);
+      cursor: pointer;
+    }
+    @media (max-width: 1140px) { .mob-btn { display: inline-flex; } }
+    .mob-menu {
+      display: none;
+      margin-top: 0.5rem;
+      padding: 0.75rem;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 0.5rem;
+    }
+    .mob-menu.open { display: grid; }
+    .mob-menu a {
+      text-decoration: none;
+      font-size: 0.78rem;
+      font-weight: 600;
+      color: var(--text-primary);
+      padding: 0.55rem 0.75rem;
+      border-radius: 0.75rem;
+      background: var(--bg-inset);
+      border: 1px solid var(--border-subtle);
+    }
+
+    /* ==========================================================================
+       HERO SECTION
+       ========================================================================== */
+    .hero-grid {
+      display: grid;
+      grid-template-columns: 1.2fr 1fr;
+      gap: 2rem;
+      align-items: center;
+      padding-top: 2.5rem;
+      padding-bottom: 1.5rem;
+    }
+    @media (max-width: 960px) { .hero-grid { grid-template-columns: 1fr; padding-top: 1.75rem; } }
+    .hero-title {
+      font-size: clamp(1.9rem, 3.8vw, 3rem);
+      font-weight: 800;
+      line-height: 1.12;
+      margin: 1rem 0;
+    }
+    .hero-grad {
+      display: block;
+      margin-top: 0.35rem;
+      background: linear-gradient(90deg, var(--lime), var(--cyan), var(--amber-bright));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+    .plan-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 0.65rem;
+      margin-top: 1.5rem;
+    }
+    @media (max-width: 560px) { .plan-grid { grid-template-columns: 1fr; } }
+    .plan-link {
+      display: flex;
+      align-items: center;
+      gap: 0.65rem;
+      padding: 0.75rem 0.9rem;
+      text-decoration: none;
+    }
+
+    /* ==========================================================================
+       CONTROLS, BUTTONS, INPUTS, SYSLOG TERMINAL & METERS
+       ========================================================================== */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.4rem;
+      padding: 0.55rem 0.9rem;
+      border-radius: 0.75rem;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.74rem;
+      font-weight: 700;
+      border: 1px solid var(--border-subtle);
+      background: var(--bg-inset);
+      color: var(--text-secondary);
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+    .btn:hover:not(:disabled) { border-color: var(--border-strong); color: var(--text-primary); }
+    .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+    .btn-lime { background: var(--lime); color: #070B10; border-color: var(--lime); }
+    html[data-theme="light"] .btn-lime { color: #ffffff; }
+    .btn-lime:hover:not(:disabled) { opacity: 0.92; }
+    .btn-cyan { background: var(--cyan); color: #070B10; border-color: var(--cyan); }
+    html[data-theme="light"] .btn-cyan { color: #ffffff; }
+    .btn-amber { background: var(--amber); color: #ffffff; border-color: var(--amber); }
+    .btn-crimson { background: var(--crimson-strong); color: #ffffff; border-color: var(--crimson-strong); }
+    .btn-emerald { background: var(--emerald); color: #ffffff; border-color: var(--emerald); }
+
+    .select-box {
+      width: 100%;
+      padding: 0.55rem 0.75rem;
+      border-radius: 0.7rem;
+      border: 1px solid var(--border-strong);
+      background: var(--bg-card-solid);
+      color: var(--text-primary);
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.78rem;
+      font-weight: 700;
+      outline: none;
+      cursor: pointer;
+    }
+    input[type="range"] {
+      width: 100%;
+      accent-color: var(--lime);
+      cursor: pointer;
+    }
+
+    /* Terminal Syslog Box */
+    .syslog-box {
+      background: #05080D;
+      color: #D1FAE5;
+      border: 1px solid var(--border-strong);
+      border-radius: 0.9rem;
+      padding: 0.9rem;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.72rem;
+      line-height: 1.55;
+      max-height: 11rem;
+      overflow-y: auto;
+    }
+    html[data-theme="light"] .syslog-box {
+      background: #0F172A;
+      color: #E2E8F0;
+    }
+
+    .meter-track {
+      width: 100%;
+      height: 0.6rem;
+      border-radius: 999px;
+      background: var(--border-subtle);
+      overflow: hidden;
+    }
+    .meter-fill {
+      height: 100%;
+      border-radius: 999px;
+      transition: width 0.35s ease;
+    }
+
+    /* Toggle Switch */
+    .toggle-label {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.55rem;
+      cursor: pointer;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.74rem;
+      font-weight: 700;
+      color: var(--text-primary);
+      user-select: none;
+    }
+    .toggle-switch {
+      position: relative;
+      width: 2.6rem;
+      height: 1.4rem;
+      border-radius: 999px;
+      background: var(--svg-stroke);
+      transition: background-color 0.25s ease;
+    }
+    .toggle-switch::after {
+      content: '';
+      position: absolute;
+      top: 0.18rem; left: 0.18rem;
+      width: 1.04rem; height: 1.04rem;
+      border-radius: 50%;
+      background: #ffffff;
+      transition: transform 0.25s ease;
+    }
+    input.toggle-input { display: none; }
+    input.toggle-input:checked + .toggle-switch { background: var(--lime); }
+    input.toggle-input:checked + .toggle-switch::after { transform: translateX(1.2rem); }
+
+    /* Accordion Cards */
+    .gloss-btn {
+      width: 100%;
+      text-align: left;
+      padding: 1.15rem;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+    .gloss-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.5rem;
+      width: 100%;
+    }
+    .gloss-body {
+      display: none;
+      margin-top: 0.75rem;
+      padding-top: 0.75rem;
+      border-top: 1px solid var(--border-subtle);
+      font-size: 0.8rem;
+      color: var(--text-secondary);
+      line-height: 1.55;
+    }
+    .gloss-btn.open .gloss-body { display: block; }
+    .gloss-btn.open .gloss-arr { transform: rotate(180deg); }
+    .gloss-arr { transition: transform 0.2s ease; color: var(--lime); font-family: 'JetBrains Mono', monospace; font-size: 0.75rem; }
+
+    /* Quiz */
+    .quiz-opt {
+      width: 100%;
+      text-align: left;
+      padding: 0.8rem 1rem;
+      border-radius: 0.85rem;
+      border: 1px solid var(--border-subtle);
+      background: var(--bg-card-solid);
+      color: var(--text-primary);
+      font-size: 0.85rem;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+    .quiz-opt:hover:not(:disabled) { border-color: var(--border-strong); }
+    .quiz-opt:disabled { cursor: default; }
+
+    /* Scroll Reveal */
+    .reveal {
+      opacity: 0;
+      transform: translateY(22px);
+      transition: opacity 0.65s cubic-bezier(0.22, 1, 0.36, 1), transform 0.65s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .reveal.visible { opacity: 1; transform: translateY(0); }
+
+    /* ==========================================================================
+       SVG ANIMATIONS
+       ========================================================================== */
+    @keyframes spinCW { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+    @keyframes spinCCW { from { transform: rotate(360deg); } to { transform: rotate(0deg); } }
+    @keyframes dashFlow { to { stroke-dashoffset: -48; } }
+    @keyframes shieldPulse {
+      0%, 100% { filter: drop-shadow(0 0 8px rgba(163, 230, 53, 0.42)); }
+      50% { filter: drop-shadow(0 0 22px rgba(163, 230, 53, 0.88)); }
+    }
+    @keyframes irqFlash {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.45; }
+    }
+
+    .orbit-cw { transform-box: fill-box; transform-origin: center; animation: spinCW 24s linear infinite; }
+    .orbit-ccw { transform-box: fill-box; transform-origin: center; animation: spinCCW 16s linear infinite; }
+    .stream-fast { stroke-dasharray: 8 8; animation: dashFlow 0.9s linear infinite; }
+    .stream-med { stroke-dasharray: 6 10; animation: dashFlow 1.75s linear infinite; }
+    .shield-pulse { animation: shieldPulse 3s ease-in-out infinite; }
+    .irq-flash { animation: irqFlash 0.8s ease-in-out infinite; }
+
+    .ring-click { cursor: pointer; transition: filter 0.2s ease, opacity 0.2s ease; }
+    .ring-click:hover { filter: brightness(1.18); }
+
+    /* Utility Helpers */
+    .p-3 { padding: 0.75rem; }
+    .p-4 { padding: 1rem; }
+    .p-5 { padding: 1.25rem; }
+    .p-6 { padding: 1.5rem; }
+    .mt-1 { margin-top: 0.25rem; }
+    .mt-2 { margin-top: 0.5rem; }
+    .mt-3 { margin-top: 0.75rem; }
+    .mt-4 { margin-top: 1rem; }
+    .mb-1 { margin-bottom: 0.25rem; }
+    .mb-2 { margin-bottom: 0.5rem; }
+    .mb-3 { margin-bottom: 0.75rem; }
+    .mb-4 { margin-bottom: 1rem; }
+    .space-y-2 > * + * { margin-top: 0.5rem; }
+    .space-y-3 > * + * { margin-top: 0.75rem; }
+    .space-y-4 > * + * { margin-top: 1rem; }
+    .space-y-5 > * + * { margin-top: 1.25rem; }
+    .flex-between { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.65rem; }
+    .flex-wrap-gap { display: flex; flex-wrap: wrap; gap: 0.45rem; align-items: center; }
+    .text-xs { font-size: 0.76rem; }
+    .text-sm { font-size: 0.875rem; }
+    .text-base { font-size: 1rem; }
+    .text-lg { font-size: 1.125rem; }
+    .text-xl { font-size: 1.3rem; }
+    .font-bold { font-weight: 700; }
+    .font-extrabold { font-weight: 800; }
+    .hidden { display: none !important; }
+
+    /* Custom Scrollbar */
+    ::-webkit-scrollbar { width: 8px; height: 8px; }
+    ::-webkit-scrollbar-track { background: var(--bg-main); }
+    ::-webkit-scrollbar-thumb { background: var(--svg-stroke); border-radius: 999px; }
+    ::-webkit-scrollbar-thumb:hover { background: var(--lime); }
+  </style>
+  <link rel="stylesheet" href="../../assets/lecture/fx.min.css">
+  <link rel="stylesheet" href="../../assets/lecture/scenes.min.css">
+  <link rel="stylesheet" href="../../assets/lecture/reader.min.css">
+</head>
+<body>
+
+  <!-- LIVE SCROLL READING PROGRESS BAR -->
+  <div class="progress-wrap">
+    <div id="readingProgress" class="progress-bar"></div>
+  </div>
+
+  <!-- STICKY NAVIGATION HEADER -->
+  <header class="sticky-header">
+    <div class="container">
+      <nav class="tt-card navbar">
+        <a href="#hero" class="brand">
+          <span class="brand-num">16</span>
+          <div>
+            <div class="font-mono text-xs c-lime font-bold" style="font-size:0.68rem;">ТЗІ · ПАРА №33</div>
+            <div class="text-sm font-extrabold c-primary">Засоби захисту та ОЗП</div>
+          </div>
+        </a>
+
+        <!-- ScrollSpy Desktop Links -->
+        <div class="nav-links">
+          <a href="#sec-01" class="nav-link">І. Периметр &amp; DMZ</a>
+          <a href="#sec-02" class="nav-link">ІІ. Порушник</a>
+          <a href="#sec-03" class="nav-link">ІІІ–ІV. Захист ОЗП</a>
+          <a href="#sec-05" class="nav-link">V. Кільця x86</a>
+          <a href="#sec-plain" class="nav-link">Простою мовою</a>
+          <a href="#sec-quiz" class="nav-link">Самоконтроль (6)</a>
+        </div>
+
+        <div class="flex-wrap-gap">
+          <span class="badge b-lime hide-tablet">Микола Пошивак</span>
+          <button id="themeToggle" type="button" class="theme-btn" aria-label="Перемкнути темну або світлу тему" title="Змінити тему">
+            <span aria-hidden="true">🌙</span>
+            <span aria-hidden="true">☀️</span>
+            <span id="themeKnob" class="theme-knob">☾</span>
+          </button>
+          <button id="mobileMenuBtn" type="button" class="mob-btn" aria-label="Відкрити меню">☰</button>
+        </div>
+      </nav>
+
+      <!-- Mobile Menu -->
+      <div id="mobileMenu" class="tt-card mob-menu">
+        <a href="#sec-01" class="mob-item">І. Firewall, NAT, DMZ, Proxy, Log</a>
+        <a href="#sec-02" class="mob-item">ІІ. Модель порушника (Рис. 12.4)</a>
+        <a href="#sec-03" class="mob-item">ІІІ–ІV. Регістри &amp; Ключі ОЗП</a>
+        <a href="#sec-05" class="mob-item">V. Кільця захисту Ring 0–3</a>
+        <a href="#sec-plain" class="mob-item">💡 Простою мовою (8 карток)</a>
+        <a href="#sec-quiz" class="mob-item" style="color: var(--lime);">🎯 Самоконтроль (6)</a>
+      </div>
+    </div>
+  </header>
+
+  <main class="container" style="padding-bottom: 5rem;">
+
+    <!-- ==================== 1. HERO SECTION ==================== -->
+    <section id="hero" class="hero-grid">
+      <div>
+        <div class="flex-wrap-gap">
+          <span class="badge b-lime">Технології захисту інформації · Лекція №16 (Пара №33) · Викладач: Микола Пошивак</span>
+        </div>
+
+        <h1 class="hero-title">
+          Методи та пристрої
+          <span class="hero-grad">забезпечення захисту і безпеки</span>
+        </h1>
+
+        <p class="c-secondary text-base" style="max-width: 640px;">
+          Повний інженерний стек безпеки без жодної води: від захисту мережного периметра (<strong class="c-lime">Firewall, NAT, DMZ, Proxy, 2×Mail, Log-сервер</strong>) і побудови <strong class="c-amber">моделі порушника</strong> — до апаратної ізоляції оперативної пам'яті (<strong class="c-cyan">граничні регістри, ключі захисту, кільця Ring 0–3, DPL/RPL/U-S</strong>).
+        </p>
+
+        <!-- 5 Quick-Jump Plan Pills -->
+        <div class="plan-grid">
+          <a href="#sec-01" class="tt-card plan-link">
+            <span class="badge b-lime">І</span>
+            <div>
+              <div class="text-xs font-extrabold c-primary">Захист при підключенні до Інтернету</div>
+              <div class="text-xs c-muted">Рис. 11.1–11.7 · Firewall, NAT, DMZ, Proxy</div>
+            </div>
+          </a>
+          <a href="#sec-02" class="tt-card plan-link">
+            <span class="badge b-amber">ІІ</span>
+            <div>
+              <div class="text-xs font-extrabold c-primary">Модель порушника (Рис. 12.4)</div>
+              <div class="text-xs c-muted">4 категорії · ПЕМВН · Соц. інженерія</div>
+            </div>
+          </a>
+          <a href="#sec-03" class="tt-card plan-link">
+            <span class="badge b-cyan">ІІІ–ІV</span>
+            <div>
+              <div class="text-xs font-extrabold c-primary">Захист пам'яті в ПК та ЕОМ</div>
+              <div class="text-xs c-muted">Рис. 12.5 (B≤A≤C) · Рис. 12.6 (Ключі ОЗП)</div>
+            </div>
+          </a>
+          <a href="#sec-05" class="tt-card plan-link">
+            <span class="badge b-crimson">V</span>
+            <div>
+              <div class="text-xs font-extrabold c-primary">Засоби захисту пам'яті ПЕОМ</div>
+              <div class="text-xs c-muted">Рис. 12.7 · Ring 0–3 · DPL / RPL / U-S</div>
+            </div>
+          </a>
+        </div>
+      </div>
+
+      <!-- Hero Custom Animated SVG: Brushed Titanium Hardware Security Appliance + Hex Mesh + Shield Core + Orbiting Nodes -->
+      <div class="tt-card p-5 shield-pulse">
+        <div class="flex-between text-xs font-mono c-muted mb-2">
+          <span>TITANIUM APPLIANCE // L16.P33</span>
+          <span class="c-lime font-bold">FW · DMZ · OЗП · RING 0–3</span>
+        </div>
+
+        <svg viewBox="0 0 430 370" style="width:100%; height:auto;" role="img" aria-label="Анімований титановий апаратний модуль безпеки з шестикутною сіткою, щитом і мережевими вузлами">
+          <defs>
+            <radialGradient id="limeCoreGlow" cx="50%" cy="50%" r="50%">
+              <stop offset="0%" stop-color="#A3E635" stop-opacity="0.34" />
+              <stop offset="58%" stop-color="#38BDF8" stop-opacity="0.12" />
+              <stop offset="100%" stop-color="#070B10" stop-opacity="0" />
+            </radialGradient>
+            <linearGradient id="brushedTi" x1="0%" y1="0%" x2="100%" y2="100%">
+              <stop offset="0%" style="stop-color: var(--titanium-1);" />
+              <stop offset="100%" style="stop-color: var(--titanium-2);" />
+            </linearGradient>
+            <pattern id="hexMesh" width="20" height="18" patternUnits="userSpaceOnUse">
+              <polygon points="10,1 19,5.5 19,13.5 10,17.5 1,13.5 1,5.5" fill="none" stroke="var(--lime)" stroke-opacity="0.22" stroke-width="1" />
+            </pattern>
+          </defs>
+
+          <!-- Ambient Glow -->
+          <circle cx="215" cy="185" r="170" fill="url(#limeCoreGlow)" />
+
+          <!-- Orbiting Tactical Network Nodes -->
+          <g class="orbit-cw">
+            <circle cx="215" cy="185" r="152" fill="none" stroke="var(--lime)" stroke-opacity="0.38" stroke-width="1.6" stroke-dasharray="12 8 3 8" />
+            <circle cx="215" cy="33" r="6" fill="var(--lime)" />
+            <circle cx="367" cy="185" r="5.5" fill="var(--cyan)" />
+            <circle cx="215" cy="337" r="6" fill="var(--amber-bright)" />
+            <circle cx="63" cy="185" r="5.5" fill="var(--crimson)" />
+          </g>
+
+          <g class="orbit-ccw">
+            <circle cx="215" cy="185" r="118" fill="none" stroke="var(--cyan)" stroke-opacity="0.35" stroke-width="1.5" stroke-dasharray="7 7" />
+          </g>
+
+          <!-- Connecting Telemetry Lines -->
+          <line x1="26" y1="90" x2="72" y2="132" stroke="var(--lime)" stroke-width="1.8" class="stream-fast" />
+          <line x1="404" y1="90" x2="358" y2="132" stroke="var(--cyan)" stroke-width="1.8" class="stream-fast" />
+          <line x1="26" y1="280" x2="72" y2="238" stroke="var(--amber)" stroke-width="1.8" class="stream-med" />
+          <line x1="404" y1="280" x2="358" y2="238" stroke="var(--lime)" stroke-width="1.8" class="stream-med" />
+
+          <!-- Brushed Titanium Hardware Chassis -->
+          <rect x="72" y="108" width="286" height="154" rx="16" fill="url(#brushedTi)" stroke="var(--svg-stroke)" stroke-width="2.4" />
+          <!-- Ventilation Hex Grille -->
+          <rect x="92" y="124" width="246" height="122" rx="10" fill="var(--svg-surface)" stroke="var(--lime)" stroke-opacity="0.45" stroke-width="1.4" />
+          <rect x="92" y="124" width="246" height="122" rx="10" fill="url(#hexMesh)" />
+
+          <!-- Status LEDs on Chassis -->
+          <circle cx="106" cy="138" r="3.5" fill="var(--lime)" />
+          <circle cx="118" cy="138" r="3.5" fill="var(--cyan)" />
+          <circle cx="130" cy="138" r="3.5" fill="var(--amber-bright)" />
+
+          <!-- Central Glowing Neon Shield Emblem -->
+          <g transform="translate(215, 185)">
+            <path d="M 0 -46 L 40 -30 V 6 C 40 31 21 47 0 56 C -21 47 -40 31 -40 6 V -30 Z"
+                  fill="var(--lime-bg)" stroke="var(--lime)" stroke-width="3" stroke-linejoin="round" />
+            <path d="M -13 2 L -3 12 L 16 -9" fill="none" stroke="var(--lime-bright)" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round" />
+          </g>
+
+          <text x="215" y="356" text-anchor="middle" fill="var(--text-muted)" font-family="JetBrains Mono" font-size="9.5">
+            FIREWALL · DMZ · NAT · PROXY · LOG · MEMORY PROTECTION
+          </text>
+        </svg>
+      </div>
+    </section>
+
+    <!-- ==================== 2. РОЗДІЛ І: ОСНОВНІ ПРИНЦИПИ ЗАХИСТУ ПРИ ПІДКЛЮЧЕННІ ДО ІНТЕРНЕТУ ==================== -->
+    <section id="sec-01" class="section-block reveal">
+      <div class="section-header">
+        <div>
+          <div class="section-kicker">Розділ І · Рис. 11.1 – Рис. 11.7</div>
+          <h2 class="section-title">Основні принципи захисту інформації при підключенні до мережі Інтернет</h2>
+        </div>
+        <span class="section-meta">Firewall · NAT · DMZ · Консольний порт · Proxy · 2×Mail · Log-сервер</span>
+      </div>
+
+      <!-- 6 Core Perimeter Architecture Cards -->
+      <div class="grid-3 mb-4">
+        <div class="tt-card p-5 space-y-2" style="border-top: 3px solid var(--lime);">
+          <div class="flex-between">
+            <span class="badge b-lime">1. Міжмережний екран (Рис. 11.1)</span>
+            <span class="font-mono text-xs c-muted">Linux iptables</span>
+          </div>
+          <p class="text-xs c-secondary">
+            Фільтрує трафік між локальною мережею та Інтернетом за IP-адресами, протоколами й портами. Виконує <strong class="c-primary">контроль стану з'єднання (Stateful TCP)</strong>, пропускаючи лише відповіді на дозволені запити, та інспекцію вмісту пакетів на ознаки атак.
+          </p>
+        </div>
+
+        <div class="tt-card p-5 space-y-2" style="border-top: 3px solid var(--cyan);">
+          <div class="flex-between">
+            <span class="badge b-cyan">2. NAT: 3 типи трансляції (Рис. 11.2–11.3)</span>
+          </div>
+          <p class="text-xs c-secondary">
+            Приховує внутрішню IP-адресацію:<br>
+            • <strong class="c-crimson">Статичний (1:1, Рис. 11.2):</strong> наймарніший для приховування (сервер видно ззовні), але необхідний для публічних серверів.<br>
+            • <strong class="c-lime">Багато-в-один (PAT, Рис. 11.3):</strong> уся мережа виходить під 1 зовнішнім IP.<br>
+            • <strong class="c-cyan">Динамічний:</strong> видає вільний зовнішній IP із пулу.
+          </p>
+        </div>
+
+        <div class="tt-card p-5 space-y-2" style="border-top: 3px solid var(--amber);">
+          <div class="flex-between">
+            <span class="badge b-amber">3. DMZ &amp; Два Firewall (Рис. 11.4–11.5)</span>
+          </div>
+          <p class="text-xs c-secondary">
+            Публічні сервери (Web, DNS, зовнішній Mail) виносять у <strong class="c-amber">демілітаризовану зону (DMZ)</strong> між двома брандмауерами (бажано <strong>різних виробників</strong>).<br>
+            <strong class="c-crimson">Критичне правило (Рис. 11.5):</strong> мережний доступ до шлюзів і Firewall має бути відключений — адміністрування <strong>тільки локально через консольний порт</strong>!
+          </p>
+        </div>
+
+        <div class="tt-card p-5 space-y-2">
+          <span class="badge b-cyan">4. Proxy-сервер (Рис. 11.6)</span>
+          <p class="text-xs c-secondary">
+            Посередник прикладного рівня (<span class="font-mono">HTTP / FTP</span>): серверна частина працює з клієнтом, клієнтська — з Інтернетом. <strong>Пряме з'єднання клієнта із зовнішнім сайтом відсутнє</strong>, що дозволяє контролювати команди й контент (окремий ризик — компрометація самого Proxy).
+          </p>
+        </div>
+
+        <div class="tt-card p-5 space-y-2">
+          <span class="badge b-emerald">5. Два поштові сервери + Антивірус</span>
+          <p class="text-xs c-secondary">
+            <strong>Зовнішній Mail у DMZ</strong> лише приймає пошту з Інтернету і одразу пересилає на <strong>внутрішній Mail</strong> (де зберігаються скриньки й архів). Firewall дозволяє <span class="font-mono">SMTP</span> виключно між цією парою адрес. Антивірус перевіряє листи за актуальними сигнатурами перед доставкою.
+          </p>
+        </div>
+
+        <div class="tt-card p-5 space-y-2">
+          <span class="badge b-crimson">6. Окремий виділений Log-сервер (Рис. 11.7)</span>
+          <p class="text-xs c-secondary">
+            Після зламу вузла зловмисник намагається видалити локальні журнали. Виділений <strong class="c-primary">Log-сервер</strong> виконує <em>лише</em> збір подій від ОС, маршрутизаторів і Firewall, зберігаючи незаперечні докази інциденту.
+          </p>
+        </div>
+      </div>
+
+      <!-- INTERACTIVE LAB №1: NETWORK PERIMETER SIMULATOR (FIG 11.1 - 11.7) -->
+      <div id="lab-1" class="tt-card tt-card-strong p-6 space-y-5">
+        <div class="flex-between">
+          <div>
+            <span class="badge b-lime">Лабораторія №1 · Комплексна схема захисту периметра (Рис. 11.1 – 11.7)</span>
+            <h3 class="text-xl font-extrabold c-primary mt-1">Інтерактивний симулятор мережного периметра: Firewall, NAT, DMZ, Proxy та Log-сервер</h3>
+          </div>
+
+          <div class="flex-wrap-gap">
+            <select id="natModeSel" class="select-box" style="width:auto;" aria-label="Режим NAT">
+              <option value="pat" selected>NAT: Багато-в-один (PAT · Рис. 11.3)</option>
+              <option value="static">NAT: Статичний 1:1 (Рис. 11.2)</option>
+              <option value="dynamic">NAT: Динамічний з пулу</option>
+            </select>
+
+            <label class="toggle-label tt-inset p-3" style="padding:0.42rem 0.75rem;">
+              <input id="consoleOnlyToggle" type="checkbox" class="toggle-input" checked />
+              <span class="toggle-switch"></span>
+              <span>Консольний порт (Рис. 11.5)</span>
+            </label>
+          </div>
+        </div>
+
+        <!-- 5 Live Packet Test Triggers -->
+        <div class="flex-wrap-gap">
+          <button type="button" data-pkt="https" class="pkt-btn btn btn-lime">a) HTTPS → Web (DMZ)</button>
+          <button type="button" data-pkt="smtp" class="pkt-btn btn btn-cyan">b) SMTP → ExtMail → IntMail + AV</button>
+          <button type="button" data-pkt="ssh_fw" class="pkt-btn btn btn-crimson">c) SSH/Web-адмін на Firewall</button>
+          <button type="button" data-pkt="proxy" class="pkt-btn btn btn-amber">d) Клієнт → HTTP через Proxy</button>
+          <button type="button" data-pkt="log_wipe" class="pkt-btn btn btn-emerald">e) Спроба стерти логи на Web</button>
+        </div>
+
+        <!-- Animated Interactive SVG Topology (Fig 11.7) -->
+        <div class="tt-inset p-4" style="overflow-x:auto;">
+          <svg viewBox="0 0 920 265" style="width:100%; min-width:720px; height:auto;" role="img" aria-label="Інтерактивна комплексна схема мережного периметра з двома Firewall, DMZ, Proxy та Log-сервером">
+            <!-- Zone Boundaries -->
+            <rect x="210" y="152" width="235" height="102" rx="12" fill="var(--amber-bg)" fill-opacity="0.35" stroke="var(--amber)" stroke-dasharray="5 4" stroke-width="1.5" />
+            <text x="327" y="246" text-anchor="middle" fill="var(--amber-bright)" font-family="JetBrains Mono" font-size="9.5" font-weight="800">DMZ (Демілітаризована зона)</text>
+
+            <rect x="572" y="14" width="336" height="240" rx="14" fill="var(--lime-bg)" fill-opacity="0.22" stroke="var(--lime)" stroke-dasharray="5 4" stroke-width="1.5" />
+            <text x="740" y="246" text-anchor="middle" fill="var(--lime)" font-family="JetBrains Mono" font-size="9.5" font-weight="800">ЗАХИЩЕНА ВНУТРІШНЯ МЕРЕЖА (LAN)</text>
+
+            <!-- Static Backbone Links -->
+            <line id="lnkNetFw1" x1="112" y1="84" x2="215" y2="84" stroke="var(--svg-stroke)" stroke-width="2.6" />
+            <line id="lnkFw1DmzW" x1="275" y1="118" x2="275" y2="168" stroke="var(--svg-stroke)" stroke-width="2.2" />
+            <line id="lnkFw1DmzM" x1="310" y1="118" x2="380" y2="168" stroke="var(--svg-stroke)" stroke-width="2.2" />
+            <line id="lnkFw1Fw2" x1="345" y1="84" x2="465" y2="84" stroke="var(--svg-stroke)" stroke-width="2.6" />
+            <line id="lnkFw2Lan" x1="545" y1="84" x2="600" y2="62" stroke="var(--svg-stroke)" stroke-width="2.2" />
+            <line id="lnkFw2Mail" x1="545" y1="84" x2="600" y2="128" stroke="var(--svg-stroke)" stroke-width="2.2" />
+            <line id="lnkFw2Proxy" x1="545" y1="84" x2="600" y2="194" stroke="var(--svg-stroke)" stroke-width="2.2" />
+            <line id="lnkToLog" x1="724" y1="128" x2="778" y2="128" stroke="var(--svg-stroke)" stroke-width="2" stroke-dasharray="4 4" />
+
+            <!-- Internet Cloud -->
+            <rect x="14" y="54" width="98" height="60" rx="22" fill="var(--cyan-bg)" stroke="var(--cyan)" stroke-width="2.2" />
+            <text x="63" y="82" text-anchor="middle" fill="var(--cyan)" font-family="JetBrains Mono" font-size="12" font-weight="800">Internet</text>
+            <text id="svgNatTag" x="63" y="100" text-anchor="middle" fill="var(--text-secondary)" font-family="JetBrains Mono" font-size="8.5">NAT: PAT (M:1)</text>
+
+            <!-- Gateway + FW1 -->
+            <rect id="nodeFw1" x="215" y="50" width="130" height="68" rx="12" fill="var(--svg-surface-2)" stroke="var(--amber-bright)" stroke-width="2.4" />
+            <text x="280" y="76" text-anchor="middle" fill="var(--amber-bright)" font-family="JetBrains Mono" font-size="11" font-weight="800">Шлюз + FW-1</text>
+            <text id="svgConsoleBadge" x="280" y="96" text-anchor="middle" fill="var(--lime)" font-family="JetBrains Mono" font-size="8.5" font-weight="700">🔒 Консоль ONLY</text>
+
+            <!-- DMZ Web Server -->
+            <rect id="nodeDmzWeb" x="225" y="168" width="98" height="58" rx="10" fill="var(--svg-surface)" stroke="var(--cyan)" stroke-width="1.8" />
+            <text x="274" y="194" text-anchor="middle" fill="var(--cyan)" font-family="JetBrains Mono" font-size="10.5" font-weight="800">Web-сервер</text>
+            <text x="274" y="212" text-anchor="middle" fill="var(--text-muted)" font-family="JetBrains Mono" font-size="8.5">:443 (DMZ)</text>
+
+            <!-- DMZ External Mail -->
+            <rect id="nodeDmzMail" x="335" y="168" width="98" height="58" rx="10" fill="var(--svg-surface)" stroke="var(--amber-bright)" stroke-width="1.8" />
+            <text x="384" y="194" text-anchor="middle" fill="var(--amber-bright)" font-family="JetBrains Mono" font-size="10" font-weight="800">Зовн. Mail</text>
+            <text x="384" y="212" text-anchor="middle" fill="var(--text-muted)" font-family="JetBrains Mono" font-size="8.5">Relay + AV</text>
+
+            <!-- FW2 (Different Vendor) -->
+            <rect id="nodeFw2" x="465" y="50" width="80" height="68" rx="12" fill="var(--svg-surface-2)" stroke="var(--crimson)" stroke-width="2.4" />
+            <text x="505" y="78" text-anchor="middle" fill="var(--crimson)" font-family="JetBrains Mono" font-size="11.5" font-weight="800">FW-2</text>
+            <text x="505" y="96" text-anchor="middle" fill="var(--text-muted)" font-family="JetBrains Mono" font-size="8">Інш. вендор</text>
+
+            <!-- LAN Workstations -->
+            <rect id="nodeLanPc" x="600" y="34" width="124" height="52" rx="10" fill="var(--svg-surface)" stroke="var(--lime)" stroke-width="1.8" />
+            <text x="662" y="58" text-anchor="middle" fill="var(--lime)" font-family="JetBrains Mono" font-size="10" font-weight="800">Робочі ПК (LAN)</text>
+            <text x="662" y="74" text-anchor="middle" fill="var(--text-muted)" font-family="JetBrains Mono" font-size="8.5">192.168.10.x</text>
+
+            <!-- LAN Internal Mail -->
+            <rect id="nodeIntMail" x="600" y="102" width="124" height="52" rx="10" fill="var(--svg-surface)" stroke="var(--emerald)" stroke-width="1.8" />
+            <text x="662" y="126" text-anchor="middle" fill="var(--emerald)" font-family="JetBrains Mono" font-size="10" font-weight="800">Внутр. Mail</text>
+            <text x="662" y="142" text-anchor="middle" fill="var(--text-muted)" font-family="JetBrains Mono" font-size="8.5">Скриньки &amp; Архів</text>
+
+            <!-- LAN Proxy Server -->
+            <rect id="nodeProxy" x="600" y="170" width="124" height="52" rx="10" fill="var(--svg-surface)" stroke="var(--cyan)" stroke-width="1.8" />
+            <text x="662" y="194" text-anchor="middle" fill="var(--cyan)" font-family="JetBrains Mono" font-size="10" font-weight="800">Proxy-сервер</text>
+            <text x="662" y="210" text-anchor="middle" fill="var(--text-muted)" font-family="JetBrains Mono" font-size="8.5">HTTP / FTP (L7)</text>
+
+            <!-- Dedicated Log Server -->
+            <rect id="nodeLogSrv" x="778" y="84" width="118" height="90" rx="12" fill="var(--emerald-bg)" stroke="var(--emerald)" stroke-width="2.2" />
+            <text x="837" y="118" text-anchor="middle" fill="var(--emerald)" font-family="JetBrains Mono" font-size="11" font-weight="800">Log-сервер</text>
+            <text x="837" y="136" text-anchor="middle" fill="var(--text-primary)" font-family="Inter" font-size="9">Виділений вузол</text>
+            <text x="837" y="153" text-anchor="middle" fill="var(--lime)" font-family="JetBrains Mono" font-size="8.5">Append-Only</text>
+
+            <!-- Animated Active Packet Path Overlay -->
+            <path id="pktActivePath" d="" fill="none" stroke="var(--lime)" stroke-width="3.6" class="stream-fast" stroke-linecap="round" />
+          </svg>
+        </div>
+
+        <!-- Live Verdict & Terminal Syslog Console -->
+        <div class="grid-2">
+          <div id="pktVerdictBox" class="p-4 rounded-xl b-lime text-xs sm:text-sm font-medium leading-relaxed">
+            📡 Оберіть будь-який із 5 пакетних тестів вище, щоб перевірити проходження трафіку крізь периметр (FW-1, DMZ, FW-2, Proxy, Log-сервер).
+          </div>
+          <div class="space-y-1.5">
+            <div class="flex-between font-mono text-xs">
+              <span class="c-emerald font-bold">🖥️ Виділений Log-сервер (Syslog Live Stream):</span>
+              <button id="clearSyslogBtn" type="button" class="btn" style="padding:0.2rem 0.55rem; font-size:0.68rem;">Очистити</button>
+            </div>
+            <div id="syslogConsole" class="syslog-box"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== 3. РОЗДІЛ ІІ: ПОБУДОВА МОДЕЛІ ПОРУШНИКА ==================== -->
+    <section id="sec-02" class="section-block reveal">
+      <div class="section-header">
+        <div>
+          <div class="section-kicker">Розділ ІІ · Рис. 12.4</div>
+          <h2 class="section-title">Побудова моделі порушника у сучасних комп’ютерних мережах та системах</h2>
+        </div>
+        <span class="section-meta">4 категорії · Кваліфікація · Озброєність · Канали витоку</span>
+      </div>
+
+      <!-- 4 Adversary Categories -->
+      <div class="grid-4 mb-4">
+        <div class="tt-card p-5 space-y-2" style="border-top: 3px solid var(--cyan);">
+          <span class="badge b-cyan">1. Шукач пригод</span>
+          <p class="text-xs c-secondary">Діє без чіткого плану, випадково обирає ціль (гральні дії, цікавість) і часто відступає перед першими технічними труднощами.</p>
+        </div>
+        <div class="tt-card p-5 space-y-2" style="border-top: 3px solid var(--amber);">
+          <span class="badge b-amber">2. Ідейний хакер</span>
+          <p class="text-xs c-secondary">Обирає цілі за політичними чи ідеологічними переконаннями. Типові дії: зміна вмісту web-ресурсів (deface) або блокування їхньої роботи (DoS).</p>
+        </div>
+        <div class="tt-card p-5 space-y-2" style="border-top: 3px solid var(--crimson);">
+          <span class="badge b-crimson">3. Професіонал</span>
+          <p class="text-xs c-secondary">Ретельно планує атаку, вивчає систему й засоби захисту, має потужні технічні ресурси та може працювати в організованій команді (промисловий шпіонаж).</p>
+        </div>
+        <div class="tt-card p-5 space-y-2" style="border-top: 3px solid var(--lime);">
+          <span class="badge b-lime">4. Ненадійний співробітник</span>
+          <p class="text-xs c-secondary"><strong>Інсайдер:</strong> використовує легальний внутрішній доступ (реакція на догану, несплата, злий помисел). Обходить зовнішній Firewall, найскладніший для виявлення.</p>
+        </div>
+      </div>
+
+      <!-- Human & Technical Leak Channels -->
+      <div class="grid-2 mb-5">
+        <div class="tt-card p-5 space-y-2">
+          <span class="badge b-amber">Людський фактор та витоки документів</span>
+          <p class="text-xs c-secondary">
+            Підготовка до атаки починається зі <strong>збирання відомостей</strong> (OSINT, пробні спроби входу). Джерела витоку: відкриті публікації, неформальні розмови, соціальна інженерія (неправдиве представлення особи), а також <strong>чернетки, роздруківки й робочі протоколи</strong>, які дозволяють відтворити структуру системи.
+          </p>
+        </div>
+        <div class="tt-card p-5 space-y-2">
+          <span class="badge b-crimson">Технічні канали перехоплення інформації</span>
+          <p class="text-xs c-secondary">
+            Загрози не обмежуються файлами: порушники застосовують перехоплення <strong>усних розмов і телефонних повідомлень</strong>, знімання побічного <strong>електромагнітного випромінювання (ПЕМВН)</strong> обчислювальної техніки, а також перехоплення <strong>супутникових і мікрохвильових передач</strong>.
+          </p>
+        </div>
+      </div>
+
+      <!-- INTERACTIVE LAB №2: ADVERSARY MODEL BUILDER (FIG 12.4) -->
+      <div id="lab-2" class="tt-card tt-card-strong p-6 space-y-5">
+        <div>
+          <span class="badge b-amber">Лабораторія №2 · Узагальнена модель порушника безпеки інформації (Рис. 12.4)</span>
+          <h3 class="text-xl font-extrabold c-primary mt-1">Конструктор профілю порушника та матриця контрзаходів</h3>
+        </div>
+
+        <div class="grid-2" style="align-items:center;">
+          <!-- Left: 3 Selectors matching Fig 12.4 -->
+          <div class="space-y-3 font-mono text-xs">
+            <div class="tt-inset p-4 space-y-1.5">
+              <label for="advCatSel" class="block font-bold c-amber">1. Категорія порушника:</label>
+              <select id="advCatSel" class="select-box">
+                <option value="adventurer">Шукач пригод (випадкова ціль)</option>
+                <option value="hacktivist">Ідейний хакер (переконання / deface / DoS)</option>
+                <option value="insider" selected>Ненадійний співробітник (внутрішній інсайдер)</option>
+                <option value="pro">Професіонал (промисловий шпіонаж / APT)</option>
+              </select>
+            </div>
+
+            <div class="tt-inset p-4 space-y-1.5">
+              <label for="advQualSel" class="block font-bold c-cyan">2. Кваліфікація (Рис. 12.4):</label>
+              <select id="advQualSel" class="select-box">
+                <option value="1">Починаючий (базові утиліти)</option>
+                <option value="2" selected>Спеціаліст (знання мереж і систем)</option>
+                <option value="3">Професіонал (експерт із безпеки та зв'язку)</option>
+              </select>
+            </div>
+
+            <div class="tt-inset p-4 space-y-1.5">
+              <label for="advTechSel" class="block font-bold c-lime">3. Технічна озброєність (Рис. 12.4):</label>
+              <select id="advTechSel" class="select-box">
+                <option value="1">Домашній ПК у мережі</option>
+                <option value="2" selected>ПК у мережі на роботі + мови програмування</option>
+                <option value="3">ПК останнього покоління + арсенал сучасного ПЗ / ПЕМВН</option>
+              </select>
+            </div>
+          </div>
+
+          <!-- Right: Dynamic SVG Threat Gauge + Analytical Profile -->
+          <div class="tt-inset p-5 space-y-4">
+            <div class="flex-between">
+              <svg viewBox="0 0 220 125" style="width:180px; height:auto;" role="img" aria-label="Індикатор рівня загрози порушника">
+                <path d="M 22 108 A 88 88 0 0 1 198 108" fill="none" stroke="var(--svg-stroke)" stroke-width="14" stroke-linecap="round" />
+                <path id="advGaugeArc" d="M 22 108 A 88 88 0 0 1 198 108" fill="none" stroke="var(--amber)" stroke-width="14" stroke-linecap="round" stroke-dasharray="276" stroke-dashoffset="90" style="transition: stroke-dashoffset 0.45s ease, stroke 0.35s ease;" />
+                <text id="advScoreTxt" x="110" y="92" text-anchor="middle" fill="var(--text-primary)" font-family="JetBrains Mono" font-size="24" font-weight="800">72%</text>
+                <text id="advLevelTxt" x="110" y="114" text-anchor="middle" fill="var(--amber-bright)" font-family="JetBrains Mono" font-size="10" font-weight="800">ВИСОКИЙ РИЗИК</text>
+              </svg>
+
+              <div class="space-y-1.5" style="flex:1; min-width:190px;">
+                <div class="font-mono text-xs c-muted">Ймовірні мотиви (Рис. 12.4):</div>
+                <div id="advMotivesOut" class="text-xs font-bold c-primary"></div>
+                <div class="font-mono text-xs c-muted mt-2">Основні вектори атаки:</div>
+                <div id="advVectorsOut" class="text-xs c-secondary"></div>
+              </div>
+            </div>
+
+            <div id="advDefenseOut" class="p-3.5 rounded-xl b-lime text-xs leading-relaxed font-medium"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== 4. РОЗДІЛИ ІІІ & ІV: ОРГАНІЗАЦІЯ ЗАХИСТУ ПАМ'ЯТІ В ПК ТА ЕОМ ==================== -->
+    <section id="sec-03" class="section-block reveal">
+      <div class="section-header">
+        <div>
+          <div class="section-kicker">Розділи ІІІ та ІV · Рис. 12.5 та Рис. 12.6</div>
+          <h2 class="section-title">Організація захисту пам’яті в ПК та мультипрограмних ЕОМ</h2>
+        </div>
+        <span class="section-meta">Ізоляція програм · Граничні регістри · Ключі захисту ОЗП</span>
+      </div>
+
+      <!-- Concise Core Principles -->
+      <div class="grid-3 mb-5">
+        <div class="tt-card p-5 space-y-2">
+          <span class="badge b-cyan">Апаратно-програмна взаємодія</span>
+          <p class="text-xs c-secondary">
+            <strong>Апаратні засоби</strong> зберігають ключі/межі, миттєво порівнюють їх при кожному зверненні до ОЗП і формують сигнал переривання без зміни захищеної області. <strong>Програмні засоби (ОС)</strong> ведуть таблиці відповідності та аналізують причини порушень.
+          </p>
+        </div>
+        <div class="tt-card p-5 space-y-2">
+          <span class="badge b-lime">Типи обмежень та контроль призначення</span>
+          <p class="text-xs c-secondary">
+            • <strong>Захист від запису:</strong> читання дозволено, зміна заборонена.<br>
+            • <strong>Захист від запису й читання:</strong> заборонено будь-яке стороннє звернення.<br>
+            • <strong>Функціональне призначення:</strong> виявляє спробу виконати <em>дані як команди</em> або змінити <em>команди як дані</em>.
+          </p>
+        </div>
+        <div class="tt-card p-5 space-y-2">
+          <span class="badge b-amber">Комірковий vs Блоковий захист</span>
+          <p class="text-xs c-secondary">
+            Спеціальний біт заборони запису на окрему комірку застосовують у системах управління, але він вимагає надлишкового кодування. У мультипрограмних ЕОМ захищають <strong>блоки пам'яті</strong> (граничні регістри або ключі захисту).
+          </p>
+        </div>
+      </div>
+
+      <!-- INTERACTIVE LAB №3: SILICON RAM PROTECTION BENCH (FIG 12.5 & FIG 12.6) -->
+      <div id="lab-3" class="tt-card tt-card-strong p-6 space-y-5">
+        <div class="flex-between">
+          <div>
+            <span class="badge b-cyan">Лабораторія №3 · Апаратний стенд захисту оперативної пам'яті</span>
+            <h3 class="text-xl font-extrabold c-primary mt-1">Симулятор граничних регістрів (Рис. 12.5) та ключів захисту ОЗП (Рис. 12.6)</h3>
+          </div>
+          <div class="flex-wrap-gap">
+            <button type="button" id="memTabBounds" class="btn btn-cyan">A. Граничні регістри (Рис. 12.5)</button>
+            <button type="button" id="memTabKeys" class="btn">B. Ключі захисту блоків (Рис. 12.6)</button>
+          </div>
+        </div>
+
+        <!-- TAB A: BOUNDARY REGISTERS (FIG 12.5) -->
+        <div id="memPanelBounds" class="space-y-4">
+          <div class="grid-2" style="align-items:center;">
+            <!-- Interactive Animated SVG Fig 12.5 -->
+            <div class="tt-inset p-4" style="overflow-x:auto;">
+              <svg viewBox="0 0 500 265" style="width:100%; min-width:390px; height:auto;" role="img" aria-label="Рис. 12.5 Апаратна схема захисту пам'яті методом граничних регістрів">
+                <!-- Address A Register (Left) -->
+                <rect x="12" y="106" width="110" height="52" rx="10" fill="var(--cyan-bg)" stroke="var(--cyan)" stroke-width="2.2" />
+                <text x="67" y="128" text-anchor="middle" fill="var(--cyan)" font-family="JetBrains Mono" font-size="9.5" font-weight="800">Регістр адреси A</text>
+                <text id="svgRegA" x="67" y="148" text-anchor="middle" fill="var(--text-primary)" font-family="JetBrains Mono" font-size="12" font-weight="800">0x6000</text>
+
+                <!-- Wiring A -> Top Comp, Bottom Comp, Allow Gate -->
+                <polyline points="67,106 67,36 168,36" fill="none" stroke="var(--cyan)" stroke-width="2" class="stream-fast" />
+                <polyline points="67,158 67,228 168,228" fill="none" stroke="var(--cyan)" stroke-width="2" class="stream-fast" />
+                <line x1="122" y1="132" x2="168" y2="132" stroke="var(--cyan)" stroke-width="2" />
+
+                <!-- Upper Bound C -->
+                <rect x="12" y="54" width="110" height="36" rx="8" fill="var(--svg-surface-2)" stroke="var(--amber-bright)" stroke-width="1.6" />
+                <text id="svgRegC" x="67" y="76" text-anchor="middle" fill="var(--amber-bright)" font-family="JetBrains Mono" font-size="10" font-weight="800">Верх. C: 0xA000</text>
+
+                <!-- Lower Bound B -->
+                <rect x="12" y="174" width="110" height="36" rx="8" fill="var(--svg-surface-2)" stroke="var(--amber-bright)" stroke-width="1.6" />
+                <text id="svgRegB" x="67" y="196" text-anchor="middle" fill="var(--amber-bright)" font-family="JetBrains Mono" font-size="10" font-weight="800">Нижн. B: 0x3000</text>
+
+                <!-- Top Comparator (A <= C) -->
+                <rect id="svgCompTop" x="168" y="14" width="128" height="44" rx="10" fill="var(--svg-surface-2)" stroke="var(--lime)" stroke-width="2" />
+                <text x="232" y="34" text-anchor="middle" fill="var(--text-primary)" font-family="JetBrains Mono" font-size="9.5" font-weight="800">Порівняння A ≤ C</text>
+                <text id="svgCompTopRes" x="232" y="50" text-anchor="middle" fill="var(--lime)" font-family="JetBrains Mono" font-size="9.5" font-weight="800">ТАК (OK)</text>
+
+                <!-- Bottom Comparator (A >= B) -->
+                <rect id="svgCompBot" x="168" y="206" width="128" height="44" rx="10" fill="var(--svg-surface-2)" stroke="var(--lime)" stroke-width="2" />
+                <text x="232" y="226" text-anchor="middle" fill="var(--text-primary)" font-family="JetBrains Mono" font-size="9.5" font-weight="800">Порівняння A ≥ B</text>
+                <text id="svgCompBotRes" x="232" y="242" text-anchor="middle" fill="var(--lime)" font-family="JetBrains Mono" font-size="9.5" font-weight="800">ТАК (OK)</text>
+
+                <!-- Gate Links -->
+                <line x1="232" y1="58" x2="232" y2="106" stroke="var(--lime)" stroke-width="2" />
+                <line x1="232" y1="206" x2="232" y2="158" stroke="var(--lime)" stroke-width="2" />
+
+                <!-- Allow Access Gate -->
+                <rect id="svgAllowBox" x="168" y="106" width="128" height="52" rx="10" fill="var(--lime-bg)" stroke="var(--lime)" stroke-width="2.4" />
+                <text id="svgAllowTxt" x="232" y="136" text-anchor="middle" fill="var(--lime)" font-family="JetBrains Mono" font-size="10.5" font-weight="800">ДОЗВІЛ ЗВЕРНЕННЯ</text>
+
+                <!-- IRQ Lines -->
+                <line id="svgIrqTopLine" x1="296" y1="36" x2="364" y2="36" stroke="var(--svg-stroke)" stroke-width="2" />
+                <text id="svgIrqTopTxt" x="330" y="28" text-anchor="middle" fill="var(--text-muted)" font-family="JetBrains Mono" font-size="8.5">A &gt; C → IRQ</text>
+
+                <line id="svgIrqBotLine" x1="296" y1="228" x2="364" y2="228" stroke="var(--svg-stroke)" stroke-width="2" />
+                <text id="svgIrqBotTxt" x="330" y="220" text-anchor="middle" fill="var(--text-muted)" font-family="JetBrains Mono" font-size="8.5">A &lt; B → IRQ</text>
+
+                <!-- RAM Visual Map (Right) -->
+                <rect x="374" y="18" width="114" height="228" rx="10" fill="var(--svg-surface)" stroke="var(--svg-stroke)" stroke-width="2" />
+                <text x="431" y="34" text-anchor="middle" fill="var(--text-muted)" font-family="JetBrains Mono" font-size="9" font-weight="800">ОЗП (0xFFFF…0x0000)</text>
+
+                <!-- Allowed Window inside RAM -->
+                <rect id="svgRamWindow" x="380" y="88" width="102" height="90" rx="5" fill="var(--lime-bg)" stroke="var(--lime)" stroke-width="1.8" />
+                <text x="431" y="136" text-anchor="middle" fill="var(--lime)" font-family="JetBrains Mono" font-size="8.5" font-weight="800">Дозволена обл.</text>
+
+                <!-- Address Pointer A inside RAM -->
+                <line id="svgRamPtr" x1="372" y1="132" x2="490" y2="132" stroke="var(--cyan)" stroke-width="3" />
+                <circle id="svgRamDot" cx="374" cy="132" r="4.5" fill="var(--cyan)" />
+              </svg>
+            </div>
+
+            <!-- Sliders & Live Status -->
+            <div class="space-y-3 font-mono text-xs">
+              <div class="tt-inset p-4 space-y-2">
+                <div class="flex-between">
+                  <span class="font-bold c-cyan">Поточна адреса запиту (A):</span>
+                  <strong id="bndADisp" class="c-cyan text-base">0x6000</strong>
+                </div>
+                <input id="bndASlider" type="range" min="0" max="65535" step="256" value="24576" />
+              </div>
+
+              <div class="tt-inset p-4 space-y-2">
+                <div class="flex-between">
+                  <span class="font-bold c-amber">Нижня границя (B):</span>
+                  <strong id="bndBDisp" class="c-amber">0x3000</strong>
+                </div>
+                <input id="bndBSlider" type="range" min="0" max="61440" step="1024" value="12288" />
+              </div>
+
+              <div class="tt-inset p-4 space-y-2">
+                <div class="flex-between">
+                  <span class="font-bold c-amber">Верхня границя (C):</span>
+                  <strong id="bndCDisp" class="c-amber">0xA000</strong>
+                </div>
+                <input id="bndCSlider" type="range" min="4096" max="65535" step="1024" value="40960" />
+              </div>
+
+              <div id="bndVerdictBox" class="p-3.5 rounded-xl b-lime font-semibold leading-relaxed" style="font-family:'Inter',sans-serif;"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- TAB B: PROTECTION KEYS METHOD (FIG 12.6) -->
+        <div id="memPanelKeys" class="hidden space-y-4">
+          <div class="grid-2" style="align-items:center;">
+            <!-- Interactive Animated SVG Fig 12.6 -->
+            <div class="tt-inset p-4" style="overflow-x:auto;">
+              <svg viewBox="0 0 500 250" style="width:100%; min-width:390px; height:auto;" role="img" aria-label="Рис. 12.6 Схема захисту пам'яті методом ключів захисту">
+                <!-- Address Register (Top) -->
+                <rect x="16" y="12" width="230" height="36" rx="8" fill="var(--cyan-bg)" stroke="var(--cyan)" stroke-width="2" />
+                <text id="svgKeyBlockTxt" x="131" y="34" text-anchor="middle" fill="var(--cyan)" font-family="JetBrains Mono" font-size="10.5" font-weight="800">Регістр адреси · Блок #2</text>
+
+                <!-- Down to Key Memory -->
+                <line x1="76" y1="48" x2="76" y2="74" stroke="var(--cyan)" stroke-width="2" class="stream-fast" />
+                <rect x="16" y="74" width="160" height="58" rx="10" fill="var(--svg-surface-2)" stroke="var(--amber-bright)" stroke-width="2" />
+                <text x="96" y="96" text-anchor="middle" fill="var(--amber-bright)" font-family="JetBrains Mono" font-size="9.5" font-weight="800">Пам'ять ключів захисту</text>
+                <text id="svgMemKeyVal" x="96" y="118" text-anchor="middle" fill="var(--text-primary)" font-family="JetBrains Mono" font-size="10.5" font-weight="800">Ключ=5 | РРО=0</text>
+
+                <!-- Program Key (PSW) -->
+                <rect x="16" y="170" width="160" height="48" rx="10" fill="var(--svg-surface-2)" stroke="var(--lime)" stroke-width="2" />
+                <text x="96" y="191" text-anchor="middle" fill="var(--lime)" font-family="JetBrains Mono" font-size="9.5" font-weight="800">Ключ програми (PSW)</text>
+                <text id="svgProgKeyVal" x="96" y="209" text-anchor="middle" fill="var(--text-primary)" font-family="JetBrains Mono" font-size="11" font-weight="800">Ключ = 5</text>
+
+                <!-- TgRO (Operation Mode) -->
+                <rect x="218" y="64" width="110" height="38" rx="8" fill="var(--svg-surface-2)" stroke="var(--cyan)" stroke-width="1.8" />
+                <text id="svgTgroVal" x="273" y="87" text-anchor="middle" fill="var(--cyan)" font-family="JetBrains Mono" font-size="10" font-weight="800">ТгРО: ЗАПИС</text>
+
+                <!-- Analysis Circuit -->
+                <line x1="176" y1="103" x2="218" y2="148" stroke="var(--amber-bright)" stroke-width="2" class="stream-fast" />
+                <line x1="176" y1="194" x2="218" y2="172" stroke="var(--lime)" stroke-width="2" class="stream-fast" />
+                <line x1="273" y1="102" x2="273" y2="128" stroke="var(--cyan)" stroke-width="2" />
+
+                <rect id="svgAnalysisBox" x="218" y="128" width="124" height="72" rx="12" fill="var(--lime-bg)" stroke="var(--lime)" stroke-width="2.4" />
+                <text x="280" y="156" text-anchor="middle" fill="var(--text-primary)" font-family="JetBrains Mono" font-size="10.5" font-weight="800">Схема аналізу</text>
+                <text id="svgAnalysisVerdict" x="280" y="178" text-anchor="middle" fill="var(--lime)" font-family="JetBrains Mono" font-size="10" font-weight="800">ДОЗВОЛЕНО ✓</text>
+
+                <!-- Output to RAM or IRQ -->
+                <line id="svgKeyOutRam" x1="342" y1="152" x2="404" y2="152" stroke="var(--lime)" stroke-width="2.5" class="stream-fast" />
+                <line id="svgKeyOutIrq" x1="342" y1="184" x2="404" y2="218" stroke="var(--svg-stroke)" stroke-width="2" />
+                <text x="444" y="226" text-anchor="middle" fill="var(--crimson)" font-family="JetBrains Mono" font-size="9" font-weight="800">IRQ (Захист)</text>
+
+                <!-- RAM Block -->
+                <rect x="404" y="74" width="84" height="114" rx="10" fill="var(--svg-surface)" stroke="var(--lime)" stroke-width="2" />
+                <text x="446" y="136" text-anchor="middle" fill="var(--lime)" font-family="JetBrains Mono" font-size="13" font-weight="800">ОЗП</text>
+              </svg>
+            </div>
+
+            <!-- Controls for Protection Keys -->
+            <div class="space-y-3 font-mono text-xs">
+              <div class="grid-2" style="gap:0.65rem;">
+                <div class="tt-inset p-3.5 space-y-1">
+                  <label for="keyBlockSel" class="block font-bold c-cyan">Номер блоку ОЗП:</label>
+                  <select id="keyBlockSel" class="select-box">
+                    <option value="0">Блок #0 (Ключ ОЗП = 0)</option>
+                    <option value="1">Блок #1 (Ключ ОЗП = 3)</option>
+                    <option value="2" selected>Блок #2 (Ключ ОЗП = 5)</option>
+                    <option value="3">Блок #3 (Ключ ОЗП = 12)</option>
+                  </select>
+                </div>
+
+                <div class="tt-inset p-3.5 space-y-1">
+                  <label for="keyProgSel" class="block font-bold c-lime">Ключ програми у PSW (0–15):</label>
+                  <select id="keyProgSel" class="select-box">
+                    <option value="0">Ключ = 0 (Майстер / Супервізор!)</option>
+                    <option value="3">Ключ = 3 (Задача A)</option>
+                    <option value="5" selected>Ключ = 5 (Задача B)</option>
+                    <option value="9">Ключ = 9 (Стороння задача)</option>
+                  </select>
+                </div>
+              </div>
+
+              <div class="grid-2" style="gap:0.65rem;">
+                <div class="tt-inset p-3.5 space-y-1">
+                  <label for="keyOpSel" class="block font-bold c-cyan">Режим звернення (ТгРО):</label>
+                  <select id="keyOpSel" class="select-box">
+                    <option value="read">Читання (Read)</option>
+                    <option value="write" selected>Запис (Write)</option>
+                  </select>
+                </div>
+
+                <div class="tt-inset p-3.5 space-y-1">
+                  <label for="keyRroSel" class="block font-bold c-amber">Розряд режиму (РРО):</label>
+                  <select id="keyRroSel" class="select-box">
+                    <option value="0" selected>РРО = 0 (Захист лише від запису)</option>
+                    <option value="1">РРО = 1 (Захист від читання і запису)</option>
+                  </select>
+                </div>
+              </div>
+
+              <div id="keyVerdictBox" class="p-3.5 rounded-xl b-lime font-semibold leading-relaxed" style="font-family:'Inter',sans-serif;"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== 5. РОЗДІЛ V: ЗАСОБИ ЗАХИСТУ ПАМ'ЯТІ В ПЕРСОНАЛЬНІЙ ЕОМ ==================== -->
+    <section id="sec-05" class="section-block reveal">
+      <div class="section-header">
+        <div>
+          <div class="section-kicker">Розділ V · Рис. 12.7</div>
+          <h2 class="section-title">Засоби захисту пам’яті в персональній ЕОМ (Сегменти, Сторінки, Кільця)</h2>
+        </div>
+        <span class="section-meta">Ring 0–3 · DPL · RPL · Шлюзи виклику · U/S</span>
+      </div>
+
+      <!-- Segment, Privilege Rings & Page Control Summary -->
+      <div class="grid-3 mb-5">
+        <div class="tt-card p-5 space-y-2">
+          <span class="badge b-lime">1. Сегментний контроль</span>
+          <p class="text-xs c-secondary">
+            ОС задає <strong>початкову адресу</strong> та <strong>довжину (limit)</strong> сегмента. Перевіряються межі, права читання/запису та функціональне призначення (код відокремлено від даних; стек потребує R/W).
+          </p>
+        </div>
+        <div class="tt-card p-5 space-y-2">
+          <span class="badge b-amber">2. DPL, RPL та Шлюзи виклику</span>
+          <p class="text-xs c-secondary">
+            <strong>DPL</strong> у дескрипторі задає рівень привілеїв сегмента, <strong>RPL</strong> у селекторі — рівень запиту. Для контрольованого виклику привілейованих програм ядра застосовують <strong>шлюзи виклику (Call Gates)</strong>.
+          </p>
+        </div>
+        <div class="tt-card p-5 space-y-2">
+          <span class="badge b-cyan">3. Сторінковий контроль (U/S)</span>
+          <p class="text-xs c-secondary">
+            Поле <strong>U/S</strong> (User/Supervisor) ділить сторінки на користувацькі й супервізорні. У сегментно-сторінковій моделі перевірка йде <strong>послідовно</strong>: спочатку сегмент, потім сторінка (сторінка може мати суворіший захист).
+          </p>
+        </div>
+      </div>
+
+      <!-- INTERACTIVE LAB №4: PROTECTION RINGS (FIG 12.7) & PRIVILEGE ARBITER -->
+      <div id="lab-4" class="tt-card tt-card-strong p-6 space-y-5">
+        <div class="flex-between">
+          <div>
+            <span class="badge b-crimson">Лабораторія №4 · Кільця захисту x86 (Рис. 12.7) та Арбітр привілеїв</span>
+            <h3 class="text-xl font-extrabold c-primary mt-1">Інтерактивні кільця Ring 0–3, моделі ОС (UNIX / OS/2) та перевірка DPL / RPL / U-S</h3>
+          </div>
+          <div class="flex-wrap-gap">
+            <button type="button" data-os="x86" class="os-pill-btn btn btn-lime">x86 (4 кільця)</button>
+            <button type="button" data-os="unix" class="os-pill-btn btn">UNIX (2 рівні)</button>
+            <button type="button" data-os="os2" class="os-pill-btn btn">OS/2 (3 рівні)</button>
+          </div>
+        </div>
+
+        <div class="grid-2" style="align-items:center;">
+          <!-- Left: Clickable Concentric SVG Protection Rings (Fig 12.7) -->
+          <div class="tt-inset p-4 space-y-3">
+            <svg viewBox="0 0 380 310" style="width:100%; max-width:360px; margin:0 auto; display:block; height:auto;" role="img" aria-label="Рис. 12.7 Чотири кільця захисту процесора Ring 0, 1, 2, 3">
+              <!-- Ring 3 (Outer - User Apps) -->
+              <g data-ring="3" class="ring-click">
+                <circle id="svgRing3" cx="190" cy="155" r="140" fill="var(--cyan-bg)" stroke="var(--cyan)" stroke-width="2.4" />
+                <text x="190" y="280" text-anchor="middle" fill="var(--cyan)" font-family="JetBrains Mono" font-size="12" font-weight="800">RING 3 · Прикладні програми</text>
+              </g>
+              <!-- Ring 2 -->
+              <g data-ring="2" class="ring-click">
+                <circle id="svgRing2" cx="190" cy="155" r="106" fill="var(--svg-surface-2)" stroke="var(--amber-bright)" stroke-width="2.2" />
+                <text x="190" y="246" text-anchor="middle" fill="var(--amber-bright)" font-family="JetBrains Mono" font-size="11" font-weight="800">RING 2 · Підсистеми</text>
+              </g>
+              <!-- Ring 1 -->
+              <g data-ring="1" class="ring-click">
+                <circle id="svgRing1" cx="190" cy="155" r="74" fill="var(--svg-surface)" stroke="var(--lime)" stroke-width="2.2" />
+                <text x="190" y="214" text-anchor="middle" fill="var(--lime)" font-family="JetBrains Mono" font-size="10.5" font-weight="800">RING 1 · Драйвери</text>
+              </g>
+              <!-- Ring 0 (Center - Kernel) -->
+              <g data-ring="0" class="ring-click">
+                <circle id="svgRing0" cx="190" cy="155" r="42" fill="var(--crimson-bg)" stroke="var(--crimson)" stroke-width="2.6" />
+                <text x="190" y="152" text-anchor="middle" fill="var(--crimson)" font-family="JetBrains Mono" font-size="13" font-weight="800">RING 0</text>
+                <text x="190" y="168" text-anchor="middle" fill="var(--text-primary)" font-family="JetBrains Mono" font-size="9" font-weight="700">Ядро ОС</text>
+              </g>
+            </svg>
+
+            <div id="ringInfoBox" class="p-3 rounded-lg text-xs c-secondary" style="background: var(--bg-card-solid);">
+              Клікніть по будь-якому кільцю (0–3) або перемкніть модель ОС (x86 / UNIX / OS/2).
+            </div>
+          </div>
+
+          <!-- Right: Live Privilege Arbiter Simulator -->
+          <div class="space-y-3 font-mono text-xs">
+            <div class="tt-inset p-4 space-y-3">
+              <div class="font-bold c-lime uppercase">Арбітр привілеїв CPU (Сегмент → Сторінка):</div>
+
+              <div class="grid-2" style="gap:0.6rem;">
+                <div>
+                  <label for="arbCpl" class="block c-muted mb-1">Рівень коду (CPL):</label>
+                  <select id="arbCpl" class="select-box">
+                    <option value="0">Ring 0 (Ядро ОС)</option>
+                    <option value="1">Ring 1 (Драйвер)</option>
+                    <option value="2">Ring 2 (Служба)</option>
+                    <option value="3" selected>Ring 3 (Користувач)</option>
+                  </select>
+                </div>
+                <div>
+                  <label for="arbRpl" class="block c-muted mb-1">Запит селектора (RPL):</label>
+                  <select id="arbRpl" class="select-box">
+                    <option value="0">RPL = 0</option>
+                    <option value="1">RPL = 1</option>
+                    <option value="2">RPL = 2</option>
+                    <option value="3" selected>RPL = 3</option>
+                  </select>
+                </div>
+                <div>
+                  <label for="arbDpl" class="block c-muted mb-1">Сегмент пам'яті (DPL):</label>
+                  <select id="arbDpl" class="select-box">
+                    <option value="0" selected>DPL = 0 (Ядро)</option>
+                    <option value="1">DPL = 1</option>
+                    <option value="2">DPL = 2</option>
+                    <option value="3">DPL = 3 (Користувач)</option>
+                  </select>
+                </div>
+                <div>
+                  <label for="arbPageUs" class="block c-muted mb-1">Сторінка (біт U/S):</label>
+                  <select id="arbPageUs" class="select-box">
+                    <option value="S" selected>S (0) — Супервізор</option>
+                    <option value="U">U (1) — Користувач</option>
+                  </select>
+                </div>
+              </div>
+
+              <label class="toggle-label pt-1">
+                <input id="arbCallGate" type="checkbox" class="toggle-input" />
+                <span class="toggle-switch"></span>
+                <span>Виклик через Шлюз виклику (Call Gate · DPL=3)</span>
+              </label>
+            </div>
+
+            <div id="arbStep1" class="tt-inset p-3 text-xs"></div>
+            <div id="arbStep2" class="tt-inset p-3 text-xs"></div>
+            <div id="arbFinalBox" class="p-3.5 rounded-xl b-crimson font-semibold leading-relaxed" style="font-family:'Inter',sans-serif;"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== АНІМОВАНИЙ РОЗБІР ==================== -->
+    <section id="sec-anim" class="tzs-section reveal">
+      <div class="tzs-head">
+        <span class="tzs-kicker">Анімований розбір</span>
+        <h2 class="tzs-title">Пакети проти міжмережевого екрана</h2>
+        <p class="tzs-lead">Пакети з Інтернету та з локальної мережі проходять правила фільтрації за принципом першого збігу. Вебсервер у DMZ доступний ззовні, внутрішня мережа — ні, а вихідний трафік маскується через NAT.</p>
+      </div>
+      <div class="tzs-root" data-tzs="16"><p class="tzs-lead">Завантаження анімації…</p></div>
+    </section>
+
+    <!-- ==================== 6. СЕКЦІЯ «ПРОСТОЮ МОВОЮ» (8 КАРТОК) ==================== -->
+    <section id="sec-plain" class="section-block reveal">
+      <div class="section-header">
+        <div>
+          <div class="section-kicker">На зрозумілість</div>
+          <h2 class="section-title">Простою мовою (8 карток із наочними аналогіями)</h2>
+        </div>
+        <span class="section-meta">Натисніть на картку, щоб розкрити пояснення</span>
+      </div>
+      <div id="plainGrid" class="grid-4"></div>
+    </section>
+
+    <!-- ==================== 7. ІНТЕРАКТИВНИЙ САМОКОНТРОЛЬ (6 ПИТАНЬ) ==================== -->
+    <section id="sec-quiz" class="section-block reveal">
+      <div class="tt-card tt-card-strong p-6 space-y-5">
+        <div class="flex-between pb-3" style="border-bottom:1px solid var(--border-subtle);">
+          <div>
+            <div class="section-kicker">Перевірка знань</div>
+            <h2 class="section-title">Інтерактивний самоконтроль (6 запитань)</h2>
+          </div>
+          <div class="flex-wrap-gap">
+            <span id="quizScore" class="badge b-lime">Бали: 0 / 6</span>
+            <button id="quizReset" type="button" class="btn">↺ Пройти ще раз</button>
+          </div>
+        </div>
+
+        <div class="meter-track">
+          <div id="quizProgress" class="meter-fill" style="width:0%; background: linear-gradient(90deg, var(--lime), var(--cyan), var(--amber));"></div>
+        </div>
+
+        <div id="quizList" class="space-y-4"></div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- FOOTER -->
+  <footer style="border-top:1px solid var(--border-subtle); background: var(--bg-elevated); padding: 1.75rem 0;">
+    <div class="container flex-between text-xs font-mono c-muted">
+      <div>Дисципліна: <strong class="c-primary">Технології захисту інформації</strong> · Лекція №16 (Пара №33)</div>
+      <div>Викладач: <strong class="c-lime">Микола Пошивак</strong> · Методи та пристрої забезпечення захисту і безпеки</div>
+    </div>
+  </footer>
+
+  <!-- ==========================================================================
+       VANILLA JAVASCRIPT — ZERO EXTERNAL DEPENDENCIES
+       ========================================================================== -->
+  <script>
+    document.addEventListener('DOMContentLoaded', () => {
+      try {
+        /* 1. DARK / LIGHT THEME SWITCHER (localStorage) */
+        const htmlEl = document.documentElement;
+        const themeToggle = document.getElementById('themeToggle');
+        const themeKnob = document.getElementById('themeKnob');
+
+        function applyTheme(mode) {
+          htmlEl.setAttribute('data-theme', mode);
+          if (mode === 'light') {
+            themeKnob.style.transform = 'translateX(1.5rem)';
+            themeKnob.textContent = '☀';
+          } else {
+            themeKnob.style.transform = 'translateX(0rem)';
+            themeKnob.textContent = '☾';
+          }
+          try { localStorage.setItem('tzi_lec16_theme', mode); } catch (_) {}
+        }
+
+        let savedTheme = 'dark';
+        try { savedTheme = localStorage.getItem('tzi_lec16_theme') || 'dark'; } catch (_) {}
+        applyTheme(savedTheme);
+
+        themeToggle.addEventListener('click', () => {
+          applyTheme(htmlEl.getAttribute('data-theme') === 'light' ? 'dark' : 'light');
+        });
+
+        /* 2. READING PROGRESS & MOBILE MENU */
+        const progressEl = document.getElementById('readingProgress');
+        window.addEventListener('scroll', () => {
+          const st = window.scrollY;
+          const dh = document.documentElement.scrollHeight - window.innerHeight;
+          progressEl.style.width = (dh > 0 ? Math.min(100, (st / dh) * 100) : 0) + '%';
+        }, { passive: true });
+
+        const mobileBtn = document.getElementById('mobileMenuBtn');
+        const mobileMenu = document.getElementById('mobileMenu');
+        mobileBtn.addEventListener('click', () => mobileMenu.classList.toggle('open'));
+        document.querySelectorAll('.mob-item').forEach(a => {
+          a.addEventListener('click', () => mobileMenu.classList.remove('open'));
+        });
+
+        /* 3. SCROLL REVEAL & SCROLLSPY */
+        const revealObs = new IntersectionObserver(entries => {
+          entries.forEach(e => { if (e.isIntersecting) e.target.classList.add('visible'); });
+        }, { threshold: 0.06 });
+        document.querySelectorAll('.reveal').forEach(el => revealObs.observe(el));
+
+        const navLinks = document.querySelectorAll('.nav-link');
+        const spyIds = ['sec-01', 'sec-02', 'sec-03', 'sec-05', 'sec-plain', 'sec-quiz'];
+        const spyObs = new IntersectionObserver(entries => {
+          entries.forEach(e => {
+            if (e.isIntersecting) {
+              navLinks.forEach(l => l.classList.remove('active'));
+              const active = document.querySelector(`.nav-link[href="#${e.target.id}"]`);
+              if (active) active.classList.add('active');
+            }
+          });
+        }, { rootMargin: '-28% 0px -58% 0px' });
+        spyIds.forEach(id => { const el = document.getElementById(id); if (el) spyObs.observe(el); });
+
+        /* ======================================================================
+           LAB №1: NETWORK PERIMETER SIMULATOR (FIG 11.1 – 11.7)
+           ====================================================================== */
+        const natModeSel = document.getElementById('natModeSel');
+        const consoleOnlyToggle = document.getElementById('consoleOnlyToggle');
+        const pktActivePath = document.getElementById('pktActivePath');
+        const pktVerdictBox = document.getElementById('pktVerdictBox');
+        const syslogConsole = document.getElementById('syslogConsole');
+
+        function pushSyslog(level, msg) {
+          const ts = new Date().toTimeString().slice(0, 8);
+          const color = level === 'ALLOW' ? '#A3E635' : (level === 'BLOCK' ? '#38BDF8' : '#FB7185');
+          const line = document.createElement('div');
+          line.innerHTML = `<span style="color:#64748B;">[${ts}]</span> <strong style="color:${color};">[${level}]</strong> ${msg}`;
+          syslogConsole.prepend(line);
+        }
+
+        function updatePerimeterControls() {
+          const nat = natModeSel.value;
+          const labels = {
+            pat: 'NAT: PAT (M:1)',
+            static: 'NAT: Static 1:1',
+            dynamic: 'NAT: Pool (Dyn)'
+          };
+          document.getElementById('svgNatTag').textContent = labels[nat];
+
+          const conOn = consoleOnlyToggle.checked;
+          const badge = document.getElementById('svgConsoleBadge');
+          badge.textContent = conOn ? '🔒 Консоль ONLY' : '⚠️ SSH/Web ВІДКРИТО';
+          badge.setAttribute('fill', conOn ? 'var(--lime)' : 'var(--crimson)');
+        }
+
+        natModeSel.addEventListener('change', () => {
+          updatePerimeterControls();
+          pushSyslog('ALLOW', `Шлюз змінив режим трансляції адрес на ${natModeSel.options[natModeSel.selectedIndex].text}.`);
+        });
+        consoleOnlyToggle.addEventListener('change', () => {
+          updatePerimeterControls();
+          pushSyslog(consoleOnlyToggle.checked ? 'ALLOW' : 'ALERT',
+            consoleOnlyToggle.checked
+              ? 'Мережне адміністрування FW-1 вимкнено (доступ лише через локальний консольний порт).'
+              : 'УВАГА! Увімкнено віддалений мережний доступ до шлюзу FW-1 — ризик зламу!');
+        });
+
+        function runPacketTest(type) {
+          const conOn = consoleOnlyToggle.checked;
+          const nat = natModeSel.value;
+
+          if (type === 'https') {
+            pktActivePath.setAttribute('d', 'M 112 84 L 275 84 L 275 168');
+            pktActivePath.setAttribute('stroke', 'var(--lime)');
+            pktVerdictBox.className = 'p-4 rounded-xl b-lime text-xs sm:text-sm font-medium leading-relaxed';
+            pktVerdictBox.innerHTML = `✅ <strong>ДОЗВОЛЕНО (FW-1 → DMZ Web):</strong> Вхідний HTTPS-запит (:443) пройшов Stateful-перевірку FW-1 і спрямований у DMZ до Web-сервера (використовується статична трансляція для публічної служби). Внутрішня LAN повністю ізольована FW-2!`;
+            pushSyslog('ALLOW', `FW-1: TCP 198.51.100.14 → DMZ_WEB:443 (ESTABLISHED). LAN ізольовано FW-2.`);
+          } else if (type === 'smtp') {
+            pktActivePath.setAttribute('d', 'M 112 84 L 310 84 L 384 168 L 384 118 L 505 84 L 600 128');
+            pktActivePath.setAttribute('stroke', 'var(--cyan)');
+            pktVerdictBox.className = 'p-4 rounded-xl b-cyan text-xs sm:text-sm font-medium leading-relaxed';
+            pktVerdictBox.innerHTML = `✅ <strong>ДОЗВОЛЕНО (2×Mail + Антивірус):</strong> Зовнішній Mail у DMZ прийняв лист з Інтернету, антивірус перевірив вкладення за сигнатурами (чисто), і FW-2 пропустив SMTP <em>тільки між визначеною парою адрес</em> (Зовн. Mail → Внутр. Mail).`;
+            pushSyslog('ALLOW', `EXT_MAIL(DMZ) → AV_SCAN(OK) → FW-2(SMTP pair only) → INT_MAIL(LAN): доставлено.`);
+          } else if (type === 'ssh_fw') {
+            pktActivePath.setAttribute('d', 'M 112 84 L 215 84');
+            if (conOn) {
+              pktActivePath.setAttribute('stroke', 'var(--cyan)');
+              pktVerdictBox.className = 'p-4 rounded-xl b-emerald text-xs sm:text-sm font-medium leading-relaxed';
+              pktVerdictBox.innerHTML = `🛡️ <strong>АТАКУ ВІДБИТО (Рис. 11.5):</strong> Спробу SSH/Web-адміністрування на шлюз FW-1 заблоковано! Мережний доступ до керування відключено — конфігурування дозволено лише фізично через локальний консольний порт.`;
+              pushSyslog('BLOCK', `FW-1: DROP TCP 203.0.113.77 → FW1:22 (Console-Only policy active).`);
+            } else {
+              pktActivePath.setAttribute('stroke', 'var(--crimson)');
+              pktVerdictBox.className = 'p-4 rounded-xl b-crimson text-xs sm:text-sm font-medium leading-relaxed';
+              pktVerdictBox.innerHTML = `⛔ <strong>КРИТИЧНИЙ ЗЛАМ ПЕРИМЕТРА:</strong> Віддалене адміністрування FW-1 увімкнено! Зловмисник підібрав пароль SSH, отримав контроль над правилами брандмауера і відкрив доступ у LAN. Увімкніть «Консольний порт»!`;
+              pushSyslog('ALERT', `CRITICAL: Unauthorized SSH login to FW-1 from 203.0.113.77! Rules compromised!`);
+            }
+          } else if (type === 'proxy') {
+            pktActivePath.setAttribute('d', 'M 662 86 L 662 170 L 505 84 L 280 84 L 112 84');
+            pktActivePath.setAttribute('stroke', 'var(--amber-bright)');
+            pktVerdictBox.className = 'p-4 rounded-xl b-amber text-xs sm:text-sm font-medium leading-relaxed';
+            pktVerdictBox.innerHTML = `✅ <strong>ПРОКСІ-ПОСЕРЕДНИЦТВО (Рис. 11.6):</strong> Робоча станція (192.168.10.x) не має прямого з'єднання з Інтернетом! Proxy-сервер прийняв HTTP-запит, перевірив команди прикладного рівня L7 та вийшов в Інтернет від власного імені (режим ${nat.toUpperCase()}).`;
+            pushSyslog('ALLOW', `PROXY(L7): 192.168.10.12 HTTP GET inspected → forwarded via ${nat.toUpperCase()}.`);
+          } else if (type === 'log_wipe') {
+            pktActivePath.setAttribute('d', 'M 274 168 L 310 84 L 505 84 L 600 128 L 778 128');
+            pktActivePath.setAttribute('stroke', 'var(--emerald)');
+            pktVerdictBox.className = 'p-4 rounded-xl b-emerald text-xs sm:text-sm font-medium leading-relaxed';
+            pktVerdictBox.innerHTML = `🛡️ <strong>СЛІДИ ЗБЕРЕЖЕНО (Рис. 11.7):</strong> Навіть після злому Web-сервера в DMZ та видалення його локальних журналів усі події вторгнення вже передано на <strong>виділений Log-сервер</strong> у внутрішній мережі — розслідування інциденту гарантовано!`;
+            pushSyslog('ALERT', `DMZ_WEB: Local /var/log/auth.log deleted by attacker — COPIES INTACT ON DEDICATED LOG SERVER!`);
+          }
+        }
+
+        document.querySelectorAll('.pkt-btn').forEach(btn => {
+          btn.addEventListener('click', () => runPacketTest(btn.dataset.pkt));
+        });
+        document.getElementById('clearSyslogBtn').addEventListener('click', () => {
+          syslogConsole.innerHTML = '';
+        });
+        updatePerimeterControls();
+        pushSyslog('ALLOW', 'Dedicated Log Server initialized. Waiting for perimeter events…');
+
+        /* ======================================================================
+           LAB №2: ADVERSARY MODEL BUILDER (FIG 12.4)
+           ====================================================================== */
+        const advCatSel = document.getElementById('advCatSel');
+        const advQualSel = document.getElementById('advQualSel');
+        const advTechSel = document.getElementById('advTechSel');
+
+        const advProfiles = {
+          adventurer: {
+            base: 22,
+            motives: 'Гральні дії в мережі, цікавість, бажання перевірити власні навички.',
+            vectors: 'Сканування відкритих портів, підбір простих паролів, запуск готових скриптів.',
+            defense: 'Базовий брандмауер (iptables), закриття зайвих портів, сильна парольна політика та NAT (PAT).'
+          },
+          hacktivist: {
+            base: 44,
+            motives: 'Ідеологічні / політичні переконання, публічний резонанс, послаблення репутації.',
+            vectors: 'Зміна вмісту web-ресурсів (deface), DoS-блокування публічних серверів, соціальна інженерія.',
+            defense: 'Ізоляція Web-сервера в DMZ за двома Firewall різних виробників, регулярні резервні копії та моніторинг Log-сервера.'
+          },
+          insider: {
+            base: 62,
+            motives: 'Реакція на догану, несплата за роботу, невдоволення керівництвом, фінансова вигода.',
+            vectors: 'Зловживання легальним доступом усередині LAN (обхід зовнішнього Firewall!), копіювання чернеток/роздруківок і баз даних.',
+            defense: 'Принцип найменших привілеїв, виділений Log-сервер (захист від стирання слідів), консольний порт адміністрування, контроль документів.'
+          },
+          pro: {
+            base: 70,
+            motives: 'Промисловий шпіонаж, продаж конфіденційної інформації, ослаблення конкурента.',
+            vectors: 'Комплексна розвідка (OSINT + агентура), цільові атаки на 0-day, перехоплення телефонних, супутникових каналів та ПЕМВН.',
+            defense: 'Ешелонований захист: 2 Firewall різних виробників + DMZ + Proxy + 2×Mail з AV + екранування ПЕМВН (TEMPEST) + суворі організаційні заходи.'
+          }
+        };
+
+        function renderAdversaryModel() {
+          const cat = advProfiles[advCatSel.value];
+          const q = parseInt(advQualSel.value, 10);
+          const t = parseInt(advTechSel.value, 10);
+          const score = Math.min(99, cat.base + (q - 1) * 10 + (t - 1) * 8);
+
+          const arc = document.getElementById('advGaugeArc');
+          const offset = Math.round(276 - (score / 100) * 276);
+          arc.setAttribute('stroke-dashoffset', String(offset));
+
+          let col = 'var(--lime)', lvl = 'НИЗЬКИЙ РИЗИК';
+          if (score >= 78) { col = 'var(--crimson)'; lvl = 'КРИТИЧНИЙ РИЗИК'; }
+          else if (score >= 52) { col = 'var(--amber-bright)'; lvl = 'ВИСОКИЙ РИЗИК'; }
+          else if (score >= 35) { col = 'var(--cyan)'; lvl = 'СЕРЕДНІЙ РИЗИК'; }
+
+          arc.setAttribute('stroke', col);
+          document.getElementById('advScoreTxt').textContent = `${score}%`;
+          const lvlEl = document.getElementById('advLevelTxt');
+          lvlEl.textContent = lvl;
+          lvlEl.setAttribute('fill', col);
+
+          document.getElementById('advMotivesOut').textContent = cat.motives;
+          document.getElementById('advVectorsOut').textContent = cat.vectors;
+          document.getElementById('advDefenseOut').innerHTML = `🛡️ <strong>Рекомендовані контрзаходи:</strong> ${cat.defense}`;
+        }
+
+        [advCatSel, advQualSel, advTechSel].forEach(el => el.addEventListener('change', renderAdversaryModel));
+        renderAdversaryModel();
+
+        /* ======================================================================
+           LAB №3: RAM PROTECTION BENCH (FIG 12.5 BOUNDARY REGISTERS & FIG 12.6 KEYS)
+           ====================================================================== */
+        const memTabBounds = document.getElementById('memTabBounds');
+        const memTabKeys = document.getElementById('memTabKeys');
+        const memPanelBounds = document.getElementById('memPanelBounds');
+        const memPanelKeys = document.getElementById('memPanelKeys');
+
+        memTabBounds.addEventListener('click', () => {
+          memPanelBounds.classList.remove('hidden');
+          memPanelKeys.classList.add('hidden');
+          memTabBounds.className = 'btn btn-cyan';
+          memTabKeys.className = 'btn';
+        });
+        memTabKeys.addEventListener('click', () => {
+          memPanelKeys.classList.remove('hidden');
+          memPanelBounds.classList.add('hidden');
+          memTabKeys.className = 'btn btn-cyan';
+          memTabBounds.className = 'btn';
+        });
+
+        // TAB A: Boundary Registers (Fig 12.5)
+        const bndASlider = document.getElementById('bndASlider');
+        const bndBSlider = document.getElementById('bndBSlider');
+        const bndCSlider = document.getElementById('bndCSlider');
+
+        const toHex4 = n => '0x' + n.toString(16).toUpperCase().padStart(4, '0');
+
+        function renderBoundaryLab() {
+          const A = parseInt(bndASlider.value, 10);
+          let B = parseInt(bndBSlider.value, 10);
+          let C = parseInt(bndCSlider.value, 10);
+          if (B > C) { C = B; bndCSlider.value = String(C); }
+
+          document.getElementById('bndADisp').textContent = toHex4(A);
+          document.getElementById('bndBDisp').textContent = toHex4(B);
+          document.getElementById('bndCDisp').textContent = toHex4(C);
+
+          document.getElementById('svgRegA').textContent = toHex4(A);
+          document.getElementById('svgRegB').textContent = `Нижн. B: ${toHex4(B)}`;
+          document.getElementById('svgRegC').textContent = `Верх. C: ${toHex4(C)}`;
+
+          const okTop = A <= C;
+          const okBot = A >= B;
+          const allowed = okTop && okBot;
+
+          // Update Comparator visual states
+          const compTop = document.getElementById('svgCompTop');
+          const compTopRes = document.getElementById('svgCompTopRes');
+          compTop.setAttribute('stroke', okTop ? 'var(--lime)' : 'var(--crimson)');
+          compTopRes.textContent = okTop ? 'ТАК (A ≤ C)' : 'НІ (A > C) ⚡';
+          compTopRes.setAttribute('fill', okTop ? 'var(--lime)' : 'var(--crimson)');
+
+          const compBot = document.getElementById('svgCompBot');
+          const compBotRes = document.getElementById('svgCompBotRes');
+          compBot.setAttribute('stroke', okBot ? 'var(--lime)' : 'var(--crimson)');
+          compBotRes.textContent = okBot ? 'ТАК (A ≥ B)' : 'НІ (A < B) ⚡';
+          compBotRes.setAttribute('fill', okBot ? 'var(--lime)' : 'var(--crimson)');
+
+          // Update IRQ lines
+          document.getElementById('svgIrqTopLine').setAttribute('stroke', okTop ? 'var(--svg-stroke)' : 'var(--crimson)');
+          document.getElementById('svgIrqTopTxt').setAttribute('fill', okTop ? 'var(--text-muted)' : 'var(--crimson)');
+          document.getElementById('svgIrqBotLine').setAttribute('stroke', okBot ? 'var(--svg-stroke)' : 'var(--crimson)');
+          document.getElementById('svgIrqBotTxt').setAttribute('fill', okBot ? 'var(--text-muted)' : 'var(--crimson)');
+
+          // Update Allow Gate
+          const allowBox = document.getElementById('svgAllowBox');
+          const allowTxt = document.getElementById('svgAllowTxt');
+          allowBox.setAttribute('fill', allowed ? 'var(--lime-bg)' : 'var(--crimson-bg)');
+          allowBox.setAttribute('stroke', allowed ? 'var(--lime)' : 'var(--crimson)');
+          allowTxt.textContent = allowed ? 'ДОЗВІЛ ЗВЕРНЕННЯ' : 'ПЕРЕРИВАННЯ (IRQ)!';
+          allowTxt.setAttribute('fill', allowed ? 'var(--lime)' : 'var(--crimson)');
+
+          // Map RAM coordinates: 0xFFFF -> y=44, 0x0000 -> y=236
+          const addrToY = addr => 236 - (addr / 65535) * 192;
+          const yC = addrToY(C);
+          const yB = addrToY(B);
+          const yA = addrToY(A);
+
+          const win = document.getElementById('svgRamWindow');
+          win.setAttribute('y', yC.toFixed(1));
+          win.setAttribute('height', Math.max(8, yB - yC).toFixed(1));
+
+          const ptr = document.getElementById('svgRamPtr');
+          const dot = document.getElementById('svgRamDot');
+          ptr.setAttribute('y1', yA.toFixed(1));
+          ptr.setAttribute('y2', yA.toFixed(1));
+          ptr.setAttribute('stroke', allowed ? 'var(--cyan)' : 'var(--crimson)');
+          dot.setAttribute('cy', yA.toFixed(1));
+          dot.setAttribute('fill', allowed ? 'var(--cyan)' : 'var(--crimson)');
+
+          const vBox = document.getElementById('bndVerdictBox');
+          if (allowed) {
+            vBox.className = 'p-3.5 rounded-xl b-lime font-semibold leading-relaxed';
+            vBox.innerHTML = `✅ <strong>ДОЗВІЛ ЗВЕРНЕННЯ:</strong> Адреса <code>${toHex4(A)}</code> лежить у допустимих межах <code>[${toHex4(B)}, ${toHex4(C)}]</code>. Звернення до ОЗП дозволено апаратною схемою порівняння.`;
+          } else {
+            vBox.className = 'p-3.5 rounded-xl b-crimson font-semibold leading-relaxed';
+            vBox.innerHTML = `⛔ <strong>ПЕРЕРИВАННЯ ПО ЗАХИСТУ ПАМ'ЯТІ (IRQ):</strong> Адреса <code>${toHex4(A)}</code> вийшла за межі <code>[${toHex4(B)}, ${toHex4(C)}]</code> (${!okTop ? 'A > C' : 'A < B'}). Виконання програми призупинено, захищена область ОЗП не змінена!`;
+          }
+        }
+        [bndASlider, bndBSlider, bndCSlider].forEach(el => el.addEventListener('input', renderBoundaryLab));
+        renderBoundaryLab();
+
+        // TAB B: Protection Keys Method (Fig 12.6)
+        const BLOCK_KEYS = [0, 3, 5, 12];
+        const keyBlockSel = document.getElementById('keyBlockSel');
+        const keyProgSel = document.getElementById('keyProgSel');
+        const keyOpSel = document.getElementById('keyOpSel');
+        const keyRroSel = document.getElementById('keyRroSel');
+
+        function renderKeysLab() {
+          const blkIdx = parseInt(keyBlockSel.value, 10);
+          const memKey = BLOCK_KEYS[blkIdx];
+          const progKey = parseInt(keyProgSel.value, 10);
+          const op = keyOpSel.value; // read | write
+          const rro = parseInt(keyRroSel.value, 10); // 0 = write-only protection, 1 = read & write protection
+
+          document.getElementById('svgKeyBlockTxt').textContent = `Регістр адреси · Блок #${blkIdx}`;
+          document.getElementById('svgMemKeyVal').textContent = `Ключ=${memKey} | РРО=${rro}`;
+          document.getElementById('svgProgKeyVal').textContent = progKey === 0 ? 'Ключ = 0 (Майстер)' : `Ключ = ${progKey}`;
+          document.getElementById('svgTgroVal').textContent = op === 'write' ? 'ТгРО: ЗАПИС' : 'ТгРО: ЧИТАННЯ';
+
+          // Logic from lecture: access allowed if keys match OR either key is 0 (master/unprotected), OR (op === 'read' && rro === 0)
+          let allowed = false;
+          let reason = '';
+          if (progKey === 0) {
+            allowed = true;
+            reason = 'Ключ програми = 0 (нульовий ключ супервізора/ОС має універсальний доступ до всіх блоків ОЗП).';
+          } else if (memKey === 0) {
+            allowed = true;
+            reason = 'Ключ блоку ОЗП = 0 (незахищений спільний блок памʼяті).';
+          } else if (progKey === memKey) {
+            allowed = true;
+            reason = `Повний збіг ключів: Ключ програми (${progKey}) == Ключ блоку ОЗП (${memKey}).`;
+          } else if (op === 'read' && rro === 0) {
+            allowed = true;
+            reason = `Ключі не збігаються (${progKey} ≠ ${memKey}), але РРО = 0 захищає блок лише від запису, тому операція ЧИТАННЯ дозволена!`;
+          } else {
+            allowed = false;
+            reason = rro === 1
+              ? `Ключі не збігаються (${progKey} ≠ ${memKey}), а розряд РРО = 1 забороняє будь-яке стороннє звернення (і читання, і запис)!`
+              : `Ключі не збігаються (${progKey} ≠ ${memKey}), а РРО = 0 забороняє сторонній ЗАПИС у блок #${blkIdx}!`;
+          }
+
+          const aBox = document.getElementById('svgAnalysisBox');
+          const aVer = document.getElementById('svgAnalysisVerdict');
+          aBox.setAttribute('fill', allowed ? 'var(--lime-bg)' : 'var(--crimson-bg)');
+          aBox.setAttribute('stroke', allowed ? 'var(--lime)' : 'var(--crimson)');
+          aVer.textContent = allowed ? 'ДОЗВОЛЕНО ✓' : 'ПЕРЕРИВАННЯ ⚡';
+          aVer.setAttribute('fill', allowed ? 'var(--lime)' : 'var(--crimson)');
+
+          document.getElementById('svgKeyOutRam').setAttribute('stroke', allowed ? 'var(--lime)' : 'var(--svg-stroke)');
+          document.getElementById('svgKeyOutIrq').setAttribute('stroke', allowed ? 'var(--svg-stroke)' : 'var(--crimson)');
+
+          const vBox = document.getElementById('keyVerdictBox');
+          vBox.className = `p-3.5 rounded-xl font-semibold leading-relaxed ${allowed ? 'b-lime' : 'b-crimson'}`;
+          vBox.innerHTML = `${allowed ? '✅ <strong>ЗВЕРНЕННЯ ДОЗВОЛЕНО:</strong>' : '⛔ <strong>ПЕРЕРИВАННЯ ПО ЗАХИСТУ ПАМ\'ЯТІ:</strong>'} ${reason}`;
+        }
+        [keyBlockSel, keyProgSel, keyOpSel, keyRroSel].forEach(el => el.addEventListener('change', renderKeysLab));
+        renderKeysLab();
+
+        /* ======================================================================
+           LAB №4: PROTECTION RINGS (FIG 12.7) & x86 PRIVILEGE ARBITER
+           ====================================================================== */
+        const ringDescs = {
+          0: '<strong>Ring 0 (Найбільш привілейований рівень):</strong> ядро ОС, ініціалізація системи, управління памʼяттю, перемикання завдань та основні функції захисту.',
+          1: '<strong>Ring 1:</strong> у класичній 4-рівневій моделі — системні утиліти, драйвери пристроїв та розширення операційної системи.',
+          2: '<strong>Ring 2:</strong> службові програми, спеціалізовані підсистеми введення-виведення та СУБД підвищеної довіри.',
+          3: '<strong>Ring 3 (Найменш привілейований рівень):</strong> прикладні програми користувача (браузери, редактори, ігри), ізольовані від апаратури та ядра.'
+        };
+        const osDescs = {
+          x86: '<strong>Архітектура x86 (4 кільця):</strong> апаратно підтримує повні 4 рівні привілеїв (Ring 0, 1, 2, 3), де число програм зменшується від рівня 3 до ядра рівня 0.',
+          unix: '<strong>Модель UNIX / Linux (2 рівні):</strong> використовує лише 2 кільця — <strong>Ring 0 (Супервізор / Kernel)</strong> та <strong>Ring 3 (Користувач / User space)</strong> для максимальної швидкодії.',
+          os2: '<strong>Модель OS/2 (3 рівні):</strong> використовує 3 кільця — <strong>Ring 0 (Ядро)</strong>, <strong>Ring 2 (Служби I/O та драйвери)</strong> і <strong>Ring 3 (Прикладні програми)</strong>.'
+        };
+
+        document.querySelectorAll('.ring-click').forEach(g => {
+          g.addEventListener('click', () => {
+            const r = g.dataset.ring;
+            document.getElementById('ringInfoBox').innerHTML = ringDescs[r];
+          });
+        });
+
+        document.querySelectorAll('.os-pill-btn').forEach(btn => {
+          btn.addEventListener('click', () => {
+            document.querySelectorAll('.os-pill-btn').forEach(b => b.classList.remove('btn-lime'));
+            btn.classList.add('btn-lime');
+            const os = btn.dataset.os;
+            document.getElementById('ringInfoBox').innerHTML = osDescs[os];
+            document.getElementById('svgRing1').style.opacity = (os === 'x86') ? '1' : '0.22';
+            document.getElementById('svgRing2').style.opacity = (os === 'unix') ? '0.22' : '1';
+          });
+        });
+
+        // Privilege Arbiter (Segment DPL/RPL/Call Gate -> Page U/S)
+        const arbCpl = document.getElementById('arbCpl');
+        const arbRpl = document.getElementById('arbRpl');
+        const arbDpl = document.getElementById('arbDpl');
+        const arbPageUs = document.getElementById('arbPageUs');
+        const arbCallGate = document.getElementById('arbCallGate');
+
+        function renderArbiter() {
+          const cpl = parseInt(arbCpl.value, 10);
+          const rpl = parseInt(arbRpl.value, 10);
+          const dpl = parseInt(arbDpl.value, 10);
+          const pageUs = arbPageUs.value; // S or U
+          const viaGate = arbCallGate.checked;
+
+          const effPriv = Math.max(cpl, rpl);
+          const segOk = viaGate ? true : (effPriv <= dpl);
+          const effectiveCplAfterGate = viaGate ? dpl : cpl;
+          const pageOk = (pageUs === 'U') || (effectiveCplAfterGate < 3);
+
+          const s1 = document.getElementById('arbStep1');
+          const s2 = document.getElementById('arbStep2');
+          const fin = document.getElementById('arbFinalBox');
+
+          s1.innerHTML = segOk
+            ? `<span class="c-lime font-bold">✓ Етап 1 (Сегмент):</span> ${viaGate ? `Контрольований вхід через <strong>Шлюз виклику (Call Gate)</strong> → перехід у Ring ${dpl}.` : `max(CPL=${cpl}, RPL=${rpl}) = ${effPriv} ≤ DPL=${dpl} — перевірку сегмента пройдено!`}`
+            : `<span class="c-crimson font-bold">✕ Етап 1 (Сегмент — #GP):</span> max(CPL=${cpl}, RPL=${rpl}) = ${effPriv} &gt; DPL=${dpl} — недостатньо привілеїв для звернення до сегмента!`;
+
+          if (!segOk) {
+            s2.innerHTML = `<span class="c-muted">⏸ Етап 2 (Сторінка U/S): не виконується (доступ зупинено ще на сегментному рівні).</span>`;
+            fin.className = 'p-3.5 rounded-xl b-crimson font-semibold leading-relaxed';
+            fin.innerHTML = `⛔ <strong>ВИКЛЮЧЕННЯ #GP (General Protection Fault):</strong> Програма рівня Ring ${cpl} (RPL=${rpl}) намагалася напряму звернутися до сегмента рівня DPL=${dpl}. Увімкніть <strong>Шлюз виклику (Call Gate)</strong> для легального системного виклику!`;
+          } else if (!pageOk) {
+            s2.innerHTML = `<span class="c-crimson font-bold">✕ Етап 2 (Сторінка — #PF):</span> Поле сторінки <strong>U/S = S (Супервізор)</strong> блокує доступ коду рівня User (Ring 3)!`;
+            fin.className = 'p-3.5 rounded-xl b-crimson font-semibold leading-relaxed';
+            fin.innerHTML = `⛔ <strong>ВИКЛЮЧЕННЯ #PF (Page Fault):</strong> Сегментний контроль пройдено, але <strong>окрема сторінка має суворіший захист (Supervisor only)</strong>!`;
+          } else {
+            s2.innerHTML = `<span class="c-lime font-bold">✓ Етап 2 (Сторінка):</span> Поле U/S = ${pageUs} сумісне з поточним рівнем виконання Ring ${effectiveCplAfterGate}.`;
+            fin.className = 'p-3.5 rounded-xl b-lime font-semibold leading-relaxed';
+            fin.innerHTML = `✅ <strong>ДОСТУП НАДАНО CPU:</strong> Обидва послідовні рівні захисту (Сегментний → Сторінковий) успішно підтверджено!`;
+          }
+        }
+        [arbCpl, arbRpl, arbDpl, arbPageUs, arbCallGate].forEach(el => {
+          el.addEventListener('change', renderArbiter);
+        });
+        renderArbiter();
+
+        /* ======================================================================
+           SECTION 6: «ПРОСТОЮ МОВОЮ» (8 CONCEPT CARDS)
+           ====================================================================== */
+        const plainCards = [
+          { icon: '🧱', title: '1. Брандмауер (Firewall)', text: 'Охоронець на вході в офіс із суворим списком: перевіряє паспорти (IP-адреси), відділ (порти) і пускає назад лише тих курʼєрів, яких ви самі викликали (Stateful TCP).' },
+          { icon: '🎭', title: '2. NAT (Заміна адрес)', text: 'Секретар на ресепшені: коли 100 працівників телефонують назовні, клієнти бачать лише один спільний номер компанії (PAT), а внутрішні номери залишаються невидимими.' },
+          { icon: '🏛️', title: '3. DMZ (Демілітаризована зона)', text: 'Гостьовий хол між вулицею та головним офісом: там стоять публічний сайт і зовнішня пошта. Навіть якщо зловмисник зайде в хол, другий замок (FW-2) не пустить його у бухгалтерію.' },
+          { icon: '🔌', title: '4. Консольний порт', text: 'Щоб хакер із Інтернету не перепрограмував охоронця (шлюз/Firewall), дистанційне керування вимикають — налаштувати пристрій можна лише фізично підійшовши з кабелем.' },
+          { icon: '🤵', title: '5. Proxy-сервер', text: 'Особистий помічник: ви не ходите на небезпечні сайти напряму, а просите помічника принести сторінку. Він перевіряє її на віруси й заборонений вміст і передає вам.' },
+          { icon: '📹', title: '6. Окремий Log-сервер', text: 'Чорна скринька літака в окремій броньованій кімнаті: навіть якщо злодій вимкне камери в коридорі (локальні логи), запис його обличчя вже збережений на Log-сервері.' },
+          { icon: '📏', title: '7. Граничні регістри та Ключі ОЗП', text: 'Як паркан із табличками «від B до C» або номерні магнітні ключі в готелі: програма не може зайти в чужий номер (памʼять іншої програми), бо апаратура миттєво вмикає тривогу (IRQ).' },
+          { icon: '🎯', title: '8. Кільця захисту (Ring 0–3)', text: 'Рівні допуску в секретній лабораторії: звичайні програми гуляють на вулиці (Ring 3), а головний пульт керування (ядро ОС) — у центрі (Ring 0), куди пускають лише через спеціальний шлюз.' }
+        ];
+
+        const plainGrid = document.getElementById('plainGrid');
+        plainCards.forEach(item => {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'tt-card gloss-btn';
+          btn.innerHTML = `
+            <div class="gloss-head">
+              <span class="font-bold text-sm c-primary">${item.icon} ${item.title}</span>
+              <span class="gloss-arr">▼</span>
+            </div>
+            <p class="gloss-body">${item.text}</p>
+          `;
+          btn.addEventListener('click', () => btn.classList.toggle('open'));
+          plainGrid.appendChild(btn);
+        });
+
+        /* ======================================================================
+           SECTION 7: INTERACTIVE SELF-CHECK QUIZ (6 QUESTIONS)
+           ====================================================================== */
+        const quizData = [
+          {
+            q: '1. Який спосіб адміністрування шлюзів та міжмережних екранів є єдино безпечним згідно з лекцією (Рис. 11.5)?',
+            opts: [
+              'Через відкритий порт SSH або веб-інтерфейс із мережі Інтернет',
+              'Мережний доступ має бути відключений; конфігурування й адміністрування — тільки локально через консольний порт',
+              'Через електронну пошту на зовнішній Mail-сервер'
+            ],
+            ok: 1,
+            exp: 'Щоб уникнути зловмисного перехоплення керування, мережний доступ до шлюзів і брандмауерів відключають — їх адмініструють виключно локально через консольний порт.'
+          },
+          {
+            q: '2. Чому в корпоративній мережі використовують архітектуру двох поштових серверів (зовнішній у DMZ та внутрішній у LAN)?',
+            opts: [
+              'Зовнішній сервер у DMZ одразу пересилає листи всередину без довгострокового зберігання, а Firewall дозволяє SMTP лише між цією парою адрес — тому злам зовнішнього сервера не відкриває архів переписки',
+              'Тому що один сервер не вміє відправляти листи з вкладеннями',
+              'Щоб дублювати всі паролі користувачів у відкритому Інтернеті'
+            ],
+            ok: 0,
+            exp: 'Облікові записи та архів переписки зберігаються лише на внутрішньому сервері, а зовнішній у DMZ працює як ретранслятор із суворим правилом SMTP між парою адрес.'
+          },
+          {
+            q: '3. Яка категорія порушників безпеки (Розділ ІІ) є найскладнішою для виявлення та здатна обійти зовнішній периметровий захист?',
+            opts: [
+              'Шукач пригод',
+              'Ідейний хакер',
+              'Ненадійний співробітник (внутрішній інсайдер, який уже має легальний доступ усередині системи)'
+            ],
+            ok: 2,
+            exp: 'Ненадійний співробітник використовує наявний внутрішній доступ, тому може обійти зовнішні міжмережні екрани, а його дії складніше виявити.'
+          },
+          {
+            q: '4. Яка умова має виконуватися у методі граничних регістрів (Рис. 12.5), щоб апаратна схема дозволила звернення програми за адресою A?',
+            opts: [
+              'B ≤ A ≤ C (адреса A не менша за нижню границю B і не більша за верхню границю C)',
+              'A < B або A > C',
+              'A = 0xFFFF'
+            ],
+            ok: 0,
+            exp: 'Якщо A ≥ B та A ≤ C, обидві схеми порівняння видають дозвіл звернення; вихід за межі (A < B або A > C) негайно викликає переривання по захисту памʼяті.'
+          },
+          {
+            q: '5. Що відбувається у методі ключів захисту памʼяті (Рис. 12.6), якщо ключ програми не збігається з ключем блоку ОЗП, але додатковий розряд РРО = 0, а програма виконує ЧИТАННЯ?',
+            opts: [
+              'Звернення дозволяється, оскільки РРО = 0 забезпечує захист лише від запису (читання залишається дозволеним)',
+              'Негайно стирається весь вміст ОЗП',
+              'Ключ програми автоматично змінюється на нульовий'
+            ],
+            ok: 0,
+            exp: 'У моделі ключів захисту додатковий розряд РРО визначає, чи блок захищений лише від запису (РРО = 0), чи від будь-якого звернення — і читання, і запису (РРО = 1).'
+          },
+          {
+            q: '6. У якій послідовності виконується перевірка прав доступу в сегментно-сторінковій моделі захисту памʼяті персональної ЕОМ (Розділ V)?',
+            opts: [
+              'Спочатку перевіряється сторінка (U/S), а сегмент не перевіряється',
+              'Послідовно: спочатку перевіряється захист сегмента (межі, DPL/RPL, призначення), а потім — захист сторінки (поле U/S)',
+              'Перевіряється лише у випадковому порядку раз на секунду'
+            ],
+            ok: 1,
+            exp: 'У сегментно-сторінковій моделі перевірка відбувається послідовно: спочатку для сегмента, потім для сторінки, причому окремі сторінки можуть мати суворіший захист.'
+          }
+        ];
+
+        let qScore = 0, qAnswered = 0, qDone = {};
+        function renderQuiz() {
+          qScore = 0; qAnswered = 0; qDone = {};
+          document.getElementById('quizScore').textContent = 'Бали: 0 / 6';
+          document.getElementById('quizProgress').style.width = '0%';
+          const list = document.getElementById('quizList');
+          list.innerHTML = '';
+
+          quizData.forEach((item, qi) => {
+            const box = document.createElement('div');
+            box.className = 'tt-inset p-5 space-y-3';
+            let optsHtml = '';
+            item.opts.forEach((opt, oi) => {
+              optsHtml += `<button type="button" data-q="${qi}" data-o="${oi}" class="quiz-opt">${opt}</button>`;
+            });
+            box.innerHTML = `
+              <div class="font-bold c-primary text-sm sm:text-base">${item.q}</div>
+              <div class="space-y-2">${optsHtml}</div>
+              <div id="qExp${qi}" class="hidden p-3 rounded-lg text-xs leading-relaxed"></div>
+            `;
+            list.appendChild(box);
+          });
+
+          list.querySelectorAll('.quiz-opt').forEach(btn => {
+            btn.addEventListener('click', () => {
+              const qi = parseInt(btn.dataset.q, 10);
+              const oi = parseInt(btn.dataset.o, 10);
+              if (qDone[qi]) return;
+              qDone[qi] = true;
+              qAnswered++;
+
+              const qObj = quizData[qi];
+              const isOk = oi === qObj.ok;
+              if (isOk) qScore++;
+
+              list.querySelectorAll(`.quiz-opt[data-q="${qi}"]`).forEach((sb, idx) => {
+                sb.disabled = true;
+                if (idx === qObj.ok) {
+                  sb.style.background = 'var(--lime-bg)';
+                  sb.style.borderColor = 'var(--lime)';
+                  sb.style.color = 'var(--lime)';
+                  sb.style.fontWeight = '700';
+                } else if (idx === oi && !isOk) {
+                  sb.style.background = 'var(--crimson-bg)';
+                  sb.style.borderColor = 'var(--crimson)';
+                  sb.style.color = 'var(--crimson)';
+                } else {
+                  sb.style.opacity = '0.45';
+                }
+              });
+
+              const exp = document.getElementById(`qExp${qi}`);
+              exp.classList.remove('hidden');
+              exp.className = `p-3 rounded-lg text-xs leading-relaxed ${isOk ? 'b-lime' : 'b-crimson'}`;
+              exp.innerHTML = `<strong>${isOk ? '✓ Правильно!' : '✗ Не зовсім.'}</strong> ${qObj.exp}`;
+              document.getElementById('quizScore').textContent = `Бали: ${qScore} / 6`;
+              document.getElementById('quizProgress').style.width = `${Math.round((qAnswered / quizData.length) * 100)}%`;
+            });
+          });
+        }
+        document.getElementById('quizReset').addEventListener('click', renderQuiz);
+        renderQuiz();
+
+      } catch (err) {
+        console.error('Lecture 16 init error:', err);
+      }
+    });
+  </script>
+  <!-- Спільний помічник курсу: прогрес, зміст, тест, навігація -->
+  <script src="../../assets/js/lecture-kit.min.js" defer></script>
+</body>
+</html>

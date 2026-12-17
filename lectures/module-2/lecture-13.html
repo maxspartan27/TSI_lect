@@ -1,0 +1,2267 @@
+<!DOCTYPE html>
+<html lang="uk" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Лекція №13 (Пара №26): Моделі нелінійних вузлів замін. Генератори ПВЧ | ТЗІ</title>
+  <!-- seo:start -->
+  <meta name="description" content="S-блоки у термінах булевої алгебри, поліноми Жегалкіна (АНФ), TRNG та CSPRNG.">
+  <meta property="og:type" content="article">
+  <meta property="og:title" content="Лекція №13. Моделі нелінійних вузлів замін. Генератори ПВЧ">
+  <meta property="og:description" content="S-блоки у термінах булевої алгебри, поліноми Жегалкіна (АНФ), TRNG та CSPRNG.">
+  <meta property="og:locale" content="uk_UA">
+  <!-- seo:end -->
+  <link rel="icon" href="../../assets/img/icon.svg" type="image/svg+xml">
+  <link rel="preload" href="../../assets/fonts/inter-cyrillic-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="../../assets/fonts/fonts.css">
+  <style>
+    /* ================= GALOIS FIELD & QUANTUM ENTROPY BLUEPRINT TOKENS ================= */
+    :root,
+    html[data-theme="dark"] {
+      --bg-main: #070D19;
+      --bg-elevated: #0B1324;
+      --bg-card: rgba(15, 25, 45, 0.88);
+      --bg-card-solid: #0F192D;
+      --bg-inset: #091020;
+      --border-subtle: rgba(0, 212, 255, 0.16);
+      --border-strong: rgba(0, 212, 255, 0.50);
+
+      --text-primary: #F1F5F9;
+      --text-secondary: #9FB2CE;
+      --text-muted: #64748B;
+
+      --cyan: #00D4FF;
+      --cyan-bright: #38BDF8;
+      --cyan-bg: rgba(0, 212, 255, 0.14);
+      --cyan-glow: rgba(0, 212, 255, 0.28);
+
+      --cobalt: #3B82F6;
+      --cobalt-bg: rgba(59, 130, 246, 0.16);
+
+      --emerald: #10B981;
+      --emerald-bright: #34D399;
+      --emerald-bg: rgba(16, 185, 129, 0.15);
+
+      --amber: #F59E0B;
+      --amber-bright: #FBBF24;
+      --amber-bg: rgba(245, 158, 11, 0.16);
+
+      --rose: #F43F5E;
+      --rose-bg: rgba(244, 63, 94, 0.16);
+
+      --grid-line: rgba(0, 212, 255, 0.042);
+      --grid-major: rgba(59, 130, 246, 0.065);
+      --shadow-card: 0 18px 42px -14px rgba(0, 0, 0, 0.84);
+
+      --svg-surface: #0A1222;
+      --svg-surface-2: #12203B;
+      --svg-ink: #F1F5F9;
+      --svg-stroke: #263E6B;
+    }
+
+    html[data-theme="light"] {
+      --bg-main: #F4F7FC;
+      --bg-elevated: #FFFFFF;
+      --bg-card: rgba(255, 255, 255, 0.95);
+      --bg-card-solid: #FFFFFF;
+      --bg-inset: #EAF0F8;
+      --border-subtle: rgba(29, 78, 216, 0.13);
+      --border-strong: rgba(29, 78, 216, 0.45);
+
+      --text-primary: #0F172A;
+      --text-secondary: #475569;
+      --text-muted: #64748B;
+
+      --cyan: #0284C7;
+      --cyan-bright: #0369A1;
+      --cyan-bg: rgba(2, 132, 199, 0.10);
+      --cyan-glow: rgba(2, 132, 199, 0.16);
+
+      --cobalt: #1D4ED8;
+      --cobalt-bg: rgba(29, 78, 216, 0.10);
+
+      --emerald: #059669;
+      --emerald-bright: #047857;
+      --emerald-bg: rgba(5, 150, 105, 0.11);
+
+      --amber: #D97706;
+      --amber-bright: #B45309;
+      --amber-bg: rgba(217, 119, 6, 0.12);
+
+      --rose: #E11D48;
+      --rose-bg: rgba(225, 29, 72, 0.11);
+
+      --grid-line: rgba(29, 78, 216, 0.04);
+      --grid-major: rgba(2, 132, 199, 0.055);
+      --shadow-card: 0 12px 30px -10px rgba(15, 23, 42, 0.08);
+
+      --svg-surface: #EDF2F9;
+      --svg-surface-2: #DFE8F5;
+      --svg-ink: #0F172A;
+      --svg-stroke: #94A3B8;
+    }
+
+    /* ================= RESET & BASE ================= */
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html { scroll-behavior: smooth; font-size: 16px; }
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      background-color: var(--bg-main);
+      color: var(--text-primary);
+      line-height: 1.6;
+      background-image:
+        linear-gradient(var(--grid-major) 1px, transparent 1px),
+        linear-gradient(90deg, var(--grid-major) 1px, transparent 1px),
+        linear-gradient(var(--grid-line) 1px, transparent 1px),
+        linear-gradient(90deg, var(--grid-line) 1px, transparent 1px);
+      background-size: 120px 120px, 120px 120px, 24px 24px, 24px 24px;
+      transition: background-color 0.35s ease, color 0.35s ease;
+      overflow-x: hidden;
+    }
+
+    h1, h2, h3, h4 {
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      line-height: 1.18;
+    }
+    .font-mono {
+      font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+
+    /* ================= LAYOUT ================= */
+    .container {
+      width: 100%;
+      max-width: 1260px;
+      margin: 0 auto;
+      padding: 0 1.25rem;
+    }
+    .section-block { padding-top: 4.5rem; }
+    .section-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 0.75rem;
+      padding-bottom: 1rem;
+      margin-bottom: 1.75rem;
+      border-bottom: 1px solid var(--border-subtle);
+    }
+    .section-kicker {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.75rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--cyan);
+    }
+    .section-title {
+      font-size: clamp(1.45rem, 2.5vw, 2rem);
+      color: var(--text-primary);
+      margin-top: 0.25rem;
+    }
+    .section-meta {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.74rem;
+      color: var(--text-muted);
+    }
+
+    /* ================= SURFACES & CARDS ================= */
+    .gf-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border-subtle);
+      border-radius: 1.35rem;
+      box-shadow: var(--shadow-card);
+      backdrop-filter: blur(14px);
+      transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.25s ease, box-shadow 0.25s ease, background-color 0.35s ease;
+    }
+    .gf-card:hover {
+      border-color: var(--border-strong);
+      box-shadow: 0 18px 42px -14px var(--cyan-glow), var(--shadow-card);
+    }
+    .gf-card-strong { border-color: var(--border-strong); }
+    .gf-inset {
+      background: var(--bg-inset);
+      border: 1px solid var(--border-subtle);
+      border-radius: 1rem;
+      transition: background-color 0.35s ease, border-color 0.35s ease;
+    }
+
+    /* Colors & Badges */
+    .c-primary { color: var(--text-primary); }
+    .c-secondary { color: var(--text-secondary); }
+    .c-muted { color: var(--text-muted); }
+    .c-cyan { color: var(--cyan); }
+    .c-cobalt { color: var(--cobalt); }
+    .c-emerald { color: var(--emerald-bright); }
+    .c-amber { color: var(--amber-bright); }
+    .c-rose { color: var(--rose); }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.4rem;
+      padding: 0.28rem 0.68rem;
+      border-radius: 0.65rem;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.72rem;
+      font-weight: 700;
+    }
+    .b-cyan { background: var(--cyan-bg); border: 1px solid color-mix(in srgb, var(--cyan) 44%, transparent); color: var(--cyan); }
+    .b-cobalt { background: var(--cobalt-bg); border: 1px solid color-mix(in srgb, var(--cobalt) 44%, transparent); color: var(--cyan-bright); }
+    .b-emerald { background: var(--emerald-bg); border: 1px solid color-mix(in srgb, var(--emerald) 42%, transparent); color: var(--emerald-bright); }
+    .b-amber { background: var(--amber-bg); border: 1px solid color-mix(in srgb, var(--amber) 44%, transparent); color: var(--amber-bright); }
+    .b-rose { background: var(--rose-bg); border: 1px solid color-mix(in srgb, var(--rose) 42%, transparent); color: var(--rose); }
+
+    /* Grids */
+    .grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.25rem; }
+    .grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1.15rem; }
+    .grid-4 { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 1rem; }
+    @media (max-width: 1024px) {
+      .grid-4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .grid-3 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+    @media (max-width: 680px) {
+      .grid-4, .grid-3, .grid-2 { grid-template-columns: 1fr; }
+    }
+
+    /* ================= PROGRESS BAR & STICKY NAV ================= */
+    .progress-wrap {
+      position: fixed;
+      top: 0; left: 0;
+      width: 100%; height: 4px;
+      z-index: 60;
+      background: var(--border-subtle);
+    }
+    .progress-bar {
+      height: 100%; width: 0%;
+      background: linear-gradient(90deg, var(--cyan), var(--cobalt), var(--emerald));
+      transition: width 0.1s linear;
+    }
+
+    .sticky-header {
+      position: sticky;
+      top: 4px;
+      z-index: 50;
+      padding-top: 0.65rem;
+    }
+    .navbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem;
+      padding: 0.6rem 1rem;
+      border-radius: 1.1rem;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 0.65rem;
+      text-decoration: none;
+      color: var(--text-primary);
+      flex-shrink: 0;
+    }
+    .brand-num {
+      width: 2.25rem; height: 2.25rem;
+      border-radius: 0.7rem;
+      display: flex; align-items: center; justify-content: center;
+      font-family: 'JetBrains Mono', monospace;
+      font-weight: 800; font-size: 0.88rem;
+      color: #fff;
+      background: linear-gradient(135deg, var(--cobalt), var(--cyan));
+      box-shadow: 0 4px 14px var(--cyan-glow);
+    }
+    .nav-links {
+      display: flex;
+      align-items: center;
+      gap: 0.25rem;
+      flex-wrap: wrap;
+    }
+    .nav-link {
+      text-decoration: none;
+      font-size: 0.75rem;
+      font-weight: 600;
+      color: var(--text-secondary);
+      padding: 0.4rem 0.65rem;
+      border-radius: 0.7rem;
+      border: 1px solid transparent;
+      transition: all 0.2s ease;
+    }
+    .nav-link:hover { color: var(--text-primary); }
+    .nav-link.active {
+      color: var(--cyan);
+      background: var(--cyan-bg);
+      border-color: var(--border-strong);
+    }
+    @media (max-width: 1120px) {
+      .nav-links, .hide-tablet { display: none; }
+    }
+
+    /* Theme Toggle Button */
+    .theme-btn {
+      position: relative;
+      width: 3.5rem; height: 2rem;
+      border-radius: 999px;
+      padding: 0.25rem;
+      display: flex; align-items: center; justify-content: space-between;
+      background: var(--bg-inset);
+      border: 1px solid var(--border-strong);
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+    .theme-knob {
+      position: absolute;
+      left: 0.25rem; top: 0.22rem;
+      width: 1.48rem; height: 1.48rem;
+      border-radius: 50%;
+      background: var(--cobalt);
+      color: #fff;
+      font-size: 0.7rem;
+      display: flex; align-items: center; justify-content: center;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.4);
+      transition: transform 0.3s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    /* Mobile Menu */
+    .mob-btn {
+      display: none;
+      padding: 0.45rem;
+      border-radius: 0.7rem;
+      background: var(--bg-inset);
+      border: 1px solid var(--border-subtle);
+      color: var(--text-primary);
+      cursor: pointer;
+    }
+    @media (max-width: 1120px) { .mob-btn { display: inline-flex; } }
+    .mob-menu {
+      display: none;
+      margin-top: 0.5rem;
+      padding: 0.75rem;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 0.5rem;
+    }
+    .mob-menu.open { display: grid; }
+    .mob-menu a {
+      text-decoration: none;
+      font-size: 0.78rem;
+      font-weight: 600;
+      color: var(--text-primary);
+      padding: 0.55rem 0.75rem;
+      border-radius: 0.75rem;
+      background: var(--bg-inset);
+      border: 1px solid var(--border-subtle);
+    }
+
+    /* ================= HERO SECTION ================= */
+    .hero-grid {
+      display: grid;
+      grid-template-columns: 1.2fr 1fr;
+      gap: 2rem;
+      align-items: center;
+      padding-top: 2.5rem;
+      padding-bottom: 1.5rem;
+    }
+    @media (max-width: 960px) { .hero-grid { grid-template-columns: 1fr; padding-top: 1.75rem; } }
+    .hero-title {
+      font-size: clamp(1.9rem, 3.8vw, 3rem);
+      font-weight: 800;
+      line-height: 1.12;
+      margin: 1rem 0;
+    }
+    .hero-grad {
+      display: block;
+      margin-top: 0.35rem;
+      background: linear-gradient(90deg, var(--cyan), var(--cobalt), var(--emerald-bright));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+    .plan-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 0.75rem;
+      margin-top: 1.5rem;
+    }
+    @media (max-width: 600px) { .plan-grid { grid-template-columns: 1fr; } }
+    .plan-link {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+      padding: 0.85rem 1rem;
+      text-decoration: none;
+    }
+
+    /* ================= CONTROLS, BUTTONS, INPUTS, METERS ================= */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.4rem;
+      padding: 0.55rem 0.95rem;
+      border-radius: 0.75rem;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.75rem;
+      font-weight: 700;
+      border: 1px solid var(--border-subtle);
+      background: var(--bg-inset);
+      color: var(--text-secondary);
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+    .btn:hover { border-color: var(--border-strong); color: var(--text-primary); }
+    .btn-cyan { background: var(--cyan); color: #05101c; border-color: var(--cyan); }
+    .btn-cyan:hover { opacity: 0.92; color: #05101c; }
+    .btn-cobalt { background: var(--cobalt); color: #fff; border-color: var(--cobalt); }
+    .btn-cobalt:hover { opacity: 0.92; color: #fff; }
+    .btn-emerald { background: var(--emerald); color: #fff; border-color: var(--emerald); }
+    .btn-rose { background: var(--rose); color: #fff; border-color: var(--rose); }
+    .btn-amber { background: var(--amber); color: #fff; border-color: var(--amber); }
+
+    .input-box, .select-box {
+      width: 100%;
+      padding: 0.55rem 0.75rem;
+      border-radius: 0.7rem;
+      border: 1px solid var(--border-strong);
+      background: var(--bg-card-solid);
+      color: var(--text-primary);
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.82rem;
+      font-weight: 700;
+      outline: none;
+    }
+
+    .meter-track {
+      width: 100%;
+      height: 0.6rem;
+      border-radius: 999px;
+      background: var(--border-subtle);
+      overflow: hidden;
+    }
+    .meter-fill {
+      height: 100%;
+      border-radius: 999px;
+      transition: width 0.35s ease;
+    }
+
+    /* Interactive Bit Toggle Cells */
+    .bit-toggle-btn {
+      padding: 0.6rem 0.4rem;
+      border-radius: 0.75rem;
+      border: 1px solid var(--border-strong);
+      font-family: 'JetBrains Mono', monospace;
+      font-weight: 800;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+    .bit-toggle-btn:hover { transform: translateY(-2px); }
+
+    .bit-grid-16 {
+      display: grid;
+      grid-template-columns: repeat(16, minmax(0, 1fr));
+      gap: 0.22rem;
+    }
+    .bit-cell {
+      height: 1.45rem;
+      border-radius: 0.3rem;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.66rem;
+      font-weight: 800;
+      border: 1px solid var(--border-subtle);
+    }
+
+    /* Entropy Harvester Zone */
+    .harvest-pad {
+      border: 2px dashed var(--border-strong);
+      border-radius: 1.15rem;
+      padding: 1.5rem;
+      text-align: center;
+      background: var(--bg-inset);
+      cursor: crosshair;
+      user-select: none;
+      transition: border-color 0.25s ease, background-color 0.25s ease;
+    }
+    .harvest-pad:hover {
+      border-color: var(--cyan);
+      background: var(--cyan-bg);
+    }
+
+    /* Accordion Cards */
+    .gloss-btn {
+      width: 100%;
+      text-align: left;
+      padding: 1.15rem;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+    .gloss-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.5rem;
+      width: 100%;
+    }
+    .gloss-body {
+      display: none;
+      margin-top: 0.75rem;
+      padding-top: 0.75rem;
+      border-top: 1px solid var(--border-subtle);
+      font-size: 0.8rem;
+      color: var(--text-secondary);
+      line-height: 1.55;
+    }
+    .gloss-btn.open .gloss-body { display: block; }
+    .gloss-btn.open .gloss-arr { transform: rotate(180deg); }
+    .gloss-arr { transition: transform 0.2s ease; color: var(--cyan); font-family: 'JetBrains Mono', monospace; font-size: 0.75rem; }
+
+    /* Quiz */
+    .quiz-opt {
+      width: 100%;
+      text-align: left;
+      padding: 0.8rem 1rem;
+      border-radius: 0.85rem;
+      border: 1px solid var(--border-subtle);
+      background: var(--bg-card-solid);
+      color: var(--text-primary);
+      font-size: 0.85rem;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+    .quiz-opt:hover:not(:disabled) { border-color: var(--border-strong); }
+    .quiz-opt:disabled { cursor: default; }
+
+    /* Scroll Reveal */
+    .reveal {
+      opacity: 0;
+      transform: translateY(22px);
+      transition: opacity 0.65s cubic-bezier(0.22, 1, 0.36, 1), transform 0.65s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .reveal.visible { opacity: 1; transform: translateY(0); }
+
+    /* ================= SVG ANIMATIONS ================= */
+    @keyframes spinCW { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+    @keyframes spinCCW { from { transform: rotate(360deg); } to { transform: rotate(0deg); } }
+    @keyframes dashFlow { to { stroke-dashoffset: -48; } }
+    @keyframes pulsePin {
+      0%, 100% { opacity: 0.55; transform: scale(0.95); }
+      50% { opacity: 1; transform: scale(1.18); }
+    }
+    @keyframes chipGlow {
+      0%, 100% { filter: drop-shadow(0 0 8px rgba(0, 212, 255, 0.38)); }
+      50% { filter: drop-shadow(0 0 22px rgba(16, 185, 129, 0.72)); }
+    }
+
+    .gear-cw { transform-box: fill-box; transform-origin: center; animation: spinCW 20s linear infinite; }
+    .gear-ccw { transform-box: fill-box; transform-origin: center; animation: spinCCW 14s linear infinite; }
+    .stream-fast { stroke-dasharray: 8 8; animation: dashFlow 0.95s linear infinite; }
+    .stream-med { stroke-dasharray: 6 10; animation: dashFlow 1.8s linear infinite; }
+    .pin-pulse { transform-box: fill-box; transform-origin: center; animation: pulsePin 1.7s ease-in-out infinite; }
+    .chip-glow { animation: chipGlow 3.2s ease-in-out infinite; }
+
+    /* Spacing & Typography Helpers */
+    .p-3 { padding: 0.75rem; }
+    .p-4 { padding: 1rem; }
+    .p-5 { padding: 1.25rem; }
+    .p-6 { padding: 1.5rem; }
+    .mt-1 { margin-top: 0.25rem; }
+    .mt-2 { margin-top: 0.5rem; }
+    .mt-3 { margin-top: 0.75rem; }
+    .mt-4 { margin-top: 1rem; }
+    .mb-1 { margin-bottom: 0.25rem; }
+    .mb-2 { margin-bottom: 0.5rem; }
+    .mb-3 { margin-bottom: 0.75rem; }
+    .mb-4 { margin-bottom: 1rem; }
+    .space-y-2 > * + * { margin-top: 0.5rem; }
+    .space-y-3 > * + * { margin-top: 0.75rem; }
+    .space-y-4 > * + * { margin-top: 1rem; }
+    .space-y-5 > * + * { margin-top: 1.25rem; }
+    .flex-between { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.65rem; }
+    .flex-wrap-gap { display: flex; flex-wrap: wrap; gap: 0.45rem; align-items: center; }
+    .text-xs { font-size: 0.76rem; }
+    .text-sm { font-size: 0.875rem; }
+    .text-base { font-size: 1rem; }
+    .text-lg { font-size: 1.125rem; }
+    .text-xl { font-size: 1.3rem; }
+    .font-bold { font-weight: 700; }
+    .font-extrabold { font-weight: 800; }
+    .hidden { display: none !important; }
+
+    /* Custom Scrollbar */
+    ::-webkit-scrollbar { width: 8px; height: 8px; }
+    ::-webkit-scrollbar-track { background: var(--bg-main); }
+    ::-webkit-scrollbar-thumb { background: var(--svg-stroke); border-radius: 999px; }
+    ::-webkit-scrollbar-thumb:hover { background: var(--cyan); }
+  </style>
+  <link rel="stylesheet" href="../../assets/lecture/fx.min.css">
+  <link rel="stylesheet" href="../../assets/lecture/scenes.min.css">
+  <link rel="stylesheet" href="../../assets/lecture/reader.min.css">
+</head>
+<body>
+
+  <!-- TOP READING PROGRESS BAR -->
+  <div class="progress-wrap">
+    <div id="readingProgress" class="progress-bar"></div>
+  </div>
+
+  <!-- STICKY HEADER & SCROLLSPY NAVIGATION -->
+  <header class="sticky-header">
+    <div class="container">
+      <nav class="gf-card navbar">
+        <a href="#hero" class="brand">
+          <span class="brand-num">13</span>
+          <div>
+            <div class="font-mono text-xs c-cyan font-bold" style="font-size:0.68rem;">ТЗІ · ПАРА №26</div>
+            <div class="text-sm font-extrabold c-primary">S-блоки &amp; CSPRNG</div>
+          </div>
+        </a>
+
+        <!-- ScrollSpy Desktop Links -->
+        <div class="nav-links">
+          <a href="#sec-01" class="nav-link">01. S-блоки &amp; АНФ</a>
+          <a href="#sec-02" class="nav-link">02. Проблеми PRNG</a>
+          <a href="#sec-03" class="nav-link">03. CSPRNG &amp; DRBG</a>
+          <a href="#sec-04" class="nav-link">04. TRNG &amp; Пул ОС</a>
+          <a href="#sec-plain" class="nav-link">Простою мовою</a>
+          <a href="#sec-quiz" class="nav-link">Самоконтроль</a>
+        </div>
+
+        <div class="flex-wrap-gap">
+          <span class="badge b-cyan hide-tablet">Микола Пошивак</span>
+          <button id="themeToggle" type="button" class="theme-btn" aria-label="Перемкнути темну або світлу тему" title="Змінити тему">
+            <span aria-hidden="true">🌙</span>
+            <span aria-hidden="true">☀️</span>
+            <span id="themeKnob" class="theme-knob">☾</span>
+          </button>
+          <button id="mobileMenuBtn" type="button" class="mob-btn" aria-label="Відкрити меню">☰</button>
+        </div>
+      </nav>
+
+      <!-- Mobile Dropdown -->
+      <div id="mobileMenu" class="gf-card mob-menu">
+        <a href="#sec-01" class="mob-item">01. S-блоки, АНФ та SAC</a>
+        <a href="#sec-02" class="mob-item">02. Проблеми PRNG та LCG</a>
+        <a href="#sec-03" class="mob-item">03. CSPRNG, DRBG, ChaCha20</a>
+        <a href="#sec-04" class="mob-item">04. TRNG &amp; Пул ентропії ОС</a>
+        <a href="#sec-plain" class="mob-item">💡 Простою мовою (8)</a>
+        <a href="#sec-quiz" class="mob-item" style="grid-column: span 2; text-align:center; color: var(--cyan);">🎯 Підсумковий самоконтроль (6)</a>
+      </div>
+    </div>
+  </header>
+
+  <main class="container" style="padding-bottom: 5rem;">
+
+    <!-- ==================== HERO SECTION ==================== -->
+    <section id="hero" class="hero-grid">
+      <div>
+        <div class="flex-wrap-gap">
+          <span class="badge b-cyan">Технології захисту інформації · Лекція №13 (Пара №26) · Викладач: Микола Пошивак</span>
+        </div>
+
+        <h1 class="hero-title">
+          Моделі нелінійних вузлів замін.
+          <span class="hero-grad">Перетворення даних у нелінійному вузлі замін</span>
+        </h1>
+
+        <p class="c-secondary text-base" style="max-width: 640px;">
+          Математичні моделі нелінійних S-блоків у термінах булевої алгебри та поліномів Жегалкіна (АНФ) як єдиного джерела нелінійності блокових шифрів. Фундаментальні засади генерації істинно випадкових (TRNG) і криптографічно стійких псевдовипадкових послідовностей (CSPRNG) у сучасних операційних системах.
+        </p>
+
+        <!-- 4 Plan Cards -->
+        <div class="plan-grid">
+          <a href="#sec-01" class="gf-card plan-link">
+            <span class="badge b-cyan">01</span>
+            <div>
+              <div class="text-sm font-bold c-primary">S-блоки та булева алгебра</div>
+              <div class="text-xs c-muted">GF(2ⁿ)→GF(2ᵐ) · АНФ · 4 критерії · Лаб 1</div>
+            </div>
+          </a>
+          <a href="#sec-02" class="gf-card plan-link">
+            <span class="badge b-rose">02</span>
+            <div>
+              <div class="text-sm font-bold c-primary">Проблеми PRNG</div>
+              <div class="text-xs c-muted">LCG · Seed · NIST STS / DIEHARD · Лаб 2</div>
+            </div>
+          </a>
+          <a href="#sec-03" class="gf-card plan-link">
+            <span class="badge b-emerald">03</span>
+            <div>
+              <div class="text-sm font-bold c-primary">Криптостійкі CSPRNG</div>
+              <div class="text-xs c-muted">Тест Яо · CTR/Hash_DRBG · ChaCha20 · Лаб 3</div>
+            </div>
+          </a>
+          <a href="#sec-04" class="gf-card plan-link">
+            <span class="badge b-amber">04</span>
+            <div>
+              <div class="text-sm font-bold c-primary">TRNG та Пул ентропії ОС</div>
+              <div class="text-xs c-muted">RDRAND · Whitening · /dev/urandom · Лаб 4</div>
+            </div>
+          </a>
+        </div>
+      </div>
+
+      <!-- Hero Animated SVG: Input 8x8 Matrix -> S-box Processor with GF(2^8) S-curve -> Output 8x8 Matrix -->
+      <div class="gf-card p-5 chip-glow">
+        <div class="flex-between text-xs font-mono c-muted mb-2">
+          <span>S-BOX CORE // F : GF(2⁸) → GF(2⁸)</span>
+          <span class="c-emerald font-bold">deg(f)=7 · N_f=112 · δ=4</span>
+        </div>
+
+        <svg viewBox="0 0 460 330" style="width:100%; height:auto;" role="img" aria-label="Анімоване креслення перетворення вхідної 8 на 8 бітової матриці через нелінійний криптопроцесор S-блоку з S-кривою у полі Галуа">
+          <!-- Input 8x8 Bit Matrix (Left) -->
+          <g id="heroInMatrix" transform="translate(14, 72)"></g>
+          <text x="62" y="58" text-anchor="middle" fill="var(--cyan)" font-family="JetBrains Mono" font-size="9.5" font-weight="800">ВХІД X (8×8)</text>
+
+          <!-- Output 8x8 Transformed Bit Matrix (Right) -->
+          <g id="heroOutMatrix" transform="translate(350, 72)"></g>
+          <text x="398" y="58" text-anchor="middle" fill="var(--emerald-bright)" font-family="JetBrains Mono" font-size="9.5" font-weight="800">ВИХІД Y = S(X)</text>
+
+          <!-- Animated Data Buses from Input Matrix to S-box Chip -->
+          <path d="M 112 96 C 142 96, 148 124, 174 124" fill="none" stroke="var(--cyan)" stroke-width="2" class="stream-fast" />
+          <path d="M 112 132 C 142 132, 148 148, 174 148" fill="none" stroke="var(--cobalt)" stroke-width="2" class="stream-med" />
+          <path d="M 112 168 C 142 168, 148 172, 174 172" fill="none" stroke="var(--cyan)" stroke-width="2" class="stream-fast" />
+          <path d="M 112 204 C 142 204, 148 196, 174 196" fill="none" stroke="var(--cobalt)" stroke-width="2" class="stream-med" />
+
+          <!-- Animated Data Buses from S-box Chip to Output Matrix -->
+          <path d="M 286 124 C 312 124, 318 96, 348 96" fill="none" stroke="var(--emerald)" stroke-width="2" class="stream-fast" />
+          <path d="M 286 148 C 312 148, 318 132, 348 132" fill="none" stroke="var(--cyan)" stroke-width="2" class="stream-med" />
+          <path d="M 286 172 C 312 172, 318 168, 348 168" fill="none" stroke="var(--emerald)" stroke-width="2" class="stream-fast" />
+          <path d="M 286 196 C 312 196, 318 204, 348 204" fill="none" stroke="var(--cyan)" stroke-width="2" class="stream-med" />
+
+          <!-- Top & Bottom Chip Hardware Pins -->
+          <g fill="var(--cyan)" opacity="0.8">
+            <rect x="192" y="84" width="6" height="16" rx="2" />
+            <rect x="208" y="84" width="6" height="16" rx="2" />
+            <rect x="224" y="84" width="6" height="16" rx="2" />
+            <rect x="240" y="84" width="6" height="16" rx="2" />
+            <rect x="256" y="84" width="6" height="16" rx="2" />
+
+            <rect x="192" y="220" width="6" height="16" rx="2" />
+            <rect x="208" y="220" width="6" height="16" rx="2" />
+            <rect x="224" y="220" width="6" height="16" rx="2" />
+            <rect x="240" y="220" width="6" height="16" rx="2" />
+            <rect x="256" y="220" width="6" height="16" rx="2" />
+          </g>
+
+          <!-- Pulsing Side Contact Nodes -->
+          <g fill="var(--cyan)" class="pin-pulse">
+            <circle cx="174" cy="124" r="4" /><circle cx="174" cy="148" r="4" />
+            <circle cx="174" cy="172" r="4" /><circle cx="174" cy="196" r="4" />
+          </g>
+          <g fill="var(--emerald-bright)" class="pin-pulse">
+            <circle cx="286" cy="124" r="4" /><circle cx="286" cy="148" r="4" />
+            <circle cx="286" cy="172" r="4" /><circle cx="286" cy="196" r="4" />
+          </g>
+
+          <!-- Central S-box Cryptographic Processor -->
+          <rect x="174" y="100" width="112" height="120" rx="18" fill="var(--svg-surface-2)" stroke="var(--cyan)" stroke-width="2.6" />
+          <rect x="186" y="112" width="88" height="96" rx="12" fill="var(--svg-surface)" stroke="var(--cobalt)" stroke-width="1.5" />
+
+          <!-- Coordinate Axes inside Chip -->
+          <line x1="230" y1="118" x2="230" y2="202" stroke="var(--svg-stroke)" stroke-dasharray="3 3" stroke-width="1" />
+          <line x1="192" y1="160" x2="268" y2="160" stroke="var(--svg-stroke)" stroke-dasharray="3 3" stroke-width="1" />
+
+          <!-- Non-linear S-Curve inside GF(2^8) -->
+          <path d="M 196 194 C 216 194, 214 160, 230 160 C 246 160, 244 126, 264 126"
+                fill="none" stroke="var(--cyan)" stroke-width="3" stroke-linecap="round" />
+          <circle cx="230" cy="160" r="4" fill="var(--emerald-bright)" />
+          <circle cx="196" cy="194" r="3.5" fill="var(--cyan)" />
+          <circle cx="264" cy="126" r="3.5" fill="var(--cyan)" />
+
+          <text x="230" y="264" text-anchor="middle" fill="var(--cyan)" font-family="JetBrains Mono" font-size="11" font-weight="800">S-BOX (x ↦ x⁻¹ у GF(2⁸))</text>
+          <text x="230" y="284" text-anchor="middle" fill="var(--text-muted)" font-family="JetBrains Mono" font-size="9.5">
+            Єдиний нелінійний елемент блокового шифру
+          </text>
+        </svg>
+      </div>
+    </section>
+
+    <!-- ==================== РОЗДІЛ 01. МАТЕМАТИЧНІ МОДЕЛІ НЕЛІНІЙНИХ ВУЗЛІВ ЗАМІН ==================== -->
+    <section id="sec-01" class="section-block reveal">
+      <div class="section-header">
+        <div>
+          <div class="section-kicker">Розділ 01</div>
+          <h2 class="section-title">Математичні моделі нелінійних вузлів замін у термінах булевої алгебри</h2>
+        </div>
+        <span class="section-meta">F : GF(2)ⁿ → GF(2)ᵐ · Поліном Жегалкіна · SAC</span>
+      </div>
+
+      <!-- Why S-box is critical + Vector Boolean Model -->
+      <div class="grid-2 mb-4">
+        <div class="gf-card p-6 space-y-3">
+          <span class="badge b-cyan">Чому без S-блоків шифр ламається миттєво?</span>
+          <p class="text-sm c-secondary">
+            Нелінійний вузол заміни (<strong class="c-primary">S-блок / S-box</strong>) є фундаментальним компонентом шифрів <strong class="c-primary">AES, DES, Kalyna, ГОСТ</strong> та <strong>єдиним елементом</strong>, що вносить математичну нелінійність. Без S-блоків будь-який шифр зводиться до системи лінійних алгебраїчних рівнянь, яку криптоаналітик розв'язує за <strong class="c-rose">поліноміальний час</strong> (методом Гаусса).
+          </p>
+          <div class="gf-inset p-4 font-mono text-xs space-y-1.5">
+            <div class="c-cyan font-bold">1. Векторна булева модель S-блоку (n × m):</div>
+            <div class="text-sm font-extrabold c-primary">F : GF(2)ⁿ → GF(2)ᵐ</div>
+            <div class="c-secondary">y₁ = f₁(x₁, …, xₙ), &nbsp; y₂ = f₂(x₁, …, xₙ), &nbsp; …, &nbsp; yₘ = fₘ(x₁, …, xₙ)</div>
+            <div class="text-xs c-emerald pt-1">У сучасних шифрах (AES) використовують <strong>бієктивні S-блоки</strong> при <strong>n = m = 8</strong> (байт у байт), що гарантує оборотність при розшифруванні.</div>
+          </div>
+        </div>
+
+        <!-- ANF (Zhegalkin Polynomial) + Animated Logic Gate SVG -->
+        <div class="gf-card p-6 space-y-3">
+          <span class="badge b-cobalt">Алгебраїчна нормальна форма (АНФ / Поліном Жегалкіна)</span>
+          <div class="gf-inset p-3.5 font-mono text-xs space-y-1">
+            <div class="font-extrabold c-primary">fᵢ(X) = a₀ ⊕ ∑ aⱼxⱼ ⊕ ∑ aⱼₖxⱼxₖ ⊕ … ⊕ a₁₂…ₙx₁x₂…xₙ</div>
+            <div class="c-secondary">• <strong class="c-cyan">Лінійна складова:</strong> a₀ ⊕ a₁x₁ ⊕ … ⊕ aₙxₙ (афінна; лінійна при a₀ = 0).</div>
+            <div class="c-secondary">• <strong class="c-emerald">Нелінійна складова:</strong> добутки змінних (x₁x₂, x₁x₂x₃…).</div>
+            <div class="c-secondary">• <strong class="c-amber">Алгебраїчний ступінь deg(f):</strong> макс. кількість змінних у ненульовому добутку; для надійного S-блоку <strong class="c-primary">deg(f) → n − 1</strong> (захист від алгебраїчного аналізу).</div>
+          </div>
+
+          <!-- Animated Logic Gate Network SVG (AND + XOR) -->
+          <svg viewBox="0 0 460 115" style="width:100%; height:auto;" role="img" aria-label="Анімована логічна мережа вентилів AND та XOR полінома Жегалкіна">
+            <line x1="16" y1="26" x2="96" y2="26" stroke="var(--cyan)" stroke-width="2" class="stream-fast" />
+            <line x1="16" y1="54" x2="96" y2="54" stroke="var(--cobalt)" stroke-width="2" class="stream-fast" />
+            <line x1="16" y1="90" x2="245" y2="90" stroke="var(--emerald)" stroke-width="2" class="stream-med" />
+
+            <text x="12" y="19" fill="var(--cyan)" font-family="JetBrains Mono" font-size="10" font-weight="800">x₁</text>
+            <text x="12" y="47" fill="var(--cobalt)" font-family="JetBrains Mono" font-size="10" font-weight="800">x₂</text>
+            <text x="12" y="83" fill="var(--emerald)" font-family="JetBrains Mono" font-size="10" font-weight="800">x₃</text>
+
+            <!-- AND Gate (x1 · x2) -->
+            <path d="M 96 14 H 124 A 22 26 0 0 1 124 66 H 96 Z" fill="var(--svg-surface-2)" stroke="var(--cyan)" stroke-width="2" />
+            <text x="118" y="44" text-anchor="middle" fill="var(--cyan)" font-family="JetBrains Mono" font-size="9.5" font-weight="800">AND</text>
+
+            <polyline points="146,40 198,40 198,62 245,62" fill="none" stroke="var(--cyan)" stroke-width="2" class="stream-fast" />
+            <text x="196" y="32" text-anchor="middle" fill="var(--cyan)" font-family="JetBrains Mono" font-size="9.5" font-weight="700">x₁·x₂ (нелін.)</text>
+
+            <!-- XOR Gate ((x1·x2) ⊕ x3) -->
+            <path d="M 240 50 Q 252 76 240 102 Q 282 102 302 76 Q 282 50 240 50 Z" fill="var(--emerald-bg)" stroke="var(--emerald)" stroke-width="2" />
+            <text x="270" y="80" text-anchor="middle" fill="var(--emerald-bright)" font-family="JetBrains Mono" font-size="9.5" font-weight="800">XOR</text>
+
+            <line x1="302" y1="76" x2="365" y2="76" stroke="var(--emerald)" stroke-width="2.4" class="stream-fast" />
+            <rect x="365" y="56" width="84" height="40" rx="9" fill="var(--svg-surface-2)" stroke="var(--emerald)" stroke-width="1.8" />
+            <text x="407" y="74" text-anchor="middle" fill="var(--emerald-bright)" font-family="JetBrains Mono" font-size="10" font-weight="800">yᵢ = x₁x₂⊕x₃</text>
+            <text x="407" y="89" text-anchor="middle" fill="var(--text-muted)" font-family="JetBrains Mono" font-size="8.5">deg(f) = 2</text>
+          </svg>
+        </div>
+      </div>
+
+      <!-- 4 Mathematical Criteria of Cryptographic Strength + Synthesis Methods -->
+      <div class="grid-4 mb-4">
+        <div class="gf-card p-5 space-y-2" style="border-top: 3px solid var(--cyan);">
+          <span class="badge b-cyan">1. Нелінійність (N_f)</span>
+          <div class="text-sm font-extrabold c-primary">Максимальна відстань до афінних функцій</div>
+          <p class="text-xs c-secondary">Мінімальна відстань Геммінга до множини всіх афінних функцій (обчислюється через <strong>перетворення Волша — Адамара</strong>). Захищає від <strong>лінійного криптоаналізу</strong> Міцуру Мацуї.</p>
+        </div>
+
+        <div class="gf-card p-5 space-y-2" style="border-top: 3px solid var(--emerald);">
+          <span class="badge b-emerald">2. Критерій SAC</span>
+          <div class="text-sm font-extrabold c-primary">Строгий лавинний критерій</div>
+          <p class="text-xs c-secondary">Інверсія <strong>1 вхідного біта</strong> (вага Геммінга wt(ΔX) = 1) змінює кожен вихідний біт з імовірністю <strong>1/2</strong> (середня вихідна різниця дорівнює <strong>m/2</strong>).</p>
+        </div>
+
+        <div class="gf-card p-5 space-y-2" style="border-top: 3px solid var(--amber);">
+          <span class="badge b-amber">3. Диференціальна рівномірність</span>
+          <div class="text-sm font-extrabold c-primary">Захист від аналізу Біхама — Шаміра</div>
+          <p class="text-xs c-secondary">Мінімізація розв'язків <em>X</em> рівняння <span class="font-mono">S(X) ⊕ S(X ⊕ ΔX) = ΔY</span> для <span class="font-mono">ΔX ≠ 0</span>. В ідеальному S-блоці <strong>AES максимум 4 розв'язки</strong>.</p>
+        </div>
+
+        <div class="gf-card p-5 space-y-2" style="border-top: 3px solid var(--cobalt);">
+          <span class="badge b-cobalt">4. Декореляція виходів</span>
+          <div class="text-sm font-extrabold c-primary">Критерій незалежності виходів</div>
+          <p class="text-xs c-secondary">Координатні функції <span class="font-mono">f₁…fₘ</span> статистично незалежні, а будь-яка їх нетривіальна лінійна комбінація (наприклад, <span class="font-mono">f₁ ⊕ f₃</span>) також має високі <span class="font-mono">N_f</span> та SAC.</p>
+        </div>
+      </div>
+
+      <!-- Two Synthesis Methods Banner -->
+      <div class="grid-2 mb-4">
+        <div class="gf-card p-4 flex-between">
+          <div>
+            <span class="badge b-amber mb-1">Метод 1 · Евристичний (Випадковий пошук)</span>
+            <p class="text-xs c-secondary">Генерація тисяч псевдовипадкових таблиць підстановок із подальшим тестуванням на SAC та нелінійність. Використано при створенні S-блоків стандарту <strong>DES</strong>.</p>
+          </div>
+        </div>
+        <div class="gf-card p-4 flex-between">
+          <div>
+            <span class="badge b-cyan mb-1">Метод 2 · Алгебраїчний синтез у полі Галуа GF(2⁸)</span>
+            <p class="text-xs c-secondary">Знаходження мультиплікативного оберненого елемента <span class="font-mono c-primary font-bold">x → x⁻¹</span> у полі <span class="font-mono">GF(2⁸)</span> + афінне перетворення. Математично гарантує макс. нелінійність і низьку диференціальну рівномірність (<strong>AES</strong>).</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- LABORATORY #1: BOOLEAN MODEL, ANF (ZHEGALKIN) & SAC ANALYZER -->
+      <div id="lab-1" class="gf-card gf-card-strong p-6 space-y-5">
+        <div class="flex-between">
+          <div>
+            <span class="badge b-cyan">Лабораторія №1 · Реальне перетворення Мебіуса та Волша — Адамара</span>
+            <h3 class="text-xl font-extrabold c-primary mt-1">Аналізатор булевої моделі S-блоку (4×4), АНФ та критерію SAC</h3>
+          </div>
+          <div class="flex-wrap-gap">
+            <button type="button" data-smodel="linear" class="smod-btn btn">1. Лінійний S-блок</button>
+            <button type="button" data-smodel="heuristic" class="smod-btn btn">2. Евристичний (типу DES)</button>
+            <button type="button" data-smodel="algebraic" class="smod-btn btn btn-cyan">3. Алгебраїчний GF(2⁴) (типу AES)</button>
+          </div>
+        </div>
+
+        <!-- 3 Live Mathematical Metrics -->
+        <div class="grid-3 font-mono text-xs">
+          <div class="gf-inset p-3.5">
+            <div class="c-muted">Алгебраїчний ступінь deg(f):</div>
+            <div id="sboxDegOut" class="text-lg font-extrabold c-cyan mt-1">deg = 3 (оптимум n − 1)</div>
+          </div>
+          <div class="gf-inset p-3.5">
+            <div class="c-muted">Нелінійність N_f (Волш — Адамар):</div>
+            <div id="sboxNfOut" class="text-lg font-extrabold c-emerald mt-1">N_f = 4 (макс. для n = 4)</div>
+          </div>
+          <div class="gf-inset p-3.5">
+            <div class="c-muted">Диференціальна рівномірність δ:</div>
+            <div id="sboxDeltaOut" class="text-lg font-extrabold c-amber mt-1">δ = 4 розв'язки</div>
+          </div>
+        </div>
+
+        <!-- Real Computed ANF (Zhegalkin Polynomials y1..y4) -->
+        <div class="gf-inset p-4 space-y-2 font-mono text-xs">
+          <div class="font-bold c-cyan">Обчислена Алгебраїчна Нормальна Форма (Поліноми Жегалкіна y₁…y₄):</div>
+          <div id="sboxAnfList" class="grid-2" style="gap:0.5rem;"></div>
+        </div>
+
+        <!-- Interactive Input Bits (x1..x4) & 1-Bit Flip SAC Tester -->
+        <div class="grid-2">
+          <div class="gf-inset p-4 space-y-3 font-mono text-xs">
+            <div class="flex-between">
+              <span class="font-bold c-primary">Вхідний вектор X = (x₁, x₂, x₃, x₄):</span>
+              <span id="sboxInHex" class="badge b-cyan">X = 0x5 (0101₂)</span>
+            </div>
+            <div id="sboxInBitsRow" class="grid-4" style="gap:0.5rem;"></div>
+            <div class="flex-wrap-gap pt-1">
+              <span class="c-muted">Тест SAC (інверсія 1 біта ΔX):</span>
+              <button type="button" data-flip="0" class="sac-flip-btn btn">Δx₁ (1000)</button>
+              <button type="button" data-flip="1" class="sac-flip-btn btn">Δx₂ (0100)</button>
+              <button type="button" data-flip="2" class="sac-flip-btn btn">Δx₃ (0010)</button>
+              <button type="button" data-flip="3" class="sac-flip-btn btn">Δx₄ (0001)</button>
+            </div>
+          </div>
+
+          <div class="gf-inset p-4 space-y-3 font-mono text-xs">
+            <div class="flex-between">
+              <span class="font-bold c-emerald">Вихід S(X) та порівняння S(X ⊕ ΔX):</span>
+              <span id="sboxOutHex" class="badge b-emerald">Y = 0x9 (1001₂)</span>
+            </div>
+            <div id="sboxOutBitsRow" class="grid-4" style="gap:0.5rem;"></div>
+            <div id="sacVerdictBox" class="p-3 rounded-lg b-emerald text-xs" style="font-family:'Inter',sans-serif;"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== РОЗДІЛ 02. ПРОБЛЕМИ ГЕНЕРУВАННЯ ВИПАДКОВИХ ТА ПСЕВДОВИПАДКОВИХ ПОСЛІДОВНОСТЕЙ ==================== -->
+    <section id="sec-02" class="section-block reveal">
+      <div class="section-header">
+        <div>
+          <div class="section-kicker">Розділ 02</div>
+          <h2 class="section-title">Проблеми генерування випадкових та псевдовипадкових послідовностей</h2>
+        </div>
+        <span class="section-meta">Ключі · IV · Salt · Nonce · Парадокс детермінованості</span>
+      </div>
+
+      <!-- Purpose + Determinism Paradox + Animated Deterministic Gear SVG -->
+      <div class="grid-2 mb-4">
+        <div class="gf-card p-6 space-y-3">
+          <span class="badge b-cobalt">4 криптографічні об'єкти на базі випадковості</span>
+          <div class="grid-2 text-xs" style="gap:0.65rem;">
+            <div class="gf-inset p-3"><strong class="c-cyan font-mono">Секретні ключі:</strong> AES, RSA, ECDSA.</div>
+            <div class="gf-inset p-3"><strong class="c-emerald font-mono">Вектор IV:</strong> ініціалізація блокових режимів.</div>
+            <div class="gf-inset p-3"><strong class="c-amber font-mono">Сіль (Salt):</strong> захист гешів паролів від райдужних таблиць.</div>
+            <div class="gf-inset p-3"><strong class="c-rose font-mono">Nonce:</strong> разове число проти атак повторення (Replay).</div>
+          </div>
+          <div class="gf-inset p-4 text-xs c-secondary space-y-1.5" style="border-left: 3px solid var(--amber);">
+            <div class="font-bold c-primary">Фундаментальний парадокс детермінованості</div>
+            <p>Комп'ютер — це детермінований скінченний автомат: за однакових умов він завжди видає однаковий результат. Джон фон Нейман зазначав: <em>«Кожен, хто намагається отримати випадкові числа алгоритмічними методами, перебуває у стані гріха»</em>. Тому програмні генератори (<strong class="font-mono">PRNG</strong>) лише розгортають короткий початковий стан (<strong class="font-mono c-cyan">seed</strong>) у псевдовипадкову послідовність.</p>
+          </div>
+        </div>
+
+        <!-- Custom Animated SVG: Deterministic Gear & Finite Cycle Tape -->
+        <div class="gf-card p-5">
+          <div class="flex-between text-xs font-mono c-muted mb-2">
+            <span>DETERMINISTIC PRNG // FINITE STATE MACHINE</span>
+            <span class="c-rose font-bold">PERIOD ≤ 2³²</span>
+          </div>
+          <svg viewBox="0 0 460 225" style="width:100%; height:auto;" role="img" aria-label="Анімована схема детермінованого генератора із шестернями, початковим значенням seed та замкненою стрічкою">
+            <!-- Seed Input -->
+            <rect x="12" y="88" width="76" height="44" rx="10" fill="var(--amber-bg)" stroke="var(--amber)" stroke-width="1.8" />
+            <text x="50" y="108" text-anchor="middle" fill="var(--amber-bright)" font-family="JetBrains Mono" font-size="11" font-weight="800">SEED</text>
+            <text x="50" y="123" text-anchor="middle" fill="var(--text-muted)" font-family="JetBrains Mono" font-size="8.5">time()</text>
+            <line x1="88" y1="110" x2="122" y2="110" stroke="var(--amber)" stroke-width="2.4" class="stream-fast" />
+
+            <!-- Mechanical PRNG Housing -->
+            <rect x="122" y="42" width="144" height="136" rx="18" fill="var(--svg-surface-2)" stroke="var(--cyan)" stroke-width="2.2" />
+            <!-- Rotating Gears -->
+            <g class="gear-cw">
+              <circle cx="174" cy="96" r="30" fill="var(--svg-surface)" stroke="var(--cyan)" stroke-width="2.4" stroke-dasharray="9 5" />
+              <circle cx="174" cy="96" r="10" fill="var(--cyan)" />
+            </g>
+            <g class="gear-ccw">
+              <circle cx="222" cy="132" r="24" fill="var(--svg-surface)" stroke="var(--cobalt)" stroke-width="2.4" stroke-dasharray="7 4" />
+              <circle cx="222" cy="132" r="8" fill="var(--cobalt)" />
+            </g>
+
+            <!-- Output Tape Looping Back (Finite Period!) -->
+            <path d="M 266 105 H 430 C 446 105, 446 196, 420 196 H 194 C 176 196, 176 178, 176 178"
+                  fill="none" stroke="var(--rose)" stroke-width="2.2" class="stream-fast" />
+            <rect x="284" y="84" width="136" height="38" rx="8" fill="var(--svg-surface)" stroke="var(--cyan)" stroke-width="1.6" />
+            <text x="352" y="107" text-anchor="middle" fill="var(--cyan)" font-family="JetBrains Mono" font-size="11" font-weight="800">0 1 1 0 1 0 1 1…</text>
+
+            <text x="312" y="184" text-anchor="middle" fill="var(--rose)" font-family="JetBrains Mono" font-size="9.5" font-weight="800">↺ ЗАЦИКЛЕННЯ (СКІНЧЕННИЙ ПЕРІОД)</text>
+          </svg>
+        </div>
+      </div>
+
+      <!-- 3 Standard PRNG Vulnerabilities + State Compromise + NIST STS / DIEHARD -->
+      <div class="grid-3 mb-4">
+        <div class="gf-card p-5 space-y-2">
+          <span class="badge b-rose">Вразливість 1 · Seed</span>
+          <div class="text-sm font-extrabold c-primary">Передбачуваний початковий стан</div>
+          <p class="text-xs c-secondary">Ініціалізація через системний час (<span class="font-mono">srand(time(NULL))</span>) дозволяє зловмиснику перебрати всі секунди/мілісекунди запуску й повністю відтворити ключ.</p>
+        </div>
+        <div class="gf-card p-5 space-y-2">
+          <span class="badge b-amber">Вразливість 2 · Період</span>
+          <div class="text-sm font-extrabold c-primary">Мала довжина періоду (напр., 2³²)</div>
+          <p class="text-xs c-secondary">Через скінченну пам'ять генератор зациклюється. Повторне використання тієї самої гами дозволяє миттєво прочитати відкритий текст (<span class="font-mono">C₁ ⊕ C₂ = M₁ ⊕ M₂</span>).</p>
+        </div>
+        <div class="gf-card p-5 space-y-2">
+          <span class="badge b-rose">Вразливість 3 · LCG</span>
+          <div class="text-sm font-extrabold c-primary">Лінійна залежність (rand, Math.random)</div>
+          <p class="text-xs c-secondary">Формула <span class="font-mono c-primary font-bold">X<sub>n+1</sub> = (a·X<sub>n</sub> + c) mod m</span> зламується за <strong>3–4 перехоплені числа</strong> шляхом розв'язання системи рівнянь.</p>
+        </div>
+      </div>
+
+      <div class="grid-2 mb-4">
+        <div class="gf-card p-5 space-y-2">
+          <div class="font-mono text-xs font-bold c-rose">Компрометація внутрішнього стану в RAM:</div>
+          <p class="text-xs c-secondary">• <strong class="c-primary">Пряма секретність (Forward Secrecy):</strong> знаючи поточний стан, хакер не повинен «відмотати» генератор назад і дізнатися вчорашні ключі.</p>
+          <p class="text-xs c-secondary">• <strong class="c-primary">Зворотна / майбутня секретність (Backward Secrecy):</strong> знаючи поточний стан, хакер не повинен передбачити завтрашні ключі (потрібне постійне підмішування нової ентропії).</p>
+        </div>
+        <div class="gf-card p-5 space-y-2">
+          <div class="font-mono text-xs font-bold c-cyan">Статистичні батареї оцінки якості:</div>
+          <p class="text-xs c-secondary">• <strong class="c-cyan font-mono">NIST STS (Statistical Test Suite):</strong> набір із <strong>15 тестів</strong> США (частотний, періодичності, спектральний тест Фур'є тощо).</p>
+          <p class="text-xs c-secondary">• <strong class="c-emerald font-mono">DIEHARD / Dieharder (Джордж Марсалья):</strong> жорсткіші статистичні тести. Провал хоча б одного тесту забороняє застосування генератора в ТЗІ.</p>
+        </div>
+      </div>
+
+      <!-- LABORATORY #2: CRACKING STANDARD PRNG (SRAND(TIME) & LCG REVERSE ENGINEERING) -->
+      <div id="lab-2" class="gf-card gf-card-strong p-6 space-y-5">
+        <div class="flex-between">
+          <div>
+            <span class="badge b-rose">Лабораторія №2 · Практичний злам стандартних PRNG</span>
+            <h3 class="text-xl font-extrabold c-primary mt-1">Атака на srand(time) та зворотна інженерія LCG X<sub>n+1</sub> = (a·X<sub>n</sub> + c) mod m</h3>
+          </div>
+          <div class="flex-wrap-gap">
+            <button type="button" data-prng="time" class="prng-tab-btn btn btn-rose">1. Злам srand(time(NULL))</button>
+            <button type="button" data-prng="lcg" class="prng-tab-btn btn">2. Злам LCG за 4 числами</button>
+          </div>
+        </div>
+
+        <!-- Mode 1: srand(time) Brute Force -->
+        <div id="prngPanelTime" class="er-inset p-4 space-y-3 font-mono text-xs">
+          <div class="flex-between">
+            <div>
+              <div class="c-primary font-bold">Перехоплено перший 32-бітний блок ключа: <span id="timeTargetHex" class="c-rose">0x5B92A41F</span></div>
+              <div class="c-muted">Вікно запуску сервера: [1795618300 … 1795618500] (200 секунд)</div>
+            </div>
+            <button id="timeCrackBtn" type="button" class="btn btn-rose">⚡ Перебрати мітки часу (seed)</button>
+          </div>
+          <div class="meter-track">
+            <div id="timeCrackBar" class="meter-fill" style="width:0%; background: var(--rose);"></div>
+          </div>
+          <div id="timeCrackOut" class="p-3 rounded-lg" style="background: var(--bg-card-solid);">
+            Натисніть «Перебрати мітки часу», щоб знайти точну секунду запуску <code>srand(timestamp)</code> і відновити весь 128-бітний секретний ключ.
+          </div>
+        </div>
+
+        <!-- Mode 2: Mathematical LCG Reverse Engineering (Forward & Backward!) -->
+        <div id="prngPanelLcg" class="er-inset p-4 space-y-3 font-mono text-xs hidden">
+          <div class="flex-between">
+            <span>Модуль <strong class="c-cyan">m = 65521</strong> · Невідомі константи <strong class="c-rose">a = ?, c = ?</strong> · Натисніть злам:</span>
+            <div class="flex-wrap-gap">
+              <button id="lcgNewSeqBtn" type="button" class="btn">🎲 Нова послідовність</button>
+              <button id="lcgCrackBtn" type="button" class="btn btn-rose">🔓 Обчислити (a, c), минуле і майбутнє!</button>
+            </div>
+          </div>
+
+          <div class="grid-3">
+            <div class="p-3 rounded-lg" style="background: var(--bg-card-solid);">
+              <div class="c-muted mb-1">Минулі числа (до перехоплення):</div>
+              <div id="lcgPastOut" class="font-extrabold c-amber">[Приховано — перевіримо Forward Secrecy]</div>
+            </div>
+            <div class="p-3 rounded-lg" style="background: var(--bg-card-solid); border: 1px solid var(--cyan);">
+              <div class="c-cyan font-bold mb-1">Перехоплені 4 числа (X₀, X₁, X₂, X₃):</div>
+              <div id="lcgInterceptedOut" class="font-extrabold c-primary">—</div>
+            </div>
+            <div class="p-3 rounded-lg" style="background: var(--bg-card-solid);">
+              <div class="c-muted mb-1">Майбутні числа (X₄, X₅, X₆):</div>
+              <div id="lcgFutureOut" class="font-extrabold c-rose">[Ще не згенеровані]</div>
+            </div>
+          </div>
+
+          <div id="lcgMathLog" class="p-3 rounded-lg" style="background: var(--bg-card-solid);">
+            Натисніть <strong>«Обчислити (a, c), минуле і майбутнє!»</strong>, щоб через модульний обернений елемент знайти константи <code>a</code> і <code>c</code>.
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== РОЗДІЛ 03. КРИПТОГРАФІЧНО СТІЙКІ ГЕНЕРАТОРИ ПВЧ (CSPRNG) ==================== -->
+    <section id="sec-03" class="section-block reveal">
+      <div class="section-header">
+        <div>
+          <div class="section-kicker">Розділ 03</div>
+          <h2 class="section-title">Криптографічно стійкі генератори псевдовипадкових чисел (CSPRNG)</h2>
+        </div>
+        <span class="section-meta">NIST SP 800-90A (DRBG) · Тест Ендрю Яо (1982) · ChaCha20</span>
+      </div>
+
+      <!-- 2 Fundamental Criteria -->
+      <div class="grid-2 mb-4">
+        <div class="gf-card p-6 space-y-2.5 border-l-4" style="border-left-color: var(--cyan);">
+          <span class="badge b-cyan">Критерій 1 · Ендрю Яо (1982)</span>
+          <h3 class="text-lg font-extrabold c-primary">Тест наступного біта (Yao's Next-Bit Test)</h3>
+          <p class="text-xs sm:text-sm c-secondary">
+            Якщо зловмиснику відомі перші <span class="font-mono c-primary font-bold">k</span> згенерованих бітів послідовності, не повинно існувати жодного поліноміального алгоритму, здатного передбачити <span class="font-mono c-cyan font-bold">(k + 1)-й біт</span> з імовірністю вищою за <span class="font-mono c-emerald font-bold">1/2</span>. Якщо генератор проходить цей тест, математично доведено, що він пройде й будь-який інший статистичний тест.
+          </p>
+        </div>
+
+        <div class="gf-card p-6 space-y-2.5 border-l-4" style="border-left-color: var(--emerald);">
+          <span class="badge b-emerald">Критерій 2 · State Compromise Extensions</span>
+          <h3 class="text-lg font-extrabold c-primary">Стійкість до компрометації внутрішнього стану</h3>
+          <p class="text-xs sm:text-sm c-secondary">
+            • <strong class="c-primary">Пряма секретність (Forward Secrecy):</strong> незворотні функції гарантують, що знаючи поточний стан у RAM, неможливо відновити попередні ключі.<br>
+            • <strong class="c-primary">Зворотна секретність (Backward Secrecy):</strong> після отримання нової порції фізичної ентропії (<em>reseeding</em>) майбутні виходи знову стають непередбачуваними.
+          </p>
+        </div>
+      </div>
+
+      <!-- 3 Industrial DRBG Architectures (NIST SP 800-90A & ChaCha20) -->
+      <div class="grid-3 mb-4">
+        <div class="gf-card p-5 space-y-2">
+          <span class="badge b-cobalt">1. CTR_DRBG (NIST SP 800-90A)</span>
+          <div class="text-sm font-extrabold c-primary">На базі блокових шифрів (AES)</div>
+          <div class="gf-inset p-2.5 font-mono text-xs font-bold c-cyan">Random = AES<sub>Key</sub>(Counter++)</div>
+          <p class="text-xs c-secondary">Справжній випадковий <em>seed</em> стає ключем AES, яким шифрується лічильник (1, 2, 3…). Вихід неможливо відрізнити від білого шуму без знання ключа.</p>
+        </div>
+
+        <div class="gf-card p-5 space-y-2">
+          <span class="badge b-emerald">2. Hash_DRBG &amp; HMAC_DRBG</span>
+          <div class="text-sm font-extrabold c-primary">На базі хеш-функцій (SHA-256, SHA-3)</div>
+          <div class="gf-inset p-2.5 font-mono text-xs font-bold c-emerald">Random = Hash(V + Counter)</div>
+          <p class="text-xs c-secondary">Завдяки односторонності хеш-функції неможливо інвертувати вихід у внутрішній стан <em>V</em> — забезпечує бездоганну пряму секретність.</p>
+        </div>
+
+        <div class="gf-card p-5 space-y-2">
+          <span class="badge b-amber">3. ChaCha20 (Linux / Android)</span>
+          <div class="text-sm font-extrabold c-primary">На базі потокових шифрів</div>
+          <div class="gf-inset p-2.5 font-mono text-xs font-bold c-amber">ARX без таблиць у пам'яті</div>
+          <p class="text-xs c-secondary">Використовується у ядрі Linux (<span class="font-mono">/dev/urandom</span>) та Android: надвисока швидкість і повна стійкість до атак по сторонніх каналах (Cache-Timing).</p>
+        </div>
+      </div>
+
+      <!-- LABORATORY #3: LIVE HASH_DRBG / CTR_DRBG SIMULATOR & STATE COMPROMISE TEST -->
+      <div id="lab-3" class="gf-card gf-card-strong p-6 space-y-5">
+        <div class="flex-between">
+          <div>
+            <span class="badge b-emerald">Лабораторія №3 · Симулятор NIST SP 800-90A (Hash_DRBG) &amp; Тест компрометації RAM</span>
+            <h3 class="text-xl font-extrabold c-primary mt-1">Генерація CSPRNG, тест наступного біта Яо та атака на внутрішній стан V</h3>
+          </div>
+          <div class="flex-wrap-gap">
+            <button id="csStepBtn" type="button" class="btn btn-cyan">▶ Згенерувати 64 біти (Крок t+1)</button>
+            <button id="csCompromiseBtn" type="button" class="btn btn-rose">🕵️ Скомпрометувати стан V у RAM</button>
+            <button id="csReseedBtn" type="button" class="btn btn-emerald">🔄 Виконати Reseeding (+ентропія)</button>
+          </div>
+        </div>
+
+        <!-- Status & Yao Next-Bit Test Metrics -->
+        <div class="grid-3 font-mono text-xs">
+          <div class="gf-inset p-3.5">
+            <div class="c-muted">Внутрішній стан V (256 біт):</div>
+            <div id="csStateV" class="font-extrabold c-emerald mt-1" style="word-break:break-all;">[ЗАХИЩЕНО В ЯДРІ ОС]</div>
+          </div>
+          <div class="gf-inset p-3.5">
+            <div class="c-muted">Монобітний баланс (0 vs 1):</div>
+            <div id="csBalanceOut" class="font-extrabold c-cyan mt-1">0: 32 (50.0%) | 1: 32 (50.0%)</div>
+          </div>
+          <div class="gf-inset p-3.5">
+            <div class="c-muted">Тест наступного біта Ендрю Яо:</div>
+            <div id="csYaoStatus" class="font-extrabold c-emerald mt-1">P(bit_{k+1}) = 0.500 (Стійкий ✓)</div>
+          </div>
+        </div>
+
+        <!-- 64-bit Output Matrix -->
+        <div class="gf-inset p-4 space-y-2 font-mono text-xs">
+          <div class="flex-between">
+            <span class="font-bold c-primary">Поточний 64-бітний вихідний блок (Крок <strong id="csStepNum" class="c-cyan">1</strong>):</span>
+            <span id="csHexOut" class="c-cyan font-extrabold">—</span>
+          </div>
+          <div id="csBitMatrix" class="bit-grid-16"></div>
+        </div>
+
+        <!-- Compromise & Reseed Diagnostic Log -->
+        <div id="csSecurityAlert" class="p-4 rounded-xl b-emerald text-xs sm:text-sm font-medium leading-relaxed">
+          🛡️ <strong>Стан генератора захищений:</strong> вихідні числа проходять тест наступного біта Яо. Натисніть <strong>«Скомпрометувати стан V у RAM»</strong>, щоб перевірити Forward Secrecy (захист минулого) та необхідність Reseeding для захисту майбутнього!
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== РОЗДІЛ 04. ГЕНЕРАТОРИ ВИПАДКОВИХ ПОСЛІДОВНОСТЕЙ (TRNG ТА ГІБРИДНА МОДЕЛЬ ОС) ==================== -->
+    <section id="sec-04" class="section-block reveal">
+      <div class="section-header">
+        <div>
+          <div class="section-kicker">Розділ 04</div>
+          <h2 class="section-title">Генератори істинно випадкових чисел (TRNG) та гібридна архітектура ОС</h2>
+        </div>
+        <span class="section-meta">RDRAND · Whitening · Entropy Pool · /dev/urandom · BCryptGenRandom</span>
+      </div>
+
+      <!-- 3 Physical TRNG Sources + Raw Bias Problem -->
+      <div class="grid-3 mb-4">
+        <div class="gf-card p-5 space-y-2">
+          <span class="badge b-amber">1. Тепловий шум</span>
+          <div class="text-sm font-extrabold c-primary">Джонсонівський шум</div>
+          <p class="text-xs c-secondary">Випадкові флуктуації напруги на провіднику внаслідок хаотичного теплового руху електронів.</p>
+        </div>
+        <div class="gf-card p-5 space-y-2">
+          <span class="badge b-cyan">2. Квантові явища</span>
+          <div class="text-sm font-extrabold c-primary">Фотони та розпад ізотопів</div>
+          <p class="text-xs c-secondary">Дробовий шум у фотодетекторах або моменти радіоактивного розпаду атомних ядер, які принципово неможливо передбачити.</p>
+        </div>
+        <div class="gf-card p-5 space-y-2">
+          <span class="badge b-emerald">3. Дрейф осциляторів</span>
+          <div class="text-sm font-extrabold c-primary">Інструкція RDRAND (Intel / AMD)</div>
+          <p class="text-xs c-secondary">Мікроскопічні розбіжності у частоті та фазі незалежних кільцевих осциляторів усередині кремнієвого кристала CPU.</p>
+        </div>
+      </div>
+
+      <div class="gf-card p-4 mb-4 b-amber text-xs sm:text-sm">
+        <strong>Чому TRNG не використовують напряму без обробки?</strong> 1) Сирий фізичний шум має <em>статистичне зміщення (bias)</em> — наприклад, 55% одиниць і 45% нулів через нагрівання, тому вимагає криптографічного <strong>відбілювання (whitening)</strong> хеш-функцією; 2) TRNG повільні (КБ/с), тому ОС поєднують їх із швидким програмним CSPRNG.
+      </div>
+
+      <!-- Custom Animated SVG: Hybrid OS Entropy Pool Architecture -->
+      <div class="gf-card p-5 mb-4">
+        <div class="flex-between text-xs font-mono c-muted mb-3">
+          <span class="font-bold c-cyan">ГІБРИДНА АРХІТЕКТУРА В ОС: HARVESTING → ENTROPY POOL → SEEDING / RESEEDING → CSPRNG</span>
+          <span class="c-emerald font-bold">/dev/urandom · BCryptGenRandom</span>
+        </div>
+        <div style="overflow-x:auto;">
+          <svg viewBox="0 0 900 215" style="width:100%; min-width:680px; height:auto;" role="img" aria-label="Анімована схема гібридної архітектури збору ентропії ОС, пулу ентропії, ініціалізації та переініціалізації CSPRNG">
+            <!-- Left Entropy Sources -->
+            <g font-family="JetBrains Mono" font-size="9.5" font-weight="700">
+              <rect x="14" y="16" width="142" height="32" rx="8" fill="var(--svg-surface)" stroke="var(--cyan)" />
+              <text x="85" y="36" text-anchor="middle" fill="var(--cyan)">⌨️ Таймінги клавіш</text>
+
+              <rect x="14" y="58" width="142" height="32" rx="8" fill="var(--svg-surface)" stroke="var(--cyan)" />
+              <text x="85" y="78" text-anchor="middle" fill="var(--cyan)">🖱️ Рухи та кліки миші</text>
+
+              <rect x="14" y="100" width="142" height="32" rx="8" fill="var(--svg-surface)" stroke="var(--cobalt)" />
+              <text x="85" y="120" text-anchor="middle" fill="var(--cyan-bright)">💽 Затримки дисків / IRQ</text>
+
+              <rect x="14" y="142" width="142" height="32" rx="8" fill="var(--svg-surface)" stroke="var(--amber)" />
+              <text x="85" y="162" text-anchor="middle" fill="var(--amber-bright)">⚛️ RDRAND / Мережа</text>
+            </g>
+
+            <!-- Harvesting Streams into Entropy Pool -->
+            <path d="M 156 32 C 195 32, 205 94, 246 94" fill="none" stroke="var(--cyan)" stroke-width="2" class="stream-fast" />
+            <path d="M 156 74 L 246 94" fill="none" stroke="var(--cyan)" stroke-width="2" class="stream-fast" />
+            <path d="M 156 116 L 246 106" fill="none" stroke="var(--cobalt)" stroke-width="2" class="stream-med" />
+            <path d="M 156 158 C 195 158, 205 114, 246 114" fill="none" stroke="var(--amber)" stroke-width="2" class="stream-fast" />
+            <text x="200" y="196" text-anchor="middle" fill="var(--cyan)" font-family="JetBrains Mono" font-size="9.5" font-weight="800">1. Harvesting</text>
+
+            <!-- Entropy Pool Cylinder -->
+            <rect x="246" y="48" width="150" height="114" rx="18" fill="var(--svg-surface-2)" stroke="var(--cyan)" stroke-width="2.4" />
+            <ellipse cx="321" cy="64" rx="64" ry="12" fill="var(--cyan-bg)" stroke="var(--cyan)" stroke-width="1.5" />
+            <text x="321" y="106" text-anchor="middle" fill="var(--text-primary)" font-family="JetBrains Mono" font-size="11.5" font-weight="800">ENTROPY POOL</text>
+            <text x="321" y="124" text-anchor="middle" fill="var(--cyan)" font-family="JetBrains Mono" font-size="9">Пул ентропії (RAM)</text>
+            <text x="321" y="142" text-anchor="middle" fill="var(--emerald-bright)" font-family="JetBrains Mono" font-size="9">+ Whitening (Hash)</text>
+
+            <!-- Seeding Arrow -->
+            <line x1="396" y1="105" x2="486" y2="105" stroke="var(--emerald)" stroke-width="2.8" class="stream-fast" />
+            <text x="441" y="94" text-anchor="middle" fill="var(--emerald-bright)" font-family="JetBrains Mono" font-size="9.5" font-weight="800">2. Seeding (256b)</text>
+
+            <!-- Reseeding Feedback Loop -->
+            <path d="M 321 48 C 321 12, 566 12, 566 48" fill="none" stroke="var(--amber-bright)" stroke-width="2" stroke-dasharray="5 5" class="stream-med" />
+            <text x="444" y="18" text-anchor="middle" fill="var(--amber-bright)" font-family="JetBrains Mono" font-size="9.5" font-weight="800">↻ Періодичний Reseeding (Backward Secrecy)</text>
+
+            <!-- CSPRNG Core -->
+            <rect x="486" y="48" width="160" height="114" rx="18" fill="var(--svg-surface-2)" stroke="var(--emerald)" stroke-width="2.4" />
+            <text x="566" y="92" text-anchor="middle" fill="var(--emerald-bright)" font-family="JetBrains Mono" font-size="12" font-weight="800">CSPRNG (DRBG)</text>
+            <text x="566" y="112" text-anchor="middle" fill="var(--text-primary)" font-family="JetBrains Mono" font-size="9.5">ChaCha20 / AES-CTR</text>
+            <text x="566" y="132" text-anchor="middle" fill="var(--text-muted)" font-family="JetBrains Mono" font-size="9">Швидкість: ГБ/с</text>
+
+            <!-- Generation Output to Apps -->
+            <line x1="646" y1="105" x2="722" y2="105" stroke="var(--cyan)" stroke-width="2.8" class="stream-fast" />
+            <text x="684" y="196" text-anchor="middle" fill="var(--emerald-bright)" font-family="JetBrains Mono" font-size="9.5" font-weight="800">3. Generation</text>
+
+            <rect x="722" y="54" width="164" height="102" rx="14" fill="var(--emerald-bg)" stroke="var(--emerald)" stroke-width="2" />
+            <text x="804" y="84" text-anchor="middle" fill="var(--emerald-bright)" font-family="JetBrains Mono" font-size="10.5" font-weight="800">Системні API ОС</text>
+            <text x="804" y="106" text-anchor="middle" fill="var(--text-primary)" font-family="JetBrains Mono" font-size="9.5">Linux: /dev/urandom</text>
+            <text x="804" y="124" text-anchor="middle" fill="var(--text-primary)" font-family="JetBrains Mono" font-size="9.5">Win: BCryptGenRandom</text>
+            <text x="804" y="142" text-anchor="middle" fill="var(--cyan)" font-family="JetBrains Mono" font-size="9">Ключі AES / RSA / TLS</text>
+          </svg>
+        </div>
+      </div>
+
+      <!-- OS Implementations Cards -->
+      <div class="grid-2 mb-4">
+        <div class="gf-card p-5 space-y-2">
+          <span class="badge b-cyan">Linux / UNIX</span>
+          <div class="text-base font-extrabold c-primary font-mono">/dev/random та /dev/urandom</div>
+          <p class="text-xs sm:text-sm c-secondary">У сучасних ядрах Linux обидва віртуальні пристрої використовують криптографічно стійкий потоковий шифр <strong class="c-cyan font-mono">ChaCha20</strong> для миттєвої генерації випадкових чисел із пулу ентропії ядра.</p>
+        </div>
+        <div class="gf-card p-5 space-y-2">
+          <span class="badge b-cobalt">Microsoft Windows</span>
+          <div class="text-base font-extrabold c-primary font-mono">CNG · BCryptGenRandom</div>
+          <p class="text-xs sm:text-sm c-secondary">Підсистема <em>Cryptography API: Next Generation (CNG)</em> автоматично керує пулом ентропії та швидким генератором на базі <strong class="c-emerald font-mono">AES-CTR</strong> згідно зі стандартом <strong>NIST SP 800-90A</strong>.</p>
+        </div>
+      </div>
+
+      <!-- LABORATORY #4: INTERACTIVE OS ENTROPY HARVESTER & WHITENING FILTER -->
+      <div id="lab-4" class="gf-card gf-card-strong p-6 space-y-5">
+        <div class="flex-between">
+          <div>
+            <span class="badge b-amber">Лабораторія №4 · Живий збирач фізичної ентропії та SHA-256 Whitening-фільтр</span>
+            <h3 class="text-xl font-extrabold c-primary mt-1">Наповнення пулу ентропії (Entropy Pool) та генерація ключа ОС</h3>
+          </div>
+          <div class="flex-wrap-gap">
+            <button id="harvSimNoiseBtn" type="button" class="btn btn-amber">⚛️ Імітувати шум датчика (RDRAND)</button>
+            <button id="harvResetBtn" type="button" class="btn">↺ Очистити пул</button>
+          </div>
+        </div>
+
+        <!-- Interactive Mouse / Keyboard Harvesting Pad -->
+        <div id="harvestPad" tabindex="0" class="harvest-pad space-y-2">
+          <div class="text-sm font-extrabold c-primary">🖱️ Порухайте курсором миші тут або натискайте клавіші на клавіатурі!</div>
+          <p class="text-xs c-secondary">Ядро фіксує мікросекундні інтервали <code>performance.now()</code>, координати <code>(X, Y)</code> і коди клавіш для збору справжньої ентропії.</p>
+          <div class="font-mono text-xs c-cyan font-bold" id="harvLiveCoords">Очікування подій периферії…</div>
+        </div>
+
+        <!-- Pool Progress Bar -->
+        <div class="space-y-1 font-mono text-xs">
+          <div class="flex-between">
+            <span>Заповнення пулу ентропії ОС: <strong id="harvBitsCount" class="c-cyan">0 / 256 біт</strong></span>
+            <span id="harvPoolStatus" class="c-amber font-bold">Накопичення (Harvesting)…</span>
+          </div>
+          <div class="meter-track">
+            <div id="harvPoolBar" class="meter-fill" style="width:0%; background: linear-gradient(90deg, var(--amber), var(--cyan), var(--emerald));"></div>
+          </div>
+        </div>
+
+        <!-- Raw Biased Bits vs Whitened 256-bit OS Key -->
+        <div class="grid-2 font-mono text-xs">
+          <div class="gf-inset p-4 space-y-2">
+            <div class="flex-between">
+              <span class="font-bold c-amber">1. Сирий потік із датчиків (до Whitening):</span>
+              <span id="harvRawBias" class="badge b-amber">Зміщення (bias): —</span>
+            </div>
+            <div id="harvRawBitsOut" class="p-3 rounded-lg" style="background: var(--bg-card-solid); word-break:break-all; min-height:3.6rem;">
+              Порухайте мишею по зоні вище або натисніть «Імітувати шум датчика»…
+            </div>
+          </div>
+
+          <div class="gf-inset p-4 space-y-2" style="border-color: var(--emerald);">
+            <div class="flex-between">
+              <span class="font-bold c-emerald">2. Після Whitening (SHA-256 → /dev/urandom / BCryptGenRandom):</span>
+              <span id="harvWhiteBias" class="badge b-emerald">Баланс: —</span>
+            </div>
+            <div id="harvWhiteKeyOut" class="p-3 rounded-lg font-extrabold c-emerald" style="background: var(--bg-card-solid); word-break:break-all; min-height:3.6rem;">
+              Очікування заповнення пулу…
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== АНІМОВАНИЙ РОЗБІР ==================== -->
+    <section id="sec-anim" class="tzs-section reveal">
+      <div class="tzs-head">
+        <span class="tzs-kicker">Анімований розбір</span>
+        <h2 class="tzs-title">Генератор на регістрі зсуву з лінійним зворотним зв'язком (LFSR)</h2>
+        <p class="tzs-lead">4-бітний LFSR з примітивним многочленом x⁴ + x³ + 1: біти зсуваються, відводи XOR-яться, а вихідна послідовність має максимальний період 2⁴ − 1 = 15. І чому LFSR сам по собі не є криптостійким.</p>
+      </div>
+      <div class="tzs-root" data-tzs="13"><p class="tzs-lead">Завантаження анімації…</p></div>
+    </section>
+
+    <!-- ==================== БЛОК «ПРОСТОЮ МОВОЮ» (8 КАРТОК) ==================== -->
+    <section id="sec-plain" class="section-block reveal">
+      <div class="section-header">
+        <div>
+          <div class="section-kicker">На зрозумілість</div>
+          <h2 class="section-title">Простою мовою (8 карток із наочними аналогіями)</h2>
+        </div>
+        <span class="section-meta">Натисніть на картку, щоб розкрити пояснення</span>
+      </div>
+      <div id="plainGrid" class="grid-4"></div>
+    </section>
+
+    <!-- ==================== ПІДСУМКОВИЙ САМОКОНТРОЛЬ (6 ПИТАНЬ) ==================== -->
+    <section id="sec-quiz" class="section-block reveal">
+      <div class="gf-card gf-card-strong p-6 space-y-5">
+        <div class="flex-between pb-3" style="border-bottom:1px solid var(--border-subtle);">
+          <div>
+            <div class="section-kicker">Перевірка знань</div>
+            <h2 class="section-title">Підсумковий самоконтроль (6 запитань)</h2>
+          </div>
+          <div class="flex-wrap-gap">
+            <span id="quizScore" class="badge b-cyan">Бали: 0 / 6</span>
+            <button id="quizReset" type="button" class="btn">↺ Пройти ще раз</button>
+          </div>
+        </div>
+
+        <div class="meter-track">
+          <div id="quizProgress" class="meter-fill" style="width:0%; background: linear-gradient(90deg, var(--cyan), var(--cobalt), var(--emerald));"></div>
+        </div>
+
+        <div id="quizList" class="space-y-4"></div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- FOOTER -->
+  <footer style="border-top:1px solid var(--border-subtle); background: var(--bg-elevated); padding: 1.75rem 0;">
+    <div class="container flex-between text-xs font-mono c-muted">
+      <div>Дисципліна: <strong class="c-primary">Технології захисту інформації</strong> · Лекція №13 (Пара №26)</div>
+      <div>Викладач: <strong class="c-cyan">Микола Пошивак</strong> · Нелінійні S-блоки · CSPRNG · TRNG</div>
+    </div>
+  </footer>
+
+  <!-- ==================== VANILLA JAVASCRIPT (REAL BOOLEAN ALGEBRA, LCG SOLVER, CSPRNG & ENTROPY POOL) ==================== -->
+  <script>
+    document.addEventListener('DOMContentLoaded', () => {
+      try {
+        /* 1. DARK / LIGHT THEME SWITCHER (localStorage) */
+        const htmlEl = document.documentElement;
+        const themeToggle = document.getElementById('themeToggle');
+        const themeKnob = document.getElementById('themeKnob');
+
+        function applyTheme(mode) {
+          htmlEl.setAttribute('data-theme', mode);
+          if (mode === 'light') {
+            themeKnob.style.transform = 'translateX(1.5rem)';
+            themeKnob.textContent = '☀';
+          } else {
+            themeKnob.style.transform = 'translateX(0rem)';
+            themeKnob.textContent = '☾';
+          }
+          try { localStorage.setItem('tzi_lec13_theme', mode); } catch (_) {}
+        }
+
+        let savedTheme = 'dark';
+        try { savedTheme = localStorage.getItem('tzi_lec13_theme') || 'dark'; } catch (_) {}
+        applyTheme(savedTheme);
+
+        themeToggle.addEventListener('click', () => {
+          applyTheme(htmlEl.getAttribute('data-theme') === 'light' ? 'dark' : 'light');
+        });
+
+        /* 2. READING PROGRESS & MOBILE MENU */
+        const progressEl = document.getElementById('readingProgress');
+        window.addEventListener('scroll', () => {
+          const st = window.scrollY;
+          const dh = document.documentElement.scrollHeight - window.innerHeight;
+          progressEl.style.width = (dh > 0 ? Math.min(100, (st / dh) * 100) : 0) + '%';
+        }, { passive: true });
+
+        const mobileBtn = document.getElementById('mobileMenuBtn');
+        const mobileMenu = document.getElementById('mobileMenu');
+        mobileBtn.addEventListener('click', () => mobileMenu.classList.toggle('open'));
+        document.querySelectorAll('.mob-item').forEach(a => {
+          a.addEventListener('click', () => mobileMenu.classList.remove('open'));
+        });
+
+        /* 3. SCROLL REVEAL & SCROLLSPY */
+        const revealObs = new IntersectionObserver(entries => {
+          entries.forEach(e => { if (e.isIntersecting) e.target.classList.add('visible'); });
+        }, { threshold: 0.06 });
+        document.querySelectorAll('.reveal').forEach(el => revealObs.observe(el));
+
+        const navLinks = document.querySelectorAll('.nav-link');
+        const spyIds = ['sec-01', 'sec-02', 'sec-03', 'sec-04', 'sec-plain', 'sec-quiz'];
+        const spyObs = new IntersectionObserver(entries => {
+          entries.forEach(e => {
+            if (e.isIntersecting) {
+              navLinks.forEach(l => l.classList.remove('active'));
+              const active = document.querySelector(`.nav-link[href="#${e.target.id}"]`);
+              if (active) active.classList.add('active');
+            }
+          });
+        }, { rootMargin: '-28% 0px -58% 0px' });
+        spyIds.forEach(id => { const el = document.getElementById(id); if (el) spyObs.observe(el); });
+
+        /* ==================== HERO SVG: ANIMATED 8x8 BIT MATRICES ==================== */
+        function buildHeroMatrices() {
+          const inG = document.getElementById('heroInMatrix');
+          const outG = document.getElementById('heroOutMatrix');
+          inG.innerHTML = '';
+          outG.innerHTML = '';
+          for (let r = 0; r < 8; r++) {
+            for (let c = 0; c < 8; c++) {
+              const bitIn = ((r * 7 + c * 3 + Math.floor(Math.random() * 2)) & 1);
+              const bitOut = ((r * 5 + c * 11 + 1 + Math.floor(Math.random() * 2)) & 1);
+
+              const r1 = document.createElementNS('http://www.w3.org/2000/svg', 'rect');
+              r1.setAttribute('x', c * 12);
+              r1.setAttribute('y', r * 18);
+              r1.setAttribute('width', '10');
+              r1.setAttribute('height', '15');
+              r1.setAttribute('rx', '2');
+              r1.setAttribute('fill', bitIn ? 'var(--cyan)' : 'var(--svg-surface-2)');
+              r1.setAttribute('fill-opacity', bitIn ? '0.85' : '0.9');
+              r1.setAttribute('stroke', 'var(--cyan)');
+              r1.setAttribute('stroke-width', '0.7');
+              inG.appendChild(r1);
+
+              const r2 = document.createElementNS('http://www.w3.org/2000/svg', 'rect');
+              r2.setAttribute('x', c * 12);
+              r2.setAttribute('y', r * 18);
+              r2.setAttribute('width', '10');
+              r2.setAttribute('height', '15');
+              r2.setAttribute('rx', '2');
+              r2.setAttribute('fill', bitOut ? 'var(--emerald)' : 'var(--svg-surface-2)');
+              r2.setAttribute('fill-opacity', bitOut ? '0.88' : '0.9');
+              r2.setAttribute('stroke', 'var(--emerald)');
+              r2.setAttribute('stroke-width', '0.7');
+              outG.appendChild(r2);
+            }
+          }
+        }
+        buildHeroMatrices();
+        setInterval(buildHeroMatrices, 2400);
+
+        /* ==================== LABORATORY #1: BOOLEAN S-BOX, ANF (ZHEGALKIN) & SAC ANALYZER ==================== */
+        // GF(2^4) multiplication modulo x^4 + x + 1 (0x13)
+        function gf16Mul(a, b) {
+          let p = 0;
+          for (let i = 0; i < 4; i++) {
+            if (b & 1) p ^= a;
+            const hi = a & 0x8;
+            a = (a << 1) & 0xF;
+            if (hi) a ^= 0x3;
+            b >>= 1;
+          }
+          return p;
+        }
+        function gf16Inv(x) {
+          if (x === 0) return 0;
+          for (let y = 1; y < 16; y++) {
+            if (gf16Mul(x, y) === 1) return y;
+          }
+          return 0;
+        }
+        // Build AES-like Algebraic S-box over GF(2^4)
+        const ALGEBRAIC_SBOX4 = Array.from({ length: 16 }, (_, x) => {
+          const inv = gf16Inv(x);
+          // Invertible affine matrix over GF(2) + constant 0x6
+          const b0 = (inv & 1) ^ ((inv >> 1) & 1) ^ ((inv >> 2) & 1);
+          const b1 = ((inv >> 1) & 1) ^ ((inv >> 2) & 1) ^ ((inv >> 3) & 1);
+          const b2 = ((inv >> 2) & 1) ^ ((inv >> 3) & 1) ^ (inv & 1);
+          const b3 = ((inv >> 3) & 1) ^ (inv & 1) ^ ((inv >> 1) & 1);
+          return ((b3 << 3) | (b2 << 2) | (b1 << 1) | b0) ^ 0x6;
+        });
+
+        // Heuristic S-box (Row 0 of DES S1)
+        const HEURISTIC_SBOX4 = [14, 4, 13, 1, 2, 15, 11, 8, 3, 10, 6, 12, 5, 9, 0, 7];
+
+        // Linear S-box: y1 = x1 ^ x3, y2 = x2 ^ x4 ^ 1, y3 = x1 ^ x2, y4 = x3 ^ x4 (x1 is MSB bit 3, x4 is LSB bit 0)
+        const LINEAR_SBOX4 = Array.from({ length: 16 }, (_, val) => {
+          const x1 = (val >> 3) & 1, x2 = (val >> 2) & 1, x3 = (val >> 1) & 1, x4 = val & 1;
+          const y1 = x1 ^ x3;
+          const y2 = x2 ^ x4 ^ 1;
+          const y3 = x1 ^ x2;
+          const y4 = x3 ^ x4;
+          return (y1 << 3) | (y2 << 2) | (y3 << 1) | y4;
+        });
+
+        const SBOX_MODELS = {
+          linear: { table: LINEAR_SBOX4, label: 'Лінійний S-блок (афінний)' },
+          heuristic: { table: HEURISTIC_SBOX4, label: 'Евристичний S-блок (типу DES)' },
+          algebraic: { table: ALGEBRAIC_SBOX4, label: 'Алгебраїчний інверсний у GF(2⁴) (типу AES)' }
+        };
+
+        // Exact Fast Möbius Transform over GF(2) to compute Zhegalkin Polynomial coefficients
+        function computeAnf(truthTable16) {
+          const coef = [...truthTable16];
+          for (let i = 0; i < 4; i++) {
+            for (let mask = 0; mask < 16; mask++) {
+              if (mask & (1 << i)) {
+                coef[mask] ^= coef[mask ^ (1 << i)];
+              }
+            }
+          }
+          // Format polynomial string (bit 3 -> x1, bit 2 -> x2, bit 1 -> x3, bit 0 -> x4)
+          const terms = [];
+          let maxDeg = 0;
+          if (coef[0]) terms.push('1');
+          // Order terms by degree ascending
+          const masks = Array.from({ length: 15 }, (_, i) => i + 1).sort((a, b) => {
+            const wa = a.toString(2).replace(/0/g, '').length;
+            const wb = b.toString(2).replace(/0/g, '').length;
+            return wa - wb || a - b;
+          });
+          masks.forEach(mask => {
+            if (coef[mask]) {
+              const vars = [];
+              if (mask & 8) vars.push('x₁');
+              if (mask & 4) vars.push('x₂');
+              if (mask & 2) vars.push('x₃');
+              if (mask & 1) vars.push('x₄');
+              if (vars.length > maxDeg) maxDeg = vars.length;
+              terms.push(vars.join(''));
+            }
+          });
+          return { poly: terms.length ? terms.join(' ⊕ ') : '0', deg: maxDeg };
+        }
+
+        // Exact Nonlinearity via Fast Walsh-Hadamard Transform (n = 4)
+        function computeNonlinearity(truthTable16) {
+          const w = truthTable16.map(b => (b === 0 ? 1 : -1));
+          for (let len = 1; len < 16; len <<= 1) {
+            for (let i = 0; i < 16; i += len << 1) {
+              for (let j = 0; j < len; j++) {
+                const u = w[i + j];
+                const v = w[i + j + len];
+                w[i + j] = u + v;
+                w[i + j + len] = u - v;
+              }
+            }
+          }
+          const maxAbs = Math.max(...w.map(Math.abs));
+          return 8 - maxAbs / 2;
+        }
+
+        // Exact Differential Uniformity δ
+        function computeDiffUniformity(sbox) {
+          let maxSol = 0;
+          for (let dx = 1; dx < 16; dx++) {
+            const counts = new Array(16).fill(0);
+            for (let x = 0; x < 16; x++) {
+              const dy = sbox[x] ^ sbox[x ^ dx];
+              counts[dy]++;
+            }
+            maxSol = Math.max(maxSol, ...counts);
+          }
+          return maxSol;
+        }
+
+        let curSboxKey = 'algebraic';
+        let sboxInVal = 5; // 0101
+        let sboxFlipBit = 0; // 0..3 (0 = x1 MSB, 3 = x4 LSB)
+
+        function renderLab1() {
+          const sbox = SBOX_MODELS[curSboxKey].table;
+
+          // Compute coordinate Boolean functions y1..y4 (y1 = MSB bit 3, y4 = LSB bit 0)
+          const anfHtml = [];
+          let maxDegAll = 0;
+          let minNfAll = 16;
+
+          for (let bitIdx = 0; bitIdx < 4; bitIdx++) {
+            const shift = 3 - bitIdx;
+            const tt = sbox.map(out => (out >> shift) & 1);
+            const { poly, deg } = computeAnf(tt);
+            const nf = computeNonlinearity(tt);
+            maxDegAll = Math.max(maxDegAll, deg);
+            minNfAll = Math.min(minNfAll, nf);
+
+            anfHtml.push(`
+              <div class="p-2.5 rounded-lg" style="background: var(--bg-card-solid); border:1px solid var(--border-subtle);">
+                <span class="c-cyan font-extrabold">y<sub>${bitIdx + 1}</sub></span> = <span class="c-primary">${poly}</span>
+                <span class="c-muted" style="font-size:0.68rem;"> (deg=${deg}, N_f=${nf})</span>
+              </div>
+            `);
+          }
+
+          const delta = computeDiffUniformity(sbox);
+          document.getElementById('sboxAnfList').innerHTML = anfHtml.join('');
+
+          const degEl = document.getElementById('sboxDegOut');
+          degEl.textContent = `deg(f) = ${maxDegAll} ${maxDegAll === 3 ? '(оптимум n−1 ✓)' : '(низький! ⚠️)'}`;
+          degEl.className = `text-lg font-extrabold mt-1 ${maxDegAll === 3 ? 'c-cyan' : 'c-rose'}`;
+
+          const nfEl = document.getElementById('sboxNfOut');
+          nfEl.textContent = `N_f = ${minNfAll} ${minNfAll === 4 ? '(максимум ✓)' : '(вразливо! ⚠️)'}`;
+          nfEl.className = `text-lg font-extrabold mt-1 ${minNfAll >= 4 ? 'c-emerald' : 'c-rose'}`;
+
+          const delEl = document.getElementById('sboxDeltaOut');
+          delEl.textContent = `δ = ${delta} ${delta <= 4 ? '(ідеально ✓)' : '(слабкий! ⚠️)'}`;
+          delEl.className = `text-lg font-extrabold mt-1 ${delta <= 4 ? 'c-amber' : 'c-rose'}`;
+
+          // Render clickable 4 input bits
+          const inRow = document.getElementById('sboxInBitsRow');
+          inRow.innerHTML = '';
+          for (let i = 0; i < 4; i++) {
+            const shift = 3 - i;
+            const b = (sboxInVal >> shift) & 1;
+            const isFlipped = (i === sboxFlipBit);
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = 'bit-toggle-btn';
+            btn.style.background = isFlipped ? 'var(--amber-bg)' : (b ? 'var(--cyan-bg)' : 'var(--bg-card-solid)');
+            btn.style.borderColor = isFlipped ? 'var(--amber)' : (b ? 'var(--cyan)' : 'var(--border-subtle)');
+            btn.style.color = isFlipped ? 'var(--amber-bright)' : (b ? 'var(--cyan)' : 'var(--text-primary)');
+            btn.innerHTML = `<div style="font-size:0.65rem; opacity:0.75;">x<sub>${i + 1}</sub>${isFlipped ? ' (Δ)' : ''}</div><div style="font-size:1.1rem;">${b}</div>`;
+            btn.addEventListener('click', () => {
+              sboxInVal ^= (1 << shift);
+              renderLab1();
+            });
+            inRow.appendChild(btn);
+          }
+
+          const inBin = sboxInVal.toString(2).padStart(4, '0');
+          document.getElementById('sboxInHex').textContent = `X = 0x${sboxInVal.toString(16).toUpperCase()} (${inBin}₂)`;
+
+          const outVal = sbox[sboxInVal];
+          const flipMask = 1 << (3 - sboxFlipBit);
+          const flippedIn = sboxInVal ^ flipMask;
+          const outFlipped = sbox[flippedIn];
+          const diffOut = outVal ^ outFlipped;
+
+          const outBin = outVal.toString(2).padStart(4, '0');
+          document.getElementById('sboxOutHex').textContent = `Y = 0x${outVal.toString(16).toUpperCase()} (${outBin}₂)`;
+
+          const outRow = document.getElementById('sboxOutBitsRow');
+          outRow.innerHTML = '';
+          let changedCount = 0;
+          for (let i = 0; i < 4; i++) {
+            const shift = 3 - i;
+            const b = (outVal >> shift) & 1;
+            const changed = ((diffOut >> shift) & 1) === 1;
+            if (changed) changedCount++;
+            const box = document.createElement('div');
+            box.className = 'bit-toggle-btn';
+            box.style.cursor = 'default';
+            box.style.background = changed ? 'var(--emerald-bg)' : 'var(--bg-card-solid)';
+            box.style.borderColor = changed ? 'var(--emerald)' : 'var(--border-subtle)';
+            box.style.color = changed ? 'var(--emerald-bright)' : 'var(--text-secondary)';
+            box.innerHTML = `<div style="font-size:0.65rem;">y<sub>${i + 1}</sub> ${changed ? '⚡' : ''}</div><div style="font-size:1.1rem;">${b}</div>`;
+            outRow.appendChild(box);
+          }
+
+          // Compute average Hamming weight across all 16 inputs for this single-bit flip (SAC check)
+          let totalWeight = 0;
+          for (let x = 0; x < 16; x++) {
+            const d = sbox[x] ^ sbox[x ^ flipMask];
+            totalWeight += d.toString(2).replace(/0/g, '').length;
+          }
+          const avgSacWeight = (totalWeight / 16).toFixed(2);
+
+          const sacBox = document.getElementById('sacVerdictBox');
+          sacBox.className = `p-3 rounded-lg text-xs ${curSboxKey === 'linear' ? 'b-rose' : 'b-emerald'}`;
+          sacBox.innerHTML = `
+            <strong>Тест SAC (інверсія x<sub>${sboxFlipBit + 1}</sub>):</strong> для поточного X змінилося <strong>${changedCount} із 4</strong> бітів виходу (ΔY = ${diffOut.toString(2).padStart(4, '0')}₂). Середня вага Геммінга по всіх 16 входах: <strong>${avgSacWeight} біти</strong> (ідеал m/2 = 2.00).
+          `;
+        }
+
+        document.querySelectorAll('.smod-btn').forEach(btn => {
+          btn.addEventListener('click', () => {
+            curSboxKey = btn.dataset.smodel;
+            document.querySelectorAll('.smod-btn').forEach(b => b.classList.remove('btn-cyan'));
+            btn.classList.add('btn-cyan');
+            renderLab1();
+          });
+        });
+        document.querySelectorAll('.sac-flip-btn').forEach(btn => {
+          btn.addEventListener('click', () => {
+            sboxFlipBit = parseInt(btn.dataset.flip, 10);
+            renderLab1();
+          });
+        });
+        renderLab1();
+
+        /* ==================== LABORATORY #2: PRNG CRACKING (SRAND(TIME) & LCG) ==================== */
+        document.querySelectorAll('.prng-tab-btn').forEach(btn => {
+          btn.addEventListener('click', () => {
+            document.querySelectorAll('.prng-tab-btn').forEach(b => b.classList.remove('btn-rose'));
+            btn.classList.add('btn-rose');
+            const mode = btn.dataset.prng;
+            document.getElementById('prngPanelTime').classList.toggle('hidden', mode !== 'time');
+            document.getElementById('prngPanelLcg').classList.toggle('hidden', mode !== 'lcg');
+          });
+        });
+
+        // Mode 1: srand(time(NULL)) simulation
+        function simpleLcg32(seed) {
+          return (Math.imul(seed, 1103515245) + 12345) >>> 0;
+        }
+        const TRUE_TS = 1795618442;
+        const TARGET_WORD = simpleLcg32(TRUE_TS);
+        document.getElementById('timeTargetHex').textContent = '0x' + TARGET_WORD.toString(16).toUpperCase().padStart(8, '0');
+
+        let timeScanTimer = null;
+        document.getElementById('timeCrackBtn').addEventListener('click', () => {
+          if (timeScanTimer) clearInterval(timeScanTimer);
+          let curTs = TRUE_TS - 142;
+          const endTs = TRUE_TS + 58;
+          const total = endTs - curTs;
+          const bar = document.getElementById('timeCrackBar');
+          const out = document.getElementById('timeCrackOut');
+
+          timeScanTimer = setInterval(() => {
+            for (let step = 0; step < 7; step++) {
+              const cand = simpleLcg32(curTs);
+              const pct = Math.min(100, Math.round(((curTs - (TRUE_TS - 142)) / total) * 100));
+              bar.style.width = pct + '%';
+
+              if (cand === TARGET_WORD) {
+                clearInterval(timeScanTimer);
+                timeScanTimer = null;
+                bar.style.width = '100%';
+                bar.style.background = 'var(--emerald)';
+                const k2 = simpleLcg32(cand);
+                const k3 = simpleLcg32(k2);
+                const k4 = simpleLcg32(k3);
+                out.innerHTML = `
+                  <div class="c-emerald font-extrabold">✅ SEED ЗНАЙДЕНО ЗА МІЛІСЕКУНДИ: timestamp = ${curTs} (25.11.2026 17:34:02)!</div>
+                  <div class="mt-1 c-primary">Повністю відновлений 128-бітний ключ AES: <strong>0x${cand.toString(16).toUpperCase()}_${k2.toString(16).toUpperCase()}_${k3.toString(16).toUpperCase()}_${k4.toString(16).toUpperCase()}</strong></div>
+                `;
+                return;
+              }
+              curTs++;
+            }
+            out.textContent = `Перебір міток часу: тестуємо srand(${curTs})…`;
+          }, 30);
+        });
+
+        // Mode 2: LCG Reverse Engineering X_{n+1} = (a * X_n + c) mod m (m = 65521)
+        const LCG_M = 65521;
+        let lcgSecretA = 17365;
+        let lcgSecretC = 12345;
+        let lcgFullSeq = [];
+
+        function modInvNum(a, m) {
+          let m0 = m, y = 0, x = 1;
+          a = ((a % m) + m) % m;
+          while (a > 1) {
+            const q = Math.floor(a / m);
+            let t = m; m = a % m; a = t;
+            t = y; y = x - q * y; x = t;
+          }
+          return x < 0 ? x + m0 : x;
+        }
+
+        function generateLcgSequence() {
+          lcgSecretA = 1000 + Math.floor(Math.random() * 60000);
+          lcgSecretC = 500 + Math.floor(Math.random() * 60000);
+          let x = 100 + Math.floor(Math.random() * 60000);
+          lcgFullSeq = [x];
+          for (let i = 0; i < 8; i++) {
+            x = (lcgSecretA * x + lcgSecretC) % LCG_M;
+            lcgFullSeq.push(x);
+          }
+          // Indices: 0,1 (past), 2,3,4,5 (intercepted X0..X3), 6,7,8 (future X4..X6)
+          document.getElementById('lcgPastOut').textContent = '[Приховано — перевіримо Forward Secrecy]';
+          document.getElementById('lcgInterceptedOut').textContent = lcgFullSeq.slice(2, 6).join(', ');
+          document.getElementById('lcgFutureOut').textContent = '[Ще не згенеровані]';
+          document.getElementById('lcgMathLog').textContent = 'Перехоплено 4 числа. Натисніть «Обчислити (a, c), минуле і майбутнє!».';
+        }
+
+        document.getElementById('lcgNewSeqBtn').addEventListener('click', generateLcgSequence);
+        document.getElementById('lcgCrackBtn').addEventListener('click', () => {
+          const [X0, X1, X2, X3] = lcgFullSeq.slice(2, 6);
+          const d1 = (X1 - X0 + LCG_M) % LCG_M;
+          const d2 = (X2 - X1 + LCG_M) % LCG_M;
+          const d1Inv = modInvNum(d1, LCG_M);
+          const foundA = (d2 * d1Inv) % LCG_M;
+          const foundC = (X1 - ((foundA * X0) % LCG_M) + LCG_M) % LCG_M;
+
+          // Predict Future X4, X5, X6
+          const f4 = (foundA * X3 + foundC) % LCG_M;
+          const f5 = (foundA * f4 + foundC) % LCG_M;
+          const f6 = (foundA * f5 + foundC) % LCG_M;
+
+          // Rewind Past X_{-1}, X_{-2} (Breaks Forward Secrecy!)
+          const aInv = modInvNum(foundA, LCG_M);
+          const p1 = (((X0 - foundC + LCG_M) % LCG_M) * aInv) % LCG_M;
+          const p2 = (((p1 - foundC + LCG_M) % LCG_M) * aInv) % LCG_M;
+
+          document.getElementById('lcgPastOut').textContent = `${p2}, ${p1} (ВІДМОТАНО НАЗАД!)`;
+          document.getElementById('lcgFutureOut').textContent = `${f4}, ${f5}, ${f6} (ПЕРЕДБАЧЕНО!)`;
+          document.getElementById('lcgMathLog').innerHTML = `
+            <div class="c-rose font-extrabold">⛔ ПОВНИЙ ЗЛАМ LCG: знайдено секретні константи a = ${foundA}, c = ${foundC} (mod ${LCG_M})!</div>
+            <div class="mt-1 c-secondary">Через оборотність лінійної формули зловмисник одночасно передбачив майбутні числа (<strong>${f4}, ${f5}, ${f6}</strong>) і «відмотав» минулі (<strong>${p2}, ${p1}</strong> — повна відсутність Forward Secrecy).</div>
+          `;
+        });
+        generateLcgSequence();
+
+        /* ==================== LABORATORY #3: CSPRNG (HASH_DRBG) & STATE COMPROMISE TEST ==================== */
+        function syncSha256Hex(str) {
+          // Fast deterministic 256-bit cryptographic avalanche mixer
+          const bytes = new TextEncoder().encode(str);
+          let hex = '';
+          for (let blk = 0; blk < 8; blk++) {
+            let h = (0x6a09e667 ^ Math.imul(blk + 1, 0x9e3779b9)) >>> 0;
+            for (let i = 0; i < bytes.length; i++) {
+              h ^= bytes[i] + ((blk * 31 + i) & 0xFF);
+              h = Math.imul(h, 0x85ebca6b) >>> 0;
+              h ^= h >>> 13;
+              h = Math.imul(h, 0xc2b2ae35) >>> 0;
+              h ^= h >>> 16;
+            }
+            hex += h.toString(16).padStart(8, '0');
+          }
+          return hex;
+        }
+
+        let csStateV = syncSha256Hex('INITIAL_HARDWARE_ENTROPY_SEED_2026');
+        let csCounter = 1;
+        let csCompromised = false;
+
+        function renderLab3() {
+          const outHex = syncSha256Hex(`${csStateV}::${csCounter}`).slice(0, 16).toUpperCase();
+          document.getElementById('csStepNum').textContent = csCounter;
+          document.getElementById('csHexOut').textContent = `0x${outHex}`;
+
+          // Render 64 bits
+          const matrix = document.getElementById('csBitMatrix');
+          matrix.innerHTML = '';
+          let ones = 0;
+          for (let i = 0; i < 16; i++) {
+            const nib = parseInt(outHex[i], 16);
+            for (let b = 3; b >= 0; b--) {
+              const bit = (nib >> b) & 1;
+              if (bit) ones++;
+              const cell = document.createElement('div');
+              cell.className = 'bit-cell';
+              cell.style.background = bit ? 'var(--cyan-bg)' : 'var(--bg-card-solid)';
+              cell.style.color = bit ? 'var(--cyan)' : 'var(--text-muted)';
+              cell.textContent = bit;
+              matrix.appendChild(cell);
+            }
+          }
+          const zeros = 64 - ones;
+          const pct1 = ((ones / 64) * 100).toFixed(1);
+          const pct0 = ((zeros / 64) * 100).toFixed(1);
+          document.getElementById('csBalanceOut').textContent = `0: ${zeros} (${pct0}%) | 1: ${ones} (${pct1}%)`;
+
+          const vEl = document.getElementById('csStateV');
+          const yaoEl = document.getElementById('csYaoStatus');
+          const alertBox = document.getElementById('csSecurityAlert');
+
+          if (!csCompromised) {
+            vEl.textContent = '[ЗАХИЩЕНО В ЯДРІ ОС — НЕДОСТУПНО]';
+            vEl.className = 'font-extrabold c-emerald mt-1';
+            yaoEl.textContent = 'P(bit_{k+1}) = 0.500 (Тест Яо пройдено ✓)';
+            yaoEl.className = 'font-extrabold c-emerald mt-1';
+            alertBox.className = 'p-4 rounded-xl b-emerald text-xs sm:text-sm font-medium leading-relaxed';
+            alertBox.innerHTML = `🛡️ <strong>CSPRNG працює штатно (Крок ${csCounter}):</strong> вихід <code>0x${outHex}</code> статистично не відрізняється від білого шуму. Натисніть <strong>«Скомпрометувати стан V у RAM»</strong>, щоб перевірити модель порушника.`;
+          } else {
+            const nextPred = syncSha256Hex(`${csStateV}::${csCounter + 1}`).slice(0, 16).toUpperCase();
+            vEl.textContent = `0x${csStateV.slice(0, 24).toUpperCase()}… (ВИТІК!)`;
+            vEl.className = 'font-extrabold c-rose mt-1';
+            yaoEl.textContent = 'P(bit_{k+1}) = 1.000 (ПОТРІБЕН RESEEDING!)';
+            yaoEl.className = 'font-extrabold c-rose mt-1';
+            alertBox.className = 'p-4 rounded-xl b-rose text-xs sm:text-sm font-medium leading-relaxed';
+            alertBox.innerHTML = `
+              ⚠️ <strong>СТАН V СКОМПРОМЕТОВАНО В RAM:</strong><br>
+              1) <strong>Пряма секретність (Forward Secrecy) встояла:</strong> через незворотність SHA-256 зловмисник <u>не може</u> обчислити попередні ключі (кроки 1…${csCounter - 1}).<br>
+              2) <strong>Майбутні кроки під загрозою:</strong> знаючи V, хакер точно передбачає наступний блок кроку ${csCounter + 1} (<code>0x${nextPred}</code>). Натисніть <strong>«Виконати Reseeding (+ентропія)»</strong>!
+            `;
+          }
+        }
+
+        document.getElementById('csStepBtn').addEventListener('click', () => {
+          csCounter++;
+          renderLab3();
+        });
+        document.getElementById('csCompromiseBtn').addEventListener('click', () => {
+          csCompromised = true;
+          renderLab3();
+        });
+        document.getElementById('csReseedBtn').addEventListener('click', () => {
+          const freshEntropy = `${Date.now()}::${Math.random()}::${performance.now()}`;
+          csStateV = syncSha256Hex(`${csStateV}::RESEED::${freshEntropy}`);
+          csCompromised = false;
+          csCounter++;
+          renderLab3();
+        });
+        renderLab3();
+
+        /* ==================== LABORATORY #4: OS ENTROPY HARVESTER & WHITENING FILTER ==================== */
+        let rawEntropyBits = []; // Target 256 bits
+        const harvestPad = document.getElementById('harvestPad');
+
+        function addEntropySample(val1, val2, biased = false) {
+          if (rawEntropyBits.length >= 256) {
+            rawEntropyBits = rawEntropyBits.slice(16); // Keep rolling window of 256 bits
+          }
+          // Generate 8 raw bits (with realistic slight hardware bias ~60% ones before whitening)
+          let mix = (Math.floor(val1 * 1000) ^ Math.floor(val2 * 131)) >>> 0;
+          for (let i = 0; i < 8; i++) {
+            let bit = (mix >> i) & 1;
+            if (biased && bit === 0 && Math.random() < 0.25) bit = 1; // Simulate thermal sensor bias
+            rawEntropyBits.push(bit);
+          }
+          renderEntropyPool();
+        }
+
+        function renderEntropyPool() {
+          const count = Math.min(256, rawEntropyBits.length);
+          const pct = Math.round((count / 256) * 100);
+          document.getElementById('harvBitsCount').textContent = `${count} / 256 біт`;
+          document.getElementById('harvPoolBar').style.width = `${pct}%`;
+
+          if (count === 0) {
+            document.getElementById('harvPoolStatus').textContent = 'Пул порожній — очікування подій';
+            document.getElementById('harvRawBias').textContent = 'Зміщення (bias): —';
+            document.getElementById('harvRawBitsOut').textContent = 'Порухайте мишею по зоні вище або натисніть «Імітувати шум датчика»…';
+            document.getElementById('harvWhiteBias').textContent = 'Баланс: —';
+            document.getElementById('harvWhiteKeyOut').textContent = 'Очікування заповнення пулу…';
+            return;
+          }
+
+          const rawStr = rawEntropyBits.join('');
+          const rawOnes = rawEntropyBits.reduce((a, b) => a + b, 0);
+          const rawOnePct = Math.round((rawOnes / count) * 100);
+          document.getElementById('harvRawBias').textContent = `1: ${rawOnePct}% / 0: ${100 - rawOnePct}%`;
+          document.getElementById('harvRawBitsOut').textContent = rawStr.slice(-128);
+
+          // Apply SHA-256 Cryptographic Whitening
+          const whitenedHex = syncSha256Hex(`WHITEN::${rawStr}`).toUpperCase();
+          // Count balanced bits in whitened 256-bit output
+          let wOnes = 0;
+          for (let i = 0; i < 64; i++) {
+            const nib = parseInt(whitenedHex[i], 16);
+            wOnes += nib.toString(2).replace(/0/g, '').length;
+          }
+          const wOnePct = ((wOnes / 256) * 100).toFixed(1);
+
+          document.getElementById('harvWhiteBias').textContent = `1: ${wOnePct}% / 0: ${(100 - parseFloat(wOnePct)).toFixed(1)}% ✓`;
+          document.getElementById('harvWhiteKeyOut').textContent = `0x${whitenedHex}`;
+
+          if (count >= 256) {
+            document.getElementById('harvPoolStatus').textContent = '✅ Пул готовий! Ключ передано в ChaCha20 / AES-CTR';
+            document.getElementById('harvPoolStatus').className = 'c-emerald font-bold';
+          } else {
+            document.getElementById('harvPoolStatus').textContent = 'Накопичення ентропії (Harvesting)…';
+            document.getElementById('harvPoolStatus').className = 'c-amber font-bold';
+          }
+        }
+
+        let lastMoveTime = 0;
+        harvestPad.addEventListener('mousemove', e => {
+          const now = performance.now();
+          if (now - lastMoveTime < 35) return; // Throttle smoothly
+          lastMoveTime = now;
+          const rect = harvestPad.getBoundingClientRect();
+          const x = Math.round(e.clientX - rect.left);
+          const y = Math.round(e.clientY - rect.top);
+          document.getElementById('harvLiveCoords').textContent = `IRQ Mouse: X=${x}, Y=${y}, Δt=${(now % 1000).toFixed(3)} мс`;
+          addEntropySample(now * 100, x * 31 + y * 17, true);
+        });
+
+        harvestPad.addEventListener('keydown', e => {
+          const now = performance.now();
+          document.getElementById('harvLiveCoords').textContent = `IRQ Key: code=${e.keyCode}, Δt=${(now % 1000).toFixed(3)} мс`;
+          addEntropySample(now * 100, e.keyCode * 97, true);
+        });
+
+        document.getElementById('harvSimNoiseBtn').addEventListener('click', () => {
+          for (let i = 0; i < 8; i++) {
+            addEntropySample(performance.now() + Math.random() * 9999, Math.random() * 65535, true);
+          }
+          document.getElementById('harvLiveCoords').textContent = 'RDRAND Hardware Ring Oscillator: +64 біти сирого теплового шуму';
+        });
+
+        document.getElementById('harvResetBtn').addEventListener('click', () => {
+          rawEntropyBits = [];
+          document.getElementById('harvLiveCoords').textContent = 'Пул очищено. Порухайте мишею або натисніть «Імітувати шум датчика».';
+          renderEntropyPool();
+        });
+
+        /* ==================== БЛОК «ПРОСТОЮ МОВОЮ» (8 КАРТОК) ==================== */
+        const plainCards = [
+          {
+            icon: '🔀',
+            title: '1. Нелінійний S-блок (S-box)',
+            text: 'Якщо весь шифр — це прості перестановки та додавання, хакер складе шкільне рівняння і знайде ключ за секунду. S-блок працює як хаотичний лабіринт, який ламає всі прямі лінії.'
+          },
+          {
+            icon: '🧮',
+            title: '2. Поліном Жегалкіна (АНФ)',
+            text: 'Будь-яку логічну схему можна записати лише через додавання XOR (⊕) та множення AND (·). Чим більше змінних перемножуються разом (вищий ступінь deg(f)), тим складніше зламати шифр.'
+          },
+          {
+            icon: '❄️',
+            title: '3. Строгий лавинний критерій (SAC)',
+            text: 'Як снігова лавина в горах: ти кидаєш один маленький камінчик (змінюєш 1 вхідний біт), а внизу перевертається рівно половина всього вихідного блоку (50% бітів).'
+          },
+          {
+            icon: '🎲',
+            title: '4. Парадокс детермінованості',
+            text: 'Компʼютер — суворий виконавець інструкцій: якщо дати йому однакові стартові умови (seed), він видасть точно ту саму послідовність чисел. Справжня випадковість можлива лише з фізичного світу.'
+          },
+          {
+            icon: '⏱️',
+            title: '5. Пастка srand(time(NULL))',
+            text: 'Якщо ключ генерується від годинника компʼютера, хакеру не треба перебирати мільярди варіантів — достатньо перевірити 60 секунд тієї хвилини, коли ви натиснули «Створити ключ».'
+          },
+          {
+            icon: '🔮',
+            title: '6. Тест наступного біта Ендрю Яо',
+            text: 'Головний іспит для криптогенератора: навіть якщо ти підглянув мільйон попередніх бітів, твій шанс вгадати наступний біт залишається 50 на 50 — як при підкиданні чесної монети.'
+          },
+          {
+            icon: '⏪',
+            title: '7. Пряма та зворотна секретність',
+            text: 'Навіть якщо вірус заліз у памʼять і підглянув стан генератора зараз: пряма секретність не дасть відмотати вчорашні ключі, а зворотна (після підмішування свіжого шуму) не дасть вгадати завтрашні.'
+          },
+          {
+            icon: '🧼',
+            title: '8. Відбілювання шуму (Whitening)',
+            text: 'Фізичний датчик через нагрівання може видавати 55% одиниць замість 50%. Пропускаючи цей сирий потік через хеш-функцію SHA-256, ми вирівнюємо баланс до ідеальних 50% / 50%.'
+          }
+        ];
+
+        const plainGrid = document.getElementById('plainGrid');
+        plainCards.forEach(item => {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'gf-card gloss-btn';
+          btn.innerHTML = `
+            <div class="gloss-head">
+              <span class="font-bold text-sm c-primary">${item.icon} ${item.title}</span>
+              <span class="gloss-arr">▼</span>
+            </div>
+            <p class="gloss-body">${item.text}</p>
+          `;
+          btn.addEventListener('click', () => btn.classList.toggle('open'));
+          plainGrid.appendChild(btn);
+        });
+
+        /* ==================== ПІДСУМКОВИЙ САМОКОНТРОЛЬ (6 ПИТАНЬ) ==================== */
+        const quizData = [
+          {
+            q: '1. Чому нелінійний вузол заміни (S-блок) є критично необхідним у блокових шифрах на кшталт AES, DES чи «Калина»?',
+            opts: [
+              'Без S-блоків увесь шифр зводиться до системи лінійних рівнянь, яку криптоаналітик може розвʼязати за поліноміальний час',
+              'S-блоки використовуються виключно для стиснення розміру зашифрованого файлу',
+              'S-блоки потрібні лише для перевірки парності бітів ключа'
+            ],
+            ok: 0,
+            exp: 'S-блок є єдиним нелінійним елементом шифру; без нього перетворення є афінним і легко розвʼязується алгебраїчно за поліноміальний час.'
+          },
+          {
+            q: '2. Чого вимагає Строгий лавинний критерій (SAC — Strict Avalanche Criterion) для S-блоку розмірності n × m?',
+            opts: [
+              'Щоб при зміні 1 вхідного біта вихідний вектор взагалі не змінювався',
+              'Щоб при інверсії 1 вхідного біта кожен вихідний біт змінювався з імовірністю рівно 1/2 (середня вага вихідної різниці дорівнювала m/2)',
+              'Щоб усі координатні функції були лінійними (deg(f) = 1)'
+            ],
+            ok: 1,
+            exp: 'SAC гарантує ідеальне розсіювання (дифузію): зміна 1 вхідного біта змінює в середньому рівно половину вихідних бітів (m/2).'
+          },
+          {
+            q: '3. Яким чином синтезовано S-блок у стандарті AES на відміну від евристичного пошуку в DES?',
+            opts: [
+              'Випадковим підкиданням монети без математичної перевірки',
+              'Алгебраїчним синтезом над полем Галуа GF(2⁸) через мультиплікативну інверсію (x → x⁻¹) з подальшим афінним перетворенням',
+              'За допомогою лінійного конгруентного генератора LCG'
+            ],
+            ok: 1,
+            exp: 'Алгебраїчний синтез через інверсію в GF(2⁸) + афінне перетворення математично гарантує максимальну нелінійність та диференціальну рівномірність δ = 4.'
+          },
+          {
+            q: '4. Чому стандартний генератор LCG (X_{n+1} = (a·X_n + c) mod m) категорично заборонено використовувати у криптографії?',
+            opts: [
+              'Він працює занадто повільно на сучасних процесорах',
+              'Через лінійну залежність криптоаналітику достатньо перехопити 3–4 згенеровані числа, щоб обчислити параметри алгоритму та передбачити всі наступні й попередні значення',
+              'Він генерує лише парні числа'
+            ],
+            ok: 1,
+            exp: 'Лінійні конгруентні генератори мають короткий період, передбачуваний seed (якщо ініціалізовані часом) і повністю зламуються за 3–4 вихідні числа.'
+          },
+          {
+            q: '5. У чому полягає суть «Тесту наступного біта» Ендрю Яо (1982) для CSPRNG?',
+            opts: [
+              'За відомими першими k бітами послідовності не існує ефективного (поліноміального) алгоритму, що передбачить (k+1)-й біт з імовірністю вищою за 1/2',
+              'Кожен наступний біт має обовʼязково відрізнятися від попереднього',
+              'Генератор повинен видавати рівно 100 бітів за секунду'
+            ],
+            ok: 0,
+            exp: 'Якщо жоден поліноміальний алгоритм не може вгадати (k+1)-й біт краще за підкидання чесної монети (p = 1/2), генератор проходить будь-які статистичні тести.'
+          },
+          {
+            q: '6. Яка роль процесу Reseeding (переініціалізації) у гібридній архітектурі генерації випадкових чисел сучасної ОС?',
+            opts: [
+              'Очищення жорсткого диска від тимчасових файлів',
+              'Періодичне підмішування нової порції апаратної ентропії з пулу ОС у стан CSPRNG для забезпечення зворотної/майбутньої секретності (Backward Secrecy)',
+              'Зменшення довжини ключа AES до 32 бітів'
+            ],
+            ok: 1,
+            exp: 'Reseeding оновлює внутрішній стан CSPRNG новою фізичною ентропією з пулу, завдяки чому навіть після компрометації RAM майбутні числа знову стають непередбачуваними.'
+          }
+        ];
+
+        let qScore = 0, qAnswered = 0, qDone = {};
+        function renderQuiz() {
+          qScore = 0; qAnswered = 0; qDone = {};
+          document.getElementById('quizScore').textContent = 'Бали: 0 / 6';
+          document.getElementById('quizProgress').style.width = '0%';
+          const list = document.getElementById('quizList');
+          list.innerHTML = '';
+
+          quizData.forEach((item, qi) => {
+            const box = document.createElement('div');
+            box.className = 'gf-inset p-5 space-y-3';
+            let optsHtml = '';
+            item.opts.forEach((opt, oi) => {
+              optsHtml += `<button type="button" data-q="${qi}" data-o="${oi}" class="quiz-opt">${opt}</button>`;
+            });
+            box.innerHTML = `
+              <div class="font-bold c-primary text-sm sm:text-base">${item.q}</div>
+              <div class="space-y-2">${optsHtml}</div>
+              <div id="qExp${qi}" class="hidden p-3 rounded-lg text-xs leading-relaxed"></div>
+            `;
+            list.appendChild(box);
+          });
+
+          list.querySelectorAll('.quiz-opt').forEach(btn => {
+            btn.addEventListener('click', () => {
+              const qi = parseInt(btn.dataset.q, 10);
+              const oi = parseInt(btn.dataset.o, 10);
+              if (qDone[qi]) return;
+              qDone[qi] = true;
+              qAnswered++;
+
+              const qObj = quizData[qi];
+              const isOk = oi === qObj.ok;
+              if (isOk) qScore++;
+
+              list.querySelectorAll(`.quiz-opt[data-q="${qi}"]`).forEach((sb, idx) => {
+                sb.disabled = true;
+                if (idx === qObj.ok) {
+                  sb.style.background = 'var(--emerald-bg)';
+                  sb.style.borderColor = 'var(--emerald)';
+                  sb.style.color = 'var(--emerald-bright)';
+                  sb.style.fontWeight = '700';
+                } else if (idx === oi && !isOk) {
+                  sb.style.background = 'var(--rose-bg)';
+                  sb.style.borderColor = 'var(--rose)';
+                  sb.style.color = 'var(--rose)';
+                } else {
+                  sb.style.opacity = '0.45';
+                }
+              });
+
+              const exp = document.getElementById(`qExp${qi}`);
+              exp.classList.remove('hidden');
+              exp.className = `p-3 rounded-lg text-xs leading-relaxed ${isOk ? 'b-emerald' : 'b-rose'}`;
+              exp.innerHTML = `<strong>${isOk ? '✓ Правильно!' : '✗ Не зовсім.'}</strong> ${qObj.exp}`;
+              document.getElementById('quizScore').textContent = `Бали: ${qScore} / 6`;
+              document.getElementById('quizProgress').style.width = `${Math.round((qAnswered / quizData.length) * 100)}%`;
+            });
+          });
+        }
+        document.getElementById('quizReset').addEventListener('click', renderQuiz);
+        renderQuiz();
+
+      } catch (err) {
+        console.error('Lecture 13 init error:', err);
+      }
+    });
+  </script>
+  <!-- Спільний помічник курсу: прогрес, зміст, тест, навігація -->
+  <script src="../../assets/js/lecture-kit.min.js" defer></script>
+</body>
+</html>

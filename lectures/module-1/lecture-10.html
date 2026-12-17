@@ -1,0 +1,1836 @@
+<!DOCTYPE html>
+<html lang="uk" data-theme="light" class="scroll-smooth">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Лекція №10 (Пара №14): Протоколи автентифікації — Гешувальні алгоритми | ТЗІ</title>
+  <!-- seo:start -->
+  <meta name="description" content="MDC і MAC, ISO 7498 та ISO/IEC 10118, конструкція Меркла — Дамґарда, колізії та прообрази.">
+  <meta property="og:type" content="article">
+  <meta property="og:title" content="Лекція №10. Протоколи автентифікації. Гешувальні алгоритми">
+  <meta property="og:description" content="MDC і MAC, ISO 7498 та ISO/IEC 10118, конструкція Меркла — Дамґарда, колізії та прообрази.">
+  <meta property="og:locale" content="uk_UA">
+  <!-- seo:end -->
+  <link rel="icon" href="../../assets/img/icon.svg" type="image/svg+xml">
+  <link rel="preload" href="../../assets/fonts/inter-cyrillic-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="../../assets/fonts/fonts.css">
+  <style>
+    /* ================= TECHNICAL DRAFTING BLUEPRINT & CRYPTOGRAPHIC FINGERPRINT TOKENS ================= */
+    :root,
+    html[data-theme="light"] {
+      --bg-main: #F5F1E8;
+      --bg-elevated: #FAF8F3;
+      --bg-card: rgba(250, 248, 243, 0.94);
+      --bg-card-solid: #FAF8F3;
+      --bg-inset: #EDE7DA;
+      --border-subtle: rgba(30, 34, 43, 0.13);
+      --border-strong: rgba(184, 58, 45, 0.48);
+
+      --text-primary: #1E222B;
+      --text-secondary: #434A59;
+      --text-muted: #6C7486;
+
+      --crimson: #B83A2D;
+      --crimson-bright: #9E2A1E;
+      --crimson-bg: rgba(184, 58, 45, 0.11);
+      --crimson-glow: rgba(184, 58, 45, 0.16);
+
+      --amber: #B45309;
+      --amber-bright: #D97706;
+      --amber-bg: rgba(180, 83, 9, 0.11);
+
+      --slate-blue: #2B547E;
+      --slate-blue-bg: rgba(43, 84, 126, 0.11);
+
+      --emerald: #1E6B52;
+      --emerald-bg: rgba(30, 107, 82, 0.12);
+
+      --grid-line: rgba(30, 34, 43, 0.055);
+      --grid-major: rgba(184, 58, 45, 0.085);
+      --shadow-card: 0 12px 28px -10px rgba(30, 34, 43, 0.10);
+
+      --svg-surface: #EFECE4;
+      --svg-surface-2: #E4DEC9;
+      --svg-ink: #1E222B;
+      --svg-stroke: #8A8373;
+    }
+
+    html[data-theme="dark"] {
+      --bg-main: #0F1218;
+      --bg-elevated: #141922;
+      --bg-card: rgba(22, 27, 36, 0.90);
+      --bg-card-solid: #161B24;
+      --bg-inset: #10141C;
+      --border-subtle: rgba(232, 236, 244, 0.12);
+      --border-strong: rgba(240, 93, 78, 0.50);
+
+      --text-primary: #E8ECF4;
+      --text-secondary: #9FA9BD;
+      --text-muted: #6B768C;
+
+      --crimson: #F05D4E;
+      --crimson-bright: #FF786A;
+      --crimson-bg: rgba(240, 93, 78, 0.15);
+      --crimson-glow: rgba(240, 93, 78, 0.25);
+
+      --amber: #F59E0B;
+      --amber-bright: #FBBF24;
+      --amber-bg: rgba(245, 158, 11, 0.15);
+
+      --slate-blue: #38BDF8;
+      --slate-blue-bg: rgba(56, 189, 248, 0.14);
+
+      --emerald: #10B981;
+      --emerald-bg: rgba(16, 185, 129, 0.15);
+
+      --grid-line: rgba(232, 236, 244, 0.038);
+      --grid-major: rgba(240, 93, 78, 0.068);
+      --shadow-card: 0 18px 42px -14px rgba(0, 0, 0, 0.78);
+
+      --svg-surface: #121720;
+      --svg-surface-2: #1B2230;
+      --svg-ink: #E8ECF4;
+      --svg-stroke: #3A4559;
+    }
+
+    /* ================= BASE & ARCHITECTURAL DRAFTING SURFACES ================= */
+    body {
+      background-color: var(--bg-main);
+      color: var(--text-primary);
+      background-image:
+        linear-gradient(var(--grid-major) 1px, transparent 1px),
+        linear-gradient(90deg, var(--grid-major) 1px, transparent 1px),
+        linear-gradient(var(--grid-line) 1px, transparent 1px),
+        linear-gradient(90deg, var(--grid-line) 1px, transparent 1px);
+      background-size: 120px 120px, 120px 120px, 24px 24px, 24px 24px;
+      transition: background-color 0.35s ease, color 0.35s ease;
+      overflow-x: hidden;
+    }
+
+    .draft-title {
+      font-family: 'Newsreader', Georgia, serif;
+      letter-spacing: -0.015em;
+    }
+
+    .dp-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border-subtle);
+      box-shadow: var(--shadow-card);
+      backdrop-filter: blur(12px);
+      transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.25s ease, box-shadow 0.25s ease, background-color 0.35s ease;
+    }
+    .dp-card:hover {
+      border-color: var(--border-strong);
+      box-shadow: 0 18px 40px -14px var(--crimson-glow), var(--shadow-card);
+    }
+
+    .dp-inset {
+      background: var(--bg-inset);
+      border: 1px solid var(--border-subtle);
+      transition: background-color 0.35s ease, border-color 0.35s ease;
+    }
+
+    .c-primary { color: var(--text-primary); }
+    .c-secondary { color: var(--text-secondary); }
+    .c-muted { color: var(--text-muted); }
+    .c-crimson { color: var(--crimson); }
+    .c-amber { color: var(--amber-bright); }
+    .c-blue { color: var(--slate-blue); }
+    .c-emerald { color: var(--emerald); }
+
+    .b-crimson { background: var(--crimson-bg); border: 1px solid color-mix(in srgb, var(--crimson) 42%, transparent); color: var(--crimson); }
+    .b-amber { background: var(--amber-bg); border: 1px solid color-mix(in srgb, var(--amber) 42%, transparent); color: var(--amber-bright); }
+    .b-blue { background: var(--slate-blue-bg); border: 1px solid color-mix(in srgb, var(--slate-blue) 42%, transparent); color: var(--slate-blue); }
+    .b-emerald { background: var(--emerald-bg); border: 1px solid color-mix(in srgb, var(--emerald) 40%, transparent); color: var(--emerald); }
+
+    .nav-link {
+      color: var(--text-secondary);
+      border: 1px solid transparent;
+      transition: all 0.22s ease;
+    }
+    .nav-link:hover { color: var(--text-primary); }
+    .nav-link.active {
+      color: var(--crimson);
+      background: var(--crimson-bg);
+      border-color: var(--border-strong);
+    }
+
+    /* Scroll Reveal */
+    .reveal {
+      opacity: 0;
+      transform: translateY(22px);
+      transition: opacity 0.65s cubic-bezier(0.22, 1, 0.36, 1), transform 0.65s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .reveal.visible {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    /* ================= DRAFTING SVG ANIMATIONS ================= */
+    @keyframes scanSweep {
+      0%, 100% { transform: translateY(0px); opacity: 0.9; }
+      50% { transform: translateY(152px); opacity: 1; }
+    }
+    @keyframes dashFlow {
+      to { stroke-dashoffset: -48; }
+    }
+    @keyframes blockFloat {
+      0%, 100% { transform: translateY(0px); }
+      50% { transform: translateY(-4px); }
+    }
+    @keyframes sealPulse {
+      0%, 100% { filter: drop-shadow(0 0 6px var(--crimson-glow)); transform: scale(1); }
+      50% { filter: drop-shadow(0 0 16px var(--crimson-glow)); transform: scale(1.04); }
+    }
+
+    .laser-scan {
+      animation: scanSweep 3.4s ease-in-out infinite;
+    }
+    .stream-fast {
+      stroke-dasharray: 7 7;
+      animation: dashFlow 1.05s linear infinite;
+    }
+    .stream-med {
+      stroke-dasharray: 5 9;
+      animation: dashFlow 1.85s linear infinite;
+    }
+    .float-block {
+      animation: blockFloat 3.6s ease-in-out infinite;
+    }
+    .seal-pulse {
+      transform-box: fill-box;
+      transform-origin: center;
+      animation: sealPulse 2.8s ease-in-out infinite;
+    }
+
+    /* Custom Scrollbar */
+    ::-webkit-scrollbar { width: 8px; height: 8px; }
+    ::-webkit-scrollbar-track { background: var(--bg-main); }
+    ::-webkit-scrollbar-thumb { background: var(--svg-stroke); border-radius: 999px; }
+    ::-webkit-scrollbar-thumb:hover { background: var(--crimson); }
+  </style>
+  <link rel="stylesheet" href="../../assets/lecture/tw/lecture-10.css">
+  <link rel="stylesheet" href="../../assets/lecture/fx.min.css">
+  <link rel="stylesheet" href="../../assets/lecture/scenes.min.css">
+  <link rel="stylesheet" href="../../assets/lecture/reader.min.css">
+</head>
+<body class="font-sans antialiased">
+
+  <!-- READING PROGRESS BAR -->
+  <div class="fixed top-0 left-0 w-full h-1 z-50" style="background: var(--border-subtle);">
+    <div id="readingProgress" class="h-full w-0 transition-all duration-100" style="background: linear-gradient(90deg, var(--crimson), var(--amber), var(--emerald));"></div>
+  </div>
+
+  <!-- STICKY HEADER & SCROLLSPY NAVIGATION -->
+  <header class="sticky top-1 z-40 max-w-7xl mx-auto px-4 sm:px-6 pt-3">
+    <nav class="dp-card rounded-2xl px-4 py-2.5 flex items-center justify-between gap-3">
+      <a href="#hero" class="flex items-center gap-2.5 shrink-0 group">
+        <span class="w-9 h-9 rounded-xl flex items-center justify-center font-mono font-extrabold text-sm text-white shadow-md transition-transform group-hover:scale-105" style="background: var(--crimson);">
+          10
+        </span>
+        <div class="leading-tight">
+          <div class="text-[11px] font-mono uppercase tracking-wider c-crimson font-bold">ТЗІ · Пара №14</div>
+          <div class="text-sm font-extrabold c-primary">Гешувальні алгоритми</div>
+        </div>
+      </a>
+
+      <!-- Desktop Navigation Links -->
+      <div class="hidden xl:flex items-center gap-1 text-xs font-semibold">
+        <a href="#sec-01" class="nav-link px-2.5 py-1.5 rounded-xl">1. Модель &amp; SHA</a>
+        <a href="#sec-02" class="nav-link px-2.5 py-1.5 rounded-xl">2. 3 вимоги стійкості</a>
+        <a href="#sec-03" class="nav-link px-2.5 py-1.5 rounded-xl">3. Рис. 6.1 (MDC/MAC)</a>
+        <a href="#sec-04" class="nav-link px-2.5 py-1.5 rounded-xl">4. MAC &amp; MITM</a>
+        <a href="#sec-05" class="nav-link px-2.5 py-1.5 rounded-xl">5. Простою мовою</a>
+        <a href="#sec-06" class="nav-link px-2.5 py-1.5 rounded-xl">6. Самоконтроль</a>
+      </div>
+
+      <!-- Lecturer Badge & Light/Dark Theme Toggle -->
+      <div class="flex items-center gap-2">
+        <span class="hidden md:inline-block text-[11px] font-mono px-2.5 py-1 rounded-lg b-crimson font-semibold">
+          Викладач: Микола Пошивак
+        </span>
+
+        <!-- Dual Theme Switcher (Default: Warm Drafting Parchment Light Mode) -->
+        <button id="themeToggle" type="button" aria-label="Перемкнути темну або світлу тему" title="Перемкнути темну/світлу тему"
+          class="relative w-14 h-8 rounded-full p-1 flex items-center justify-between border transition-all duration-300 cursor-pointer shrink-0"
+          style="background: var(--bg-inset); border-color: var(--border-strong);">
+          <span class="text-xs pl-1 select-none" aria-hidden="true">📜</span>
+          <span class="text-xs pr-1 select-none" aria-hidden="true">🌑</span>
+          <span id="themeKnob" class="absolute left-1 top-1 w-6 h-6 rounded-full shadow-md transition-transform duration-300 flex items-center justify-center text-[11px] text-white"
+            style="background: var(--crimson);">☀</span>
+        </button>
+
+        <button id="mobileMenuBtn" type="button" class="xl:hidden p-2 rounded-xl border c-primary cursor-pointer" style="border-color: var(--border-subtle);" aria-label="Меню">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16"/></svg>
+        </button>
+      </div>
+    </nav>
+
+    <!-- Mobile Dropdown -->
+    <div id="mobileMenu" class="hidden xl:hidden mt-2 dp-card rounded-2xl p-3 grid grid-cols-2 gap-2 text-xs font-semibold">
+      <a href="#sec-01" class="mobile-nav-item px-3 py-2 rounded-xl dp-inset c-primary">1. Модель &amp; SHA-256</a>
+      <a href="#sec-02" class="mobile-nav-item px-3 py-2 rounded-xl dp-inset c-primary">2. 3 вимоги стійкості</a>
+      <a href="#sec-03" class="mobile-nav-item px-3 py-2 rounded-xl dp-inset c-primary">3. Класифікація Рис. 6.1</a>
+      <a href="#sec-04" class="mobile-nav-item px-3 py-2 rounded-xl dp-inset c-primary">4. MAC (Preneel) &amp; MITM</a>
+      <a href="#sec-05" class="mobile-nav-item px-3 py-2 rounded-xl dp-inset c-primary">💡 Простою мовою (8)</a>
+      <a href="#sec-06" class="mobile-nav-item px-3 py-2 rounded-xl b-crimson text-center">🎯 Самоконтроль (6)</a>
+    </div>
+  </header>
+
+  <main class="max-w-7xl mx-auto px-4 sm:px-6 pb-24">
+
+    <!-- ==================== HERO SECTION ==================== -->
+    <section id="hero" class="pt-10 sm:pt-14 pb-12">
+      <div class="grid lg:grid-cols-12 gap-8 items-center">
+        <!-- Left Editorial Text -->
+        <div class="lg:col-span-7 space-y-6">
+          <div class="flex flex-wrap gap-2">
+            <span class="inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-mono font-bold b-crimson">
+              <span class="w-2 h-2 rounded-full animate-ping" style="background: var(--crimson);"></span>
+              Дисципліна: Технології захисту інформації · Викладач: Микола Пошивак
+            </span>
+            <span class="inline-flex items-center px-3 py-1 rounded-full text-xs font-mono font-bold b-blue">
+              Лекція №10 · Пара №14
+            </span>
+          </div>
+
+          <h1 class="draft-title text-3xl sm:text-5xl font-extrabold leading-[1.12] c-primary">
+            Протоколи автентифікації:
+            <span class="block mt-1.5 c-crimson">
+              Гешувальні алгоритми, їх призначення та вимоги
+            </span>
+          </h1>
+
+          <p class="c-secondary text-base sm:text-lg leading-relaxed max-w-2xl">
+            Безключові (<strong class="c-primary">MDC</strong>) та ключові (<strong class="c-primary">MAC</strong>) геш-функції, стандарти <span class="font-mono c-blue font-bold">ISO 7498</span> та <span class="font-mono c-blue font-bold">ISO/IEC 10118</span>, ітеративна конструкція Меркла — Дамґарда, криптостійкість до прообразів і колізій.
+          </p>
+
+          <!-- 4 Key Metric Pills -->
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 pt-1 font-mono text-xs">
+            <div class="dp-card rounded-2xl p-3.5 border-l-4" style="border-left-color: var(--slate-blue);">
+              <div class="text-[10px] c-muted uppercase">Стандарти</div>
+              <div class="font-extrabold c-blue mt-0.5">ISO 7498 / 10118</div>
+            </div>
+            <div class="dp-card rounded-2xl p-3.5 border-l-4" style="border-left-color: var(--crimson);">
+              <div class="text-[10px] c-muted uppercase">Відображення</div>
+              <div class="font-extrabold c-crimson mt-0.5">h : {0,1}* → {0,1}ⁿ</div>
+            </div>
+            <div class="dp-card rounded-2xl p-3.5 border-l-4" style="border-left-color: var(--amber);">
+              <div class="text-[10px] c-muted uppercase">Фундамент</div>
+              <div class="font-extrabold c-amber mt-0.5">3 вимоги стійкості</div>
+            </div>
+            <div class="dp-card rounded-2xl p-3.5 border-l-4" style="border-left-color: var(--emerald);">
+              <div class="text-[10px] c-muted uppercase">Класифікація</div>
+              <div class="font-extrabold c-emerald mt-0.5">MDC vs MAC (Preneel)</div>
+            </div>
+          </div>
+
+          <!-- Quick Section Jumps -->
+          <div class="flex flex-wrap gap-2 text-xs font-mono pt-1">
+            <a href="#lab-1" class="px-3.5 py-2 rounded-xl font-bold text-white shadow transition hover:opacity-90" style="background: var(--crimson);">⚡ Лаб 1: SHA-256 &amp; Padding</a>
+            <a href="#lab-2" class="px-3.5 py-2 rounded-xl font-bold dp-card c-primary hover:border-amber-600 transition">⚡ Лаб 2: 3 атаки &amp; Теореми</a>
+            <a href="#lab-3" class="px-3.5 py-2 rounded-xl font-bold dp-card c-primary hover:border-blue-600 transition">⚡ Лаб 3: Схема Рис. 6.1</a>
+            <a href="#lab-4" class="px-3.5 py-2 rounded-xl font-bold dp-card c-primary hover:border-emerald-600 transition">⚡ Лаб 4: MITM (MDC vs MAC)</a>
+          </div>
+        </div>
+
+        <!-- Right Hero SVG: Biometric Fingerprint Scanned by Laser -> Data Blocks -> Armored Shield -->
+        <div class="lg:col-span-5">
+          <div class="dp-card rounded-3xl p-5 sm:p-6 relative overflow-hidden">
+            <div class="flex items-center justify-between text-[11px] font-mono c-muted mb-2">
+              <span>BLUEPRINT // FIG.10-DIGEST</span>
+              <span class="c-crimson font-bold">ISO/IEC 10118 · h(X) = Hₜ</span>
+            </div>
+
+            <svg viewBox="0 0 430 370" class="w-full h-auto" role="img" aria-label="Інженерне креслення сканування відбитка пальця, перетворення на блоки даних і криптографічний щит">
+              <!-- Drafting Construction Crosshairs & Reticles -->
+              <g stroke="var(--svg-stroke)" stroke-opacity="0.45" stroke-width="1" stroke-dasharray="4 4" fill="none">
+                <line x1="16" y1="185" x2="414" y2="185" />
+                <line x1="92" y1="30" x2="92" y2="340" />
+                <line x1="354" y1="30" x2="354" y2="340" />
+                <circle cx="92" cy="185" r="78" />
+                <circle cx="354" cy="185" r="68" />
+              </g>
+
+              <!-- Drafting Corner Dimension Marks -->
+              <g stroke="var(--crimson)" stroke-width="1.3" fill="none">
+                <circle cx="32" cy="54" r="9" />
+                <circle cx="32" cy="54" r="2.5" fill="var(--crimson)" />
+                <circle cx="396" cy="316" r="9" />
+                <circle cx="396" cy="316" r="2.5" fill="var(--crimson)" />
+              </g>
+
+              <!-- Biometric Fingerprint Ridges (Left) -->
+              <g transform="translate(92, 185)" fill="none" stroke-linecap="round">
+                <path d="M -44 -20 C -44 -68, 44 -68, 44 -20 C 44 26, 36 56, 12 72" stroke="var(--svg-ink)" stroke-width="2.2" stroke-opacity="0.82" />
+                <path d="M -34 -18 C -34 -54, 34 -54, 34 -18 C 34 20, 26 46, 4 62" stroke="var(--svg-ink)" stroke-width="2.2" stroke-opacity="0.88" />
+                <path d="M -24 -16 C -24 -40, 24 -40, 24 -16 C 24 14, 18 36, -4 52" stroke="var(--crimson)" stroke-width="2.3" />
+                <path d="M -14 -14 C -14 -26, 14 -26, 14 -14 C 14 8, 8 26, -12 40" stroke="var(--svg-ink)" stroke-width="2.2" />
+                <path d="M -4 -12 C -4 -16, 4 -16, 4 -12 C 4 4, -2 18, -20 30" stroke="var(--crimson)" stroke-width="2.3" />
+                <path d="M -52 2 C -50 32, -34 56, -16 68" stroke="var(--svg-ink)" stroke-width="2" stroke-opacity="0.7" />
+                <path d="M -38 14 C -36 36, -24 52, -10 62" stroke="var(--svg-ink)" stroke-width="2" stroke-opacity="0.75" />
+              </g>
+
+              <!-- Animated Crimson Laser Scanner Beam -->
+              <g class="laser-scan">
+                <line x1="26" y1="108" x2="158" y2="108" stroke="var(--crimson)" stroke-width="2.6" />
+                <rect x="26" y="103" width="132" height="10" fill="var(--crimson)" fill-opacity="0.18" />
+                <circle cx="26" cy="108" r="3.5" fill="var(--crimson)" />
+                <circle cx="158" cy="108" r="3.5" fill="var(--crimson)" />
+              </g>
+
+              <!-- Flowing Data Stream Lines from Fingerprint to Shield -->
+              <path d="M 146 155 C 185 155, 200 185, 294 185" fill="none" stroke="var(--crimson)" stroke-width="2" class="stream-fast" />
+              <path d="M 146 185 L 294 185" fill="none" stroke="var(--svg-ink)" stroke-width="1.8" class="stream-med" />
+              <path d="M 146 215 C 185 215, 200 185, 294 185" fill="none" stroke="var(--amber-bright)" stroke-width="2" class="stream-fast" />
+
+              <!-- Discrete Isometric Data Cubes Along Stream -->
+              <g class="float-block" font-family="JetBrains Mono" font-size="8.5" font-weight="800">
+                <rect x="164" y="142" width="24" height="24" rx="4" fill="var(--crimson-bg)" stroke="var(--crimson)" stroke-width="1.8" />
+                <text x="176" y="157" text-anchor="middle" fill="var(--crimson)">X₁</text>
+
+                <rect x="204" y="173" width="24" height="24" rx="4" fill="var(--svg-surface-2)" stroke="var(--svg-ink)" stroke-width="1.8" />
+                <text x="216" y="188" text-anchor="middle" fill="var(--svg-ink)">X₂</text>
+
+                <rect x="244" y="198" width="24" height="24" rx="4" fill="var(--amber-bg)" stroke="var(--amber-bright)" stroke-width="1.8" />
+                <text x="256" y="213" text-anchor="middle" fill="var(--amber-bright)">Xₜ</text>
+              </g>
+
+              <!-- Right: Armored Cryptographic Shield -->
+              <g class="seal-pulse" transform="translate(354, 185)">
+                <path d="M 0 -56 L 48 -36 V 8 C 48 40 26 60 0 72 C -26 60 -48 40 -48 8 V -36 Z"
+                      fill="var(--svg-surface-2)" stroke="var(--svg-ink)" stroke-width="2.6" stroke-linejoin="round" />
+                <path d="M 0 -44 L 36 -28 V 6 C 36 31 20 47 0 57 C -20 47 -36 31 -36 6 V -28 Z"
+                      fill="var(--crimson-bg)" stroke="var(--crimson)" stroke-width="1.8" stroke-linejoin="round" />
+                <text x="0" y="-2" text-anchor="middle" fill="var(--crimson)" font-family="JetBrains Mono" font-size="13" font-weight="800">h(X)</text>
+                <text x="0" y="16" text-anchor="middle" fill="var(--svg-ink)" font-family="JetBrains Mono" font-size="9.5" font-weight="700">{0,1}ⁿ</text>
+              </g>
+
+              <!-- Drafting Annotations -->
+              <text x="92" y="294" text-anchor="middle" fill="var(--text-secondary)" font-family="JetBrains Mono" font-size="10" font-weight="700">ВХІД X ∈ {0,1}*</text>
+              <text x="223" y="294" text-anchor="middle" fill="var(--crimson)" font-family="JetBrains Mono" font-size="10" font-weight="800">f(Hᵢ₋₁, Xᵢ)</text>
+              <text x="354" y="294" text-anchor="middle" fill="var(--text-secondary)" font-family="JetBrains Mono" font-size="10" font-weight="700">ДАЙДЖЕСТ Hₜ</text>
+            </svg>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== SECTION 1: ПРИЗНАЧЕННЯ ГЕШУВАННЯ ТА МАТЕМАТИЧНА МОДЕЛЬ ==================== -->
+    <section id="sec-01" class="pt-14 space-y-8 reveal">
+      <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-3 pb-4 border-b" style="border-color: var(--border-subtle);">
+        <div>
+          <span class="font-mono text-xs uppercase tracking-widest c-crimson font-bold">Розділ 01</span>
+          <h2 class="draft-title text-2xl sm:text-3xl font-extrabold c-primary mt-1">Призначення гешування та математична модель (ISO 7498, ISO/IEC 10118)</h2>
+        </div>
+        <span class="font-mono text-xs c-muted">Цілісність · Автентичність · ЕЦП</span>
+      </div>
+
+      <!-- Context & Standards -->
+      <div class="grid lg:grid-cols-12 gap-5">
+        <div class="lg:col-span-6 dp-card rounded-2xl p-6 space-y-3">
+          <div class="font-mono text-xs font-bold c-crimson uppercase">Навіщо гешування в сучасних мережах?</div>
+          <p class="text-sm c-secondary leading-relaxed">
+            У сучасних автоматизованих системах більшість мережевих послуг надаються <strong class="c-primary">за відсутності фіксованих мережевих адрес клієнтів</strong> та їхніх апаратних особливостей. Через це різко зростає ризик підміни або спотворення пакетів.
+          </p>
+          <p class="text-xs sm:text-sm c-secondary leading-relaxed">
+            Відповідно до моделі безпеки <span class="font-mono c-blue font-bold">ISO 7498</span> та спеціального міжнародного стандарту односторонніх геш-функцій <span class="font-mono c-crimson font-bold">ISO/IEC 10118</span>, безключові та ключові геш-функції забезпечують <strong class="c-primary">цілісність</strong>, <strong class="c-primary">автентичність</strong> ресурсів і слугують обов'язковим будівельним блоком <strong class="c-emerald">електронного цифрового підпису (ЕЦП)</strong>.
+          </p>
+        </div>
+
+        <!-- 3 Formal Mathematical Definitions -->
+        <div class="lg:col-span-6 space-y-3">
+          <div class="dp-card rounded-2xl p-4 space-y-1.5 border-l-4" style="border-left-color: var(--crimson);">
+            <div class="flex items-center justify-between font-mono text-xs">
+              <span class="font-bold c-crimson">1. Геш-функція</span>
+              <span class="c-muted">Довільний вхід → фіксований вихід</span>
+            </div>
+            <div class="font-mono text-sm sm:text-base font-extrabold c-primary">h : D → R, &nbsp; де D = {0,1}*, &nbsp; R = {0,1}ⁿ (n ≥ 1)</div>
+          </div>
+
+          <div class="dp-card rounded-2xl p-4 space-y-1.5 border-l-4" style="border-left-color: var(--slate-blue);">
+            <div class="flex items-center justify-between font-mono text-xs">
+              <span class="font-bold c-blue">2. Компресійна функція (стиснення)</span>
+              <span class="c-muted">a + b ≥ n</span>
+            </div>
+            <div class="font-mono text-sm sm:text-base font-extrabold c-primary">γ₁ = h(x₁), &nbsp; D = {0,1}ᵃ × {0,1}ᵇ → R = {0,1}ⁿ</div>
+          </div>
+
+          <div class="dp-card rounded-2xl p-4 space-y-1.5 border-l-4" style="border-left-color: var(--emerald);">
+            <div class="flex items-center justify-between font-mono text-xs">
+              <span class="font-bold c-emerald">3. Ітеративний геш (Меркла — Дамґарда)</span>
+              <span class="c-muted">H₀ = IV</span>
+            </div>
+            <div class="font-mono text-xs sm:text-sm font-extrabold c-primary">h(X₁…Xₜ) = Hₜ, &nbsp; Hᵢ = f(Hᵢ₋₁, Xᵢ) для 1 ≤ i ≤ t</div>
+            <p class="text-[11px] c-secondary">Вхід X однозначно доповнюється (padding) до кратності розміру блоку <em>b</em> із додаванням загальної довжини входу в бітах.</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Animated SVG Diagram: Iterative Compression Pipeline -->
+      <div class="dp-card rounded-3xl p-5 sm:p-6">
+        <div class="flex flex-wrap items-center justify-between gap-2 text-[11px] font-mono c-muted mb-3">
+          <span class="font-bold c-crimson">ІТЕРАТИВНА КОНСТРУКЦІЯ ГЕШ-ФУНКЦІЇ: f : ({0,1}ⁿ × {0,1}ᵇ → {0,1}ⁿ)</span>
+          <span class="c-blue font-bold">Padding + Довжина |X| → Блоки X₁…Xₜ → Hₜ</span>
+        </div>
+        <div class="overflow-x-auto">
+          <svg viewBox="0 0 900 185" class="w-full min-w-[680px] h-auto" role="img" aria-label="Анімована діаграма ітеративної компресійної конструкції геш-функції">
+            <!-- Input X -> Padding -->
+            <line x1="126" y1="112" x2="175" y2="112" stroke="var(--crimson)" stroke-width="2.5" class="stream-fast" />
+            <!-- Padding -> Blocks -->
+            <line x1="335" y1="112" x2="380" y2="112" stroke="var(--slate-blue)" stroke-width="2.5" class="stream-fast" />
+
+            <!-- IV -> f1 -->
+            <line x1="416" y1="44" x2="416" y2="82" stroke="var(--amber-bright)" stroke-width="2.2" class="stream-fast" />
+            <rect x="378" y="14" width="76" height="30" rx="8" fill="var(--amber-bg)" stroke="var(--amber)" stroke-width="1.6" />
+            <text x="416" y="33" text-anchor="middle" fill="var(--amber-bright)" font-family="JetBrains Mono" font-size="11" font-weight="800">H₀ = IV</text>
+
+            <!-- Chain f1 -> f2 -> ft -->
+            <line x1="452" y1="112" x2="520" y2="112" stroke="var(--crimson)" stroke-width="2.5" class="stream-fast" />
+            <text x="486" y="102" text-anchor="middle" fill="var(--crimson)" font-family="JetBrains Mono" font-size="10" font-weight="800">H₁</text>
+
+            <line x1="592" y1="112" x2="660" y2="112" stroke="var(--crimson)" stroke-width="2.5" stroke-dasharray="4 5" />
+            <text x="626" y="102" text-anchor="middle" fill="var(--text-muted)" font-family="JetBrains Mono" font-size="10">H₂…Hₜ₋₁</text>
+
+            <line x1="732" y1="112" x2="782" y2="112" stroke="var(--emerald)" stroke-width="2.6" class="stream-fast" />
+
+            <!-- X_i drops from top into f_i -->
+            <line x1="556" y1="44" x2="556" y2="82" stroke="var(--slate-blue)" stroke-width="2" class="stream-fast" />
+            <text x="556" y="34" text-anchor="middle" fill="var(--slate-blue)" font-family="JetBrains Mono" font-size="11" font-weight="800">X₂ (b біт)</text>
+
+            <line x1="696" y1="44" x2="696" y2="82" stroke="var(--slate-blue)" stroke-width="2" class="stream-fast" />
+            <text x="696" y="34" text-anchor="middle" fill="var(--slate-blue)" font-family="JetBrains Mono" font-size="11" font-weight="800">Xₜ (b біт)</text>
+
+            <!-- Box 1: Message X -->
+            <rect x="14" y="80" width="112" height="64" rx="12" fill="var(--svg-surface)" stroke="var(--svg-ink)" stroke-width="2" />
+            <text x="70" y="108" text-anchor="middle" fill="var(--svg-ink)" font-family="JetBrains Mono" font-size="13" font-weight="800">Вхід X</text>
+            <text x="70" y="127" text-anchor="middle" fill="var(--text-muted)" font-family="JetBrains Mono" font-size="9.5">{0,1}* (довільн.)</text>
+
+            <!-- Box 2: Padding + Length -->
+            <rect x="175" y="76" width="160" height="72" rx="12" fill="var(--slate-blue-bg)" stroke="var(--slate-blue)" stroke-width="2" />
+            <text x="255" y="104" text-anchor="middle" fill="var(--slate-blue)" font-family="JetBrains Mono" font-size="11.5" font-weight="800">Padding + |X|</text>
+            <text x="255" y="123" text-anchor="middle" fill="var(--text-primary)" font-family="Inter" font-size="9.5">Доповнення до кратності b</text>
+            <text x="255" y="138" text-anchor="middle" fill="var(--text-muted)" font-family="JetBrains Mono" font-size="9">+ довжина в бітах</text>
+
+            <!-- Compression nodes f -->
+            <rect x="380" y="82" width="72" height="60" rx="12" fill="var(--svg-surface-2)" stroke="var(--crimson)" stroke-width="2.2" />
+            <text x="416" y="109" text-anchor="middle" fill="var(--crimson)" font-family="JetBrains Mono" font-size="12" font-weight="800">f(IV,X₁)</text>
+            <text x="416" y="128" text-anchor="middle" fill="var(--text-muted)" font-family="JetBrains Mono" font-size="8.5">n біт</text>
+
+            <rect x="520" y="82" width="72" height="60" rx="12" fill="var(--svg-surface-2)" stroke="var(--crimson)" stroke-width="2.2" />
+            <text x="556" y="109" text-anchor="middle" fill="var(--crimson)" font-family="JetBrains Mono" font-size="12" font-weight="800">f(H₁,X₂)</text>
+            <text x="556" y="128" text-anchor="middle" fill="var(--text-muted)" font-family="JetBrains Mono" font-size="8.5">n біт</text>
+
+            <rect x="660" y="82" width="72" height="60" rx="12" fill="var(--svg-surface-2)" stroke="var(--crimson)" stroke-width="2.2" />
+            <text x="696" y="109" text-anchor="middle" fill="var(--crimson)" font-family="JetBrains Mono" font-size="12" font-weight="800">f(Hₜ₋₁,Xₜ)</text>
+            <text x="696" y="128" text-anchor="middle" fill="var(--text-muted)" font-family="JetBrains Mono" font-size="8.5">n біт</text>
+
+            <!-- Digest Output H_t -->
+            <rect x="782" y="80" width="104" height="64" rx="12" fill="var(--emerald-bg)" stroke="var(--emerald)" stroke-width="2.2" />
+            <text x="834" y="108" text-anchor="middle" fill="var(--emerald)" font-family="JetBrains Mono" font-size="13" font-weight="800">h(X) = Hₜ</text>
+            <text x="834" y="127" text-anchor="middle" fill="var(--text-primary)" font-family="JetBrains Mono" font-size="9.5">{0,1}ⁿ (фікс.)</text>
+          </svg>
+        </div>
+      </div>
+
+      <!-- INTERACTIVE LAB 1: LIVE SHA-256 / SHA-512 GENERATOR, PADDING & AVALANCHE EFFECT -->
+      <div id="lab-1" class="dp-card rounded-3xl p-6 sm:p-8 space-y-6" style="border-color: var(--border-strong);">
+        <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+          <div>
+            <span class="font-mono text-xs uppercase tracking-wider c-crimson font-bold">Лабораторія 1 · Реальний Web Crypto API · Padding &amp; Лавинний ефект</span>
+            <h3 class="draft-title text-xl sm:text-2xl font-extrabold c-primary mt-0.5">Живий генератор SHA-256 / SHA-512 та візуалізатор доповнення блоку</h3>
+            <p class="text-xs sm:text-sm c-secondary mt-1">Введіть будь-яке повідомлення <strong>X</strong>, подивіться як воно доповнюється до 512-бітного блоку, і натисніть <strong class="c-crimson">«Змінити 1 біт (1 символ) у X'»</strong>.</p>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-2 shrink-0 font-mono text-xs">
+            <div class="inline-flex rounded-xl p-1 dp-inset">
+              <button data-alg="SHA-256" class="sha-alg-btn px-3 py-1.5 rounded-lg font-bold text-white cursor-pointer transition" style="background: var(--crimson);">SHA-256 (256b)</button>
+              <button data-alg="SHA-1" class="sha-alg-btn px-3 py-1.5 rounded-lg font-bold c-secondary cursor-pointer transition">SHA-1 (160b)</button>
+              <button data-alg="SHA-512" class="sha-alg-btn px-3 py-1.5 rounded-lg font-bold c-secondary cursor-pointer transition">SHA-512 (512b)</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Presets + Text Input -->
+        <div class="grid lg:grid-cols-12 gap-4 items-end">
+          <div class="lg:col-span-7 space-y-1.5">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <label for="hashInputX" class="font-mono text-xs font-bold c-primary">Повідомлення X:</label>
+              <div class="flex flex-wrap gap-1.5 font-mono text-[11px]">
+                <button type="button" data-preset="Протокол автентифікації №14" class="hash-preset px-2 py-0.5 rounded dp-inset c-secondary hover:c-crimson cursor-pointer">Пресет 1</button>
+                <button type="button" data-preset="Переказати 1000 грн на рахунок UA21" class="hash-preset px-2 py-0.5 rounded dp-inset c-secondary hover:c-crimson cursor-pointer">Платіж</button>
+                <button type="button" data-preset="ISO/IEC 10118" class="hash-preset px-2 py-0.5 rounded dp-inset c-secondary hover:c-crimson cursor-pointer">ISO 10118</button>
+              </div>
+            </div>
+            <input id="hashInputX" type="text" value="Протокол автентифікації №14"
+              class="w-full rounded-xl px-4 py-2.5 font-mono text-sm font-bold border outline-none"
+              style="background: var(--bg-inset); color: var(--text-primary); border-color: var(--border-strong);" />
+          </div>
+
+          <div class="lg:col-span-5 flex flex-wrap gap-2">
+            <button id="hashFlipBtn" type="button" class="flex-1 px-4 py-2.5 rounded-xl text-xs font-mono font-bold text-white cursor-pointer transition hover:opacity-90" style="background: var(--crimson);">
+              ⚡ Змінити 1 біт (1 символ) у X'
+            </button>
+            <button id="hashResetFlipBtn" type="button" class="px-3.5 py-2.5 rounded-xl text-xs font-mono font-bold dp-inset c-secondary cursor-pointer transition">
+              ↺ Скинути X'
+            </button>
+          </div>
+        </div>
+
+        <!-- Real-Time 512-bit Block Padding Visualizer -->
+        <div class="dp-inset rounded-2xl p-4 space-y-2.5 font-mono text-xs">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <span class="font-extrabold c-blue">ПОКРОКОВЕ ДОПОВНЕННЯ (PADDING) ДО 512-БІТНОГО БЛОКУ:</span>
+            <span id="padMetaBadge" class="c-muted">0 байтів → 64 байти (512 біт)</span>
+          </div>
+          <div class="grid sm:grid-cols-4 gap-2 text-[11px]">
+            <div class="p-2.5 rounded-xl border" style="background: var(--bg-card-solid); border-color: var(--border-subtle);">
+              <div class="c-muted">1. Байти повідомлення X</div>
+              <div id="padDataBytes" class="font-extrabold c-primary mt-0.5">—</div>
+            </div>
+            <div class="p-2.5 rounded-xl border" style="background: var(--bg-card-solid); border-color: var(--border-subtle);">
+              <div class="c-muted">2. Маркер кінця (1 + нулі)</div>
+              <div class="font-extrabold c-crimson mt-0.5">0x80 (10000000₂)</div>
+            </div>
+            <div class="p-2.5 rounded-xl border" style="background: var(--bg-card-solid); border-color: var(--border-subtle);">
+              <div class="c-muted">3. Нульове заповнення</div>
+              <div id="padZeroCount" class="font-extrabold c-amber mt-0.5">—</div>
+            </div>
+            <div class="p-2.5 rounded-xl border" style="background: var(--bg-card-solid); border-color: var(--border-subtle);">
+              <div class="c-muted">4. Довжина |X| (64-bit BE)</div>
+              <div id="padLenHex" class="font-extrabold c-emerald mt-0.5">—</div>
+            </div>
+          </div>
+          <div id="padHexDump" class="p-2.5 rounded-xl break-all text-[10.5px] leading-relaxed c-secondary" style="background: var(--bg-card-solid);">—</div>
+        </div>
+
+        <!-- H(X) vs H(X') & Bit-Level Avalanche Grid -->
+        <div class="grid lg:grid-cols-12 gap-5 items-start">
+          <div class="lg:col-span-6 space-y-3 font-mono text-xs">
+            <div class="dp-inset rounded-2xl p-4 space-y-1.5">
+              <div class="flex justify-between">
+                <span class="font-bold c-emerald">Оригінал h(X):</span>
+                <span id="hashOrigLen" class="c-muted">256 біт</span>
+              </div>
+              <div id="hashOrigHex" class="p-2 rounded-lg break-all font-bold c-primary text-[11px]" style="background: var(--bg-card-solid);">—</div>
+            </div>
+
+            <div class="dp-inset rounded-2xl p-4 space-y-1.5" style="border-color: var(--border-strong);">
+              <div class="flex justify-between">
+                <span class="font-bold c-crimson">Модифікований X': <span id="hashModWord" class="underline">—</span></span>
+                <span id="hashAvalanchePct" class="px-2 py-0.5 rounded b-crimson font-extrabold">Лавина: 0%</span>
+              </div>
+              <div id="hashModHex" class="p-2 rounded-lg break-all font-bold c-crimson text-[11px]" style="background: var(--bg-card-solid);">—</div>
+            </div>
+          </div>
+
+          <div class="lg:col-span-6 dp-inset rounded-2xl p-4 space-y-2.5 font-mono text-xs">
+            <div class="flex items-center justify-between">
+              <span class="font-bold c-primary">МАТРИЦЯ ВІДМІННОСТЕЙ БІТІВ (ПЕРШІ 128 БІТІВ ДАЙДЖЕСТУ)</span>
+              <span id="hashDiffCount" class="c-crimson font-bold">0 / 128</span>
+            </div>
+            <div id="hashBitMatrix" class="grid grid-cols-16 gap-1 text-[9px]"></div>
+            <p class="text-[11px] font-sans c-secondary">
+              Червоні клітинки — інвертовані біти виходу. Зміна лише 1 біта вхідного повідомлення змінює в середньому <strong>~50% вихідних бітів</strong> (властивість відсутності кореляції).
+            </p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== SECTION 2: КРИПТОГРАФІЧНІ ВИМОГИ ТА ЛОГІЧНА ІЄРАРХІЯ СТІЙКОСТІ ==================== -->
+    <section id="sec-02" class="pt-16 space-y-8 reveal">
+      <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-3 pb-4 border-b" style="border-color: var(--border-subtle);">
+        <div>
+          <span class="font-mono text-xs uppercase tracking-widest c-crimson font-bold">Розділ 02</span>
+          <h2 class="draft-title text-2xl sm:text-3xl font-extrabold c-primary mt-1">Криптографічні вимоги та логічна ієрархія стійкості</h2>
+        </div>
+        <span class="font-mono text-xs c-muted">Прообраз · Колізії 1-го та 2-го роду · Парадокс днів народження</span>
+      </div>
+
+      <!-- 3 Core Security Requirements -->
+      <div class="grid lg:grid-cols-3 gap-5">
+        <div class="dp-card rounded-2xl p-6 space-y-2.5 border-t-4" style="border-top-color: var(--crimson);">
+          <div class="flex items-center justify-between font-mono text-xs">
+            <span class="font-bold px-2.5 py-1 rounded-lg b-crimson">1. Прообраз (Незворотність)</span>
+            <span class="c-muted">~ 2ⁿ оп.</span>
+          </div>
+          <h3 class="text-base font-extrabold c-primary">Стійкість до відновлення прообразу</h3>
+          <p class="text-xs sm:text-sm c-secondary leading-relaxed">
+            За заданим значенням гешу <span class="font-mono c-crimson font-bold">Y</span> обчислювально неможливо знайти повідомлення <span class="font-mono c-primary font-bold">X</span>, таке що <span class="font-mono">h(X) = Y</span> (не існує алгоритму <span class="font-mono">Iₕ</span> за час ≤ <em>t</em> з імовірністю ≥ <em>ε</em>).
+          </p>
+        </div>
+
+        <div class="dp-card rounded-2xl p-6 space-y-2.5 border-t-4" style="border-top-color: var(--amber);">
+          <div class="flex items-center justify-between font-mono text-xs">
+            <span class="font-bold px-2.5 py-1 rounded-lg b-amber">2. Другий прообраз (1-й рід)</span>
+            <span class="c-muted">~ 2ⁿ оп.</span>
+          </div>
+          <h3 class="text-base font-extrabold c-primary">Стійкість до колізій 1-го роду</h3>
+          <p class="text-xs sm:text-sm c-secondary leading-relaxed">
+            За заданим конкретним повідомленням <span class="font-mono c-primary font-bold">X</span> та його гешем <span class="font-mono">h(X)</span> неможливо підібрати інше повідомлення <span class="font-mono c-amber font-bold">X' ≠ X</span> із тим самим значенням <span class="font-mono">h(X') = h(X)</span>.
+          </p>
+        </div>
+
+        <div class="dp-card rounded-2xl p-6 space-y-2.5 border-t-4" style="border-top-color: var(--slate-blue);">
+          <div class="flex items-center justify-between font-mono text-xs">
+            <span class="font-bold px-2.5 py-1 rounded-lg b-blue">3. Сильні колізії (2-й рід)</span>
+            <span class="c-muted">~ 2ⁿ/² оп.</span>
+          </div>
+          <h3 class="text-base font-extrabold c-primary">Стійкість до колізій 2-го роду</h3>
+          <p class="text-xs sm:text-sm c-secondary leading-relaxed">
+            Обчислювально неможливо знайти <strong class="c-primary">будь-які два різні</strong> повідомлення <span class="font-mono c-blue font-bold">X₁ ≠ X₂</span>, для яких геш-значення збігаються: <span class="font-mono">h(X₁) = h(X₂)</span>.
+          </p>
+        </div>
+      </div>
+
+      <!-- Highlighted Logical Theorems Box + Additional PRNG/KDF Requirements -->
+      <div class="grid lg:grid-cols-12 gap-6">
+        <div class="lg:col-span-6 dp-card rounded-2xl p-6 space-y-3" style="border-color: var(--border-strong);">
+          <div class="font-mono text-xs font-bold c-crimson uppercase">⚖️ Логічні теореми взаємозв'язку вимог (Лекція 10)</div>
+          <div class="space-y-2.5 text-xs sm:text-sm">
+            <div class="dp-inset rounded-xl p-3 font-mono">
+              <span class="c-rose font-bold">Теорема 1:</span> Оборотна функція ⟹ нестійка до колізій 1-го і 2-го роду.
+            </div>
+            <div class="dp-inset rounded-xl p-3 font-mono">
+              <span class="c-amber font-bold">Теорема 2:</span> Нестійка до колізій 1-го роду ⟹ нестійка до колізій 2-го роду.
+            </div>
+            <div class="rounded-xl p-3 b-crimson font-semibold">
+              <strong>Важливо — зворотне неправильне!</strong> Якщо функція стійка до колізій 1-го роду (другого прообразу), це ще <u>не гарантує</u> стійкості до колізій 2-го роду (через парадокс днів народження: атака вимагає лише 2ⁿ/² операцій замість 2ⁿ).
+            </div>
+          </div>
+        </div>
+
+        <div class="lg:col-span-6 dp-card rounded-2xl p-6 space-y-3">
+          <div class="font-mono text-xs font-bold c-blue uppercase">4 додаткові вимоги (для генерації ключів і ГПВЧ)</div>
+          <div class="grid sm:grid-cols-2 gap-3 text-xs">
+            <div class="dp-inset rounded-xl p-3.5">
+              <div class="font-bold c-primary mb-1">1. Відсутність кореляції</div>
+              <p class="c-secondary">Зміна будь-якого вхідного біта призводить до непередбачуваних змін ~50% вихідних бітів.</p>
+            </div>
+            <div class="dp-inset rounded-xl p-3.5">
+              <div class="font-bold c-primary mb-1">2. Стійкість до близьких колізій</div>
+              <p class="c-secondary">Неможливо знайти два повідомлення, геші яких відрізняються лише в кількох бітах (near-collisions).</p>
+            </div>
+            <div class="dp-inset rounded-xl p-3.5">
+              <div class="font-bold c-primary mb-1">3. Часткова односторонність</div>
+              <p class="c-secondary">Навіть знаючи частину вхідного повідомлення, неможливо відновити невідому частину.</p>
+            </div>
+            <div class="dp-inset rounded-xl p-3.5">
+              <div class="font-bold c-primary mb-1">4. Режим розтягування</div>
+              <p class="c-secondary">Коректна робота навіть тоді, коли довжина вхідного повідомлення менша за довжину вихідного гешу (|X| &lt; n).</p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- INTERACTIVE LAB 2: 3 ATTACKS, BIRTHDAY PARADOX & LOGICAL IMPLICATIONS -->
+      <div id="lab-2" class="dp-card rounded-3xl p-6 sm:p-8 space-y-6" style="border-color: var(--border-strong);">
+        <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+          <div>
+            <span class="font-mono text-xs uppercase tracking-wider c-amber font-bold">Лабораторія 2 · Парадокс днів народження (2ⁿ/²) та Логіка стійкості</span>
+            <h3 class="draft-title text-xl sm:text-2xl font-extrabold c-primary mt-0.5">Симулятор складності 3-х атак та тестер логічних імплікацій</h3>
+          </div>
+
+          <!-- Digest Length n Selector -->
+          <div class="flex flex-wrap gap-1.5 font-mono text-xs shrink-0" id="digestLenBtns">
+            <button data-n="64" class="dlen-btn px-3 py-2 rounded-xl font-bold dp-inset c-secondary cursor-pointer transition">64 біти</button>
+            <button data-n="128" class="dlen-btn px-3 py-2 rounded-xl font-bold dp-inset c-secondary cursor-pointer transition">128 біт (MD5)</button>
+            <button data-n="160" class="dlen-btn px-3 py-2 rounded-xl font-bold dp-inset c-secondary cursor-pointer transition">160 біт (SHA-1)</button>
+            <button data-n="256" class="dlen-btn px-3 py-2 rounded-xl font-bold text-white cursor-pointer transition" style="background: var(--crimson);">256 біт (SHA-256)</button>
+            <button data-n="512" class="dlen-btn px-3 py-2 rounded-xl font-bold dp-inset c-secondary cursor-pointer transition">512 біт (SHA-512)</button>
+          </div>
+        </div>
+
+        <!-- 3 Attack Complexity Meters -->
+        <div class="grid md:grid-cols-3 gap-4 font-mono text-xs">
+          <div class="dp-inset rounded-2xl p-4 space-y-2">
+            <div class="flex justify-between">
+              <span class="font-bold c-primary">1. Пошук прообразу</span>
+              <span id="atk1Ops" class="font-extrabold c-emerald">2²⁵⁶ оп.</span>
+            </div>
+            <div class="h-2.5 rounded-full overflow-hidden" style="background: var(--border-subtle);">
+              <div id="atk1Bar" class="h-full rounded-full transition-all duration-400" style="width: 100%; background: var(--emerald);"></div>
+            </div>
+            <div id="atk1Status" class="text-[11px] c-emerald font-bold">Нездійсненно</div>
+          </div>
+
+          <div class="dp-inset rounded-2xl p-4 space-y-2">
+            <div class="flex justify-between">
+              <span class="font-bold c-primary">2. Другий прообраз (1-й рід)</span>
+              <span id="atk2Ops" class="font-extrabold c-emerald">2²⁵⁶ оп.</span>
+            </div>
+            <div class="h-2.5 rounded-full overflow-hidden" style="background: var(--border-subtle);">
+              <div id="atk2Bar" class="h-full rounded-full transition-all duration-400" style="width: 100%; background: var(--emerald);"></div>
+            </div>
+            <div id="atk2Status" class="text-[11px] c-emerald font-bold">Нездійсненно</div>
+          </div>
+
+          <div class="dp-inset rounded-2xl p-4 space-y-2" style="border-color: var(--border-strong);">
+            <div class="flex justify-between">
+              <span class="font-bold c-primary">3. Колізії 2-го роду (2ⁿ/²)</span>
+              <span id="atk3Ops" class="font-extrabold c-blue">2¹²⁸ оп.</span>
+            </div>
+            <div class="h-2.5 rounded-full overflow-hidden" style="background: var(--border-subtle);">
+              <div id="atk3Bar" class="h-full rounded-full transition-all duration-400" style="width: 75%; background: var(--slate-blue);"></div>
+            </div>
+            <div id="atk3Status" class="text-[11px] c-emerald font-bold">Безпечно</div>
+          </div>
+        </div>
+
+        <div id="atkVerdictBanner" class="rounded-2xl p-4 b-emerald text-xs sm:text-sm leading-relaxed"></div>
+
+        <!-- Interactive Logical Implication Tester -->
+        <div class="dp-inset rounded-2xl p-5 space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <span class="font-mono text-xs font-bold c-crimson uppercase">Інтерактивний тестер логічних імплікацій (клікніть твердження):</span>
+            <div class="flex flex-wrap gap-1.5 font-mono text-xs" id="logicBtns"></div>
+          </div>
+          <div id="logicExplainBox" class="rounded-xl p-4 border text-xs sm:text-sm leading-relaxed" style="background: var(--bg-card-solid); border-color: var(--border-subtle);"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== SECTION 3: КЛАСИФІКАЦІЯ МЕТОДІВ ГЕШУВАННЯ (РИС. 6.1) ==================== -->
+    <section id="sec-03" class="pt-16 space-y-8 reveal">
+      <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-3 pb-4 border-b" style="border-color: var(--border-subtle);">
+        <div>
+          <span class="font-mono text-xs uppercase tracking-widest c-blue font-bold">Розділ 03 · Рис. 6.1</span>
+          <h2 class="draft-title text-2xl sm:text-3xl font-extrabold c-primary mt-1">Класифікація методів гешування інформації</h2>
+        </div>
+        <span class="font-mono text-xs c-muted">Безключові (MDC) · Ключові (MAC) · 28 алгоритмів</span>
+      </div>
+
+      <!-- INTERACTIVE LAB 3: FULL DIAGRAM 6.1 EXPLORER -->
+      <div id="lab-3" class="dp-card rounded-3xl p-6 sm:p-8 space-y-6" style="border-color: var(--border-strong);">
+        <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+          <div>
+            <span class="font-mono text-xs uppercase tracking-wider c-blue font-bold">Лабораторія 3 · Інтерактивна схема-навігатор Рис. 6.1</span>
+            <h3 class="draft-title text-xl sm:text-2xl font-extrabold c-primary mt-0.5">Дерево методів гешування: MDC-коди та MAC-коди</h3>
+          </div>
+
+          <!-- Search Input -->
+          <div class="w-full lg:w-64">
+            <input id="algSearchInput" type="text" placeholder="🔍 Пошук (напр. HMAC, SHA-256, Keccak)…"
+              class="w-full rounded-xl px-3.5 py-2 font-mono text-xs border outline-none"
+              style="background: var(--bg-inset); color: var(--text-primary); border-color: var(--border-subtle);" />
+          </div>
+        </div>
+
+        <!-- Filter Pills -->
+        <div class="flex flex-wrap gap-1.5 font-mono text-xs" id="algFilterBtns">
+          <button data-af="all" class="af-btn px-3 py-1.5 rounded-lg font-bold text-white cursor-pointer transition" style="background: var(--crimson);">Усі (28)</button>
+          <button data-af="mdc" class="af-btn px-3 py-1.5 rounded-lg font-bold dp-inset c-secondary cursor-pointer transition">Безключові MDC (20)</button>
+          <button data-af="mac" class="af-btn px-3 py-1.5 rounded-lg font-bold dp-inset c-secondary cursor-pointer transition">Ключові MAC (8)</button>
+          <button data-af="block" class="af-btn px-3 py-1.5 rounded-lg font-bold dp-inset c-secondary cursor-pointer transition">На базі блокових шифрів</button>
+          <button data-af="modular" class="af-btn px-3 py-1.5 rounded-lg font-bold dp-inset c-secondary cursor-pointer transition">Модульна арифметика</button>
+          <button data-af="spec" class="af-btn px-3 py-1.5 rounded-lg font-bold dp-inset c-secondary cursor-pointer transition">Спеціалізовані</button>
+        </div>
+
+        <!-- Two-Branch Visual Architecture (Matching Diagram 6.1) -->
+        <div class="grid lg:grid-cols-12 gap-6">
+          <!-- Branch A: MDC (7 cols) -->
+          <div id="branchMdc" class="lg:col-span-7 dp-inset rounded-2xl p-5 space-y-4 border-t-4" style="border-top-color: var(--slate-blue);">
+            <div class="flex items-center justify-between">
+              <h4 class="font-mono text-sm font-extrabold c-blue">А. БЕЗКЛЮЧОВЕ ГЕШУВАННЯ (MDC-КОДИ)</h4>
+              <span class="font-mono text-[10px] px-2 py-0.5 rounded b-blue">Modification Detection Code</span>
+            </div>
+            <div id="mdcGroupsContainer" class="space-y-4"></div>
+          </div>
+
+          <!-- Branch B: MAC (5 cols) -->
+          <div id="branchMac" class="lg:col-span-5 dp-inset rounded-2xl p-5 space-y-4 border-t-4" style="border-top-color: var(--crimson);">
+            <div class="flex items-center justify-between">
+              <h4 class="font-mono text-sm font-extrabold c-crimson">Б. КЛЮЧОВЕ ГЕШУВАННЯ (MAC-КОДИ)</h4>
+              <span class="font-mono text-[10px] px-2 py-0.5 rounded b-crimson">Message Authentication Code</span>
+            </div>
+            <div id="macGroupsContainer" class="space-y-4"></div>
+          </div>
+        </div>
+
+        <!-- Technical Inspector Card for Clicked Algorithm -->
+        <div id="algInspectorCard" class="rounded-2xl p-5 border flex flex-col sm:flex-row sm:items-center justify-between gap-4" style="background: var(--bg-inset); border-color: var(--border-strong);">
+          <div class="space-y-1">
+            <div class="flex flex-wrap items-center gap-2 font-mono text-xs">
+              <span id="inspName" class="text-base font-extrabold c-primary">HMAC</span>
+              <span id="inspBranch" class="px-2 py-0.5 rounded b-crimson font-bold">Ключовий MAC-код</span>
+              <span id="inspOutSize" class="px-2 py-0.5 rounded b-blue font-bold">Вихід: 256 / 512 біт</span>
+            </div>
+            <p id="inspDesc" class="text-xs sm:text-sm c-secondary leading-relaxed">
+              Hash-based Message Authentication Code — стандартний двопрохідний конструктив побудови MAC на основі будь-якої криптографічної геш-функції (наприклад, HMAC-SHA256) і секретного ключа K.
+            </p>
+          </div>
+          <span id="inspStatus" class="px-3 py-1.5 rounded-xl font-mono text-xs font-bold b-emerald shrink-0">✓ Актуальний стандарт</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== SECTION 4: КЛЮЧОВІ ГЕШ-ФУНКЦІЇ (MAC) ЗА ПРЕНЕЛЕМ ==================== -->
+    <section id="sec-04" class="pt-16 space-y-8 reveal">
+      <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-3 pb-4 border-b" style="border-color: var(--border-subtle);">
+        <div>
+          <span class="font-mono text-xs uppercase tracking-widest c-crimson font-bold">Розділ 04</span>
+          <h2 class="draft-title text-2xl sm:text-3xl font-extrabold c-primary mt-1">Ключові геш-функції (MAC) за Пренелем та захист від підміни</h2>
+        </div>
+        <span class="font-mono text-xs c-muted">Bart Preneel · Імовірність підробки ≤ 1/2ⁿ</span>
+      </div>
+
+      <!-- Why MDC fails + Preneel Formal Model + Keyed Hash Requirements -->
+      <div class="grid lg:grid-cols-12 gap-6">
+        <div class="lg:col-span-6 space-y-4">
+          <div class="dp-card rounded-2xl p-6 space-y-3 border-l-4" style="border-left-color: var(--crimson);">
+            <div class="font-mono text-xs font-bold c-crimson uppercase">Головний недолік MDC-кодів</div>
+            <p class="text-xs sm:text-sm c-secondary leading-relaxed">
+              Безключові MDC-коди виявляють лише <strong class="c-primary">випадкові</strong> помилки каналу, але <strong class="c-crimson">не захищені від активного зловмисника</strong>: перехопивши відкрите повідомлення <span class="font-mono">X</span>, зловмисник підміняє його на <span class="font-mono">X'</span> і самостійно обчислює новий валідний MDC-код <span class="font-mono">h(X')</span>, оскільки секретного ключа немає!
+            </p>
+          </div>
+
+          <div class="dp-card rounded-2xl p-6 space-y-3">
+            <div class="font-mono text-xs font-bold c-emerald uppercase">Вимоги до ключових геш-функцій (MAC)</div>
+            <ul class="text-xs sm:text-sm c-secondary space-y-2 list-disc list-inside">
+              <li><strong class="c-primary">Обчислювальна стійкість:</strong> неможливість знайти коректний тег <span class="font-mono">h(K; X)</span> для заданого <span class="font-mono">X</span> без відомого секретного ключа <span class="font-mono">K</span> (імовірність успіху не більша за <span class="font-mono c-emerald font-bold">1/2ⁿ</span>).</li>
+              <li><strong class="c-primary">Стійкість ключа:</strong> за однією або кількома коректними парами <span class="font-mono">(Xᵢ, h(K; Xᵢ))</span> неможливо відновити ключ <span class="font-mono">K</span>.</li>
+            </ul>
+            <div class="rounded-xl p-3 b-amber text-xs font-semibold">
+              <strong>Логічне правило:</strong> Обчислювальна стійкість ⟹ стійкість ключа, <u>однак стійкість ключа не гарантує обчислювальної стійкості</u>!
+            </div>
+          </div>
+        </div>
+
+        <!-- Preneel Iterative MAC Formula + Chained Blocks SVG (Final Lecture Slide) -->
+        <div class="lg:col-span-6 space-y-4">
+          <div class="dp-card rounded-2xl p-5 space-y-2.5 font-mono text-xs">
+            <div class="font-bold c-blue uppercase">Ітеративна модель MAC за Бартом Пренелем (Preneel)</div>
+            <div class="dp-inset rounded-xl p-3.5 space-y-1 text-xs sm:text-sm font-extrabold c-primary">
+              <div>H₀ = IV<sub>K</sub></div>
+              <div>Hᵢ = f<sub>K</sub>(Hᵢ₋₁, Xᵢ), &nbsp; 1 ≤ i ≤ t</div>
+              <div class="c-crimson">h(K; X) = g<sub>K</sub>(Hₜ) ∈ {0,1}ⁿ</div>
+            </div>
+            <p class="text-[11px] font-sans c-secondary">
+              Тут <code class="font-mono">IV</code> — початкове значення, <code class="font-mono">f</code> — функція стиску, <code class="font-mono">g</code> — вихідне перетворення. Секретний ключ <strong>K</strong> може входити в <strong>IV</strong>, у функцію стиску <strong>f</strong> та/або у вихідне перетворення <strong>g</strong>.
+            </p>
+          </div>
+
+          <!-- Custom Animated SVG: Chained Data Blocks -> Keyed Lock Box -> Verified Red Seal -->
+          <div class="dp-card rounded-3xl p-4">
+            <div class="flex items-center justify-between text-[10.5px] font-mono c-muted mb-1">
+              <span>CHAINED BLOCKS → KEYED LOCK → SEAL</span>
+              <span class="c-crimson font-bold">h(K; X) = gₖ(Hₜ)</span>
+            </div>
+            <svg viewBox="0 0 500 180" class="w-full h-auto" role="img" aria-label="Креслення зчеплених блоків даних, що проходять через замковий механізм із ключем K і утворюють печатку автентичності">
+              <!-- Chain Links between Blocks -->
+              <line x1="76" y1="108" x2="108" y2="108" stroke="var(--svg-ink)" stroke-width="3" />
+              <line x1="158" y1="108" x2="190" y2="108" stroke="var(--svg-ink)" stroke-width="3" />
+              <line x1="240" y1="108" x2="275" y2="108" stroke="var(--crimson)" stroke-width="2.6" class="stream-fast" />
+              <line x1="355" y1="108" x2="398" y2="108" stroke="var(--crimson)" stroke-width="2.8" class="stream-fast" />
+
+              <!-- Block X1 -->
+              <rect x="24" y="80" width="52" height="56" rx="6" fill="var(--svg-surface)" stroke="var(--svg-ink)" stroke-width="1.8" />
+              <text x="50" y="106" text-anchor="middle" fill="var(--svg-ink)" font-family="JetBrains Mono" font-size="11" font-weight="800">X₁</text>
+              <line x1="34" y1="118" x2="66" y2="118" stroke="var(--svg-stroke)" stroke-width="1.5" />
+
+              <!-- Block X2 -->
+              <rect x="108" y="80" width="50" height="56" rx="6" fill="var(--svg-surface)" stroke="var(--svg-ink)" stroke-width="1.8" />
+              <text x="133" y="106" text-anchor="middle" fill="var(--svg-ink)" font-family="JetBrains Mono" font-size="11" font-weight="800">X₂</text>
+              <line x1="118" y1="118" x2="148" y2="118" stroke="var(--svg-stroke)" stroke-width="1.5" />
+
+              <!-- Block Xt -->
+              <rect x="190" y="80" width="50" height="56" rx="6" fill="var(--svg-surface)" stroke="var(--svg-ink)" stroke-width="1.8" />
+              <text x="215" y="106" text-anchor="middle" fill="var(--svg-ink)" font-family="JetBrains Mono" font-size="11" font-weight="800">Xₜ</text>
+              <line x1="200" y1="118" x2="230" y2="118" stroke="var(--svg-stroke)" stroke-width="1.5" />
+
+              <!-- Keyed Lock Box -->
+              <rect x="275" y="72" width="80" height="72" rx="10" fill="var(--svg-surface-2)" stroke="var(--crimson)" stroke-width="2.2" />
+              <circle cx="315" cy="102" r="9" fill="var(--crimson-bg)" stroke="var(--crimson)" stroke-width="1.8" />
+              <path d="M 311 109 L 309 126 H 321 L 319 109 Z" fill="var(--crimson)" />
+
+              <!-- Ornate Secret Key K inserted from top -->
+              <g class="float-block">
+                <circle cx="315" cy="24" r="14" fill="var(--amber-bg)" stroke="var(--amber-bright)" stroke-width="2.2" />
+                <circle cx="315" cy="24" r="5" fill="none" stroke="var(--amber-bright)" stroke-width="1.6" />
+                <line x1="315" y1="38" x2="315" y2="72" stroke="var(--amber-bright)" stroke-width="3" />
+                <line x1="315" y1="54" x2="325" y2="54" stroke="var(--amber-bright)" stroke-width="2.5" />
+                <line x1="315" y1="62" x2="323" y2="62" stroke="var(--amber-bright)" stroke-width="2.5" />
+                <text x="352" y="30" fill="var(--amber-bright)" font-family="JetBrains Mono" font-size="10" font-weight="800">Ключ K</text>
+              </g>
+
+              <!-- Verified Document with Crimson Wax Seal -->
+              <g class="seal-pulse">
+                <rect x="398" y="64" width="84" height="88" rx="8" fill="var(--svg-surface)" stroke="var(--svg-ink)" stroke-width="1.8" />
+                <line x1="412" y1="80" x2="468" y2="80" stroke="var(--svg-stroke)" stroke-width="1.6" />
+                <line x1="412" y1="90" x2="458" y2="90" stroke="var(--svg-stroke)" stroke-width="1.6" />
+                <circle cx="440" cy="122" r="18" fill="var(--crimson)" />
+                <circle cx="440" cy="122" r="13" fill="none" stroke="#ffffff" stroke-width="1.4" stroke-dasharray="3 2" />
+                <path d="M 434 122 L 438 126 L 447 117" fill="none" stroke="#ffffff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" />
+              </g>
+            </svg>
+          </div>
+        </div>
+      </div>
+
+      <!-- INTERACTIVE LAB 4: MITM INTERCEPTION SIMULATOR (MDC SHA-256 vs MAC HMAC-SHA256) -->
+      <div id="lab-4" class="dp-card rounded-3xl p-6 sm:p-8 space-y-6" style="border-color: var(--border-strong);">
+        <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+          <div>
+            <span class="font-mono text-xs uppercase tracking-wider c-crimson font-bold">Лабораторія 4 · Реальний Web Crypto HMAC-SHA256</span>
+            <h3 class="draft-title text-xl sm:text-2xl font-extrabold c-primary mt-0.5">Симулятор атаки перехоплення MITM: MDC (SHA-256) проти MAC (HMAC-SHA256)</h3>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-2 shrink-0 font-mono text-xs">
+            <div class="inline-flex rounded-xl p-1 dp-inset">
+              <button id="mitmModeMdc" type="button" class="px-3.5 py-2 rounded-lg font-bold text-white cursor-pointer transition" style="background: var(--slate-blue);">Режим А: Безключовий MDC</button>
+              <button id="mitmModeMac" type="button" class="px-3.5 py-2 rounded-lg font-bold c-secondary cursor-pointer transition">Режим Б: Ключовий HMAC</button>
+            </div>
+            <button id="mitmTamperBtn" type="button" class="px-4 py-2.5 rounded-xl font-bold text-white cursor-pointer transition hover:opacity-90" style="background: var(--crimson);">
+              ⚡ Перехопити та змінити пакет (Єва)
+            </button>
+          </div>
+        </div>
+
+        <!-- 3-Actor Channel Cards (Alice -> Eve -> Bob) -->
+        <div class="grid lg:grid-cols-3 gap-5 font-mono text-xs">
+          <!-- Alice -->
+          <div class="dp-inset rounded-2xl p-5 space-y-3 border-t-4" style="border-top-color: var(--slate-blue);">
+            <div class="flex items-center justify-between">
+              <span class="font-extrabold c-blue text-sm">1. ВІДПРАВНИК (АЛІСА)</span>
+              <span id="aliceKeyTag" class="px-2 py-0.5 rounded dp-card c-muted text-[10px]">Без ключа</span>
+            </div>
+            <div class="p-3 rounded-xl border font-sans text-xs sm:text-sm font-bold c-primary" style="background: var(--bg-card-solid); border-color: var(--border-subtle);">
+              «Переказати 500 грн → Рахунок Аліси»
+            </div>
+            <div>
+              <div class="text-[10px] c-muted mb-1">Обчислений тег цілісності:</div>
+              <div id="aliceTagHex" class="p-2 rounded-lg break-all text-[10.5px] font-bold c-blue" style="background: var(--bg-card-solid);">—</div>
+            </div>
+          </div>
+
+          <!-- Eve (MITM) -->
+          <div class="dp-inset rounded-2xl p-5 space-y-3 border-t-4" style="border-top-color: var(--crimson);">
+            <div class="flex items-center justify-between">
+              <span class="font-extrabold c-crimson text-sm">2. КАНАЛ / ПЕРЕХОПЛЮВАЧ (ЄВА)</span>
+              <span id="eveStatusTag" class="px-2 py-0.5 rounded b-emerald text-[10px] font-bold">Пасивне спостереження</span>
+            </div>
+            <div id="channelMsgBox" class="p-3 rounded-xl border font-sans text-xs sm:text-sm font-bold c-primary transition-all" style="background: var(--bg-card-solid); border-color: var(--border-subtle);">
+              «Переказати 500 грн → Рахунок Аліси»
+            </div>
+            <div>
+              <div id="eveTagLabel" class="text-[10px] c-muted mb-1">Тег у перехопленому пакеті:</div>
+              <div id="channelTagHex" class="p-2 rounded-lg break-all text-[10.5px] font-bold c-primary" style="background: var(--bg-card-solid);">—</div>
+            </div>
+          </div>
+
+          <!-- Bob -->
+          <div class="dp-inset rounded-2xl p-5 space-y-3 border-t-4" style="border-top-color: var(--emerald);">
+            <div class="flex items-center justify-between">
+              <span class="font-extrabold c-emerald text-sm">3. ОТРИМУВАЧ (БОБ)</span>
+              <span id="bobKeyTag" class="px-2 py-0.5 rounded dp-card c-muted text-[10px]">Перевірка тегу</span>
+            </div>
+            <div>
+              <div class="text-[10px] c-muted mb-1">Боб перерахував тег для отриманого тексту:</div>
+              <div id="bobCalcTagHex" class="p-2 rounded-lg break-all text-[10.5px] font-bold c-emerald" style="background: var(--bg-card-solid);">—</div>
+            </div>
+            <div id="bobVerdictBox" class="rounded-xl p-3 b-emerald font-sans text-xs leading-relaxed font-semibold"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== SECTION 5: ПОЯСНЕННЯ «ПРОСТОЮ МОВОЮ» (8 КАРТОК) ==================== -->
+    <section id="sec-05" class="pt-16 space-y-6 reveal">
+      <div class="pb-4 border-b" style="border-color: var(--border-subtle);">
+        <span class="font-mono text-xs uppercase tracking-widest c-emerald font-bold">Розділ 05 · На зрозумілість</span>
+        <h2 class="draft-title text-2xl sm:text-3xl font-extrabold c-primary mt-1">Пояснення «Простою мовою» (8 карток понять)</h2>
+        <p class="text-xs c-muted mt-1">Натисніть на будь-яку картку, щоб відкрити життєву аналогію складного криптографічного терміна.</p>
+      </div>
+      <div id="plainGrid" class="grid sm:grid-cols-2 lg:grid-cols-4 gap-4"></div>
+    </section>
+
+    <!-- ==================== SECTION 6: ПІДСУМКОВИЙ САМОКОНТРОЛЬ (6 ПИТАНЬ) ==================== -->
+    <section id="sec-06" class="pt-16 reveal">
+      <div class="dp-card rounded-3xl p-6 sm:p-8" style="border-color: var(--border-strong);">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 mb-5 border-b" style="border-color: var(--border-subtle);">
+          <div>
+            <span class="font-mono text-xs uppercase tracking-widest c-crimson font-bold">Розділ 06 · Перевірка знань</span>
+            <h2 class="draft-title text-2xl font-extrabold c-primary mt-1">Підсумковий самоконтроль (6 запитань)</h2>
+          </div>
+          <div class="flex items-center gap-3">
+            <span id="quizScore" class="font-mono text-xs font-bold px-3 py-1.5 rounded-lg b-crimson">Бали: 0 / 6</span>
+            <button id="quizReset" type="button" class="px-3.5 py-1.5 rounded-lg text-xs font-mono font-bold dp-inset c-primary cursor-pointer hover:border-red-600 transition">↺ Пройти ще раз</button>
+          </div>
+        </div>
+
+        <div class="w-full h-2 rounded-full overflow-hidden mb-6" style="background: var(--border-subtle);">
+          <div id="quizProgress" class="h-full w-0 transition-all duration-300" style="background: linear-gradient(90deg, var(--crimson), var(--amber), var(--emerald));"></div>
+        </div>
+
+        <div id="quizList" class="space-y-5"></div>
+      </div>
+    </section>
+      <!-- ==================== АНІМОВАНИЙ РОЗБІР ==================== -->
+    <section id="sec-anim" class="tzs-section reveal">
+      <div class="tzs-head">
+        <span class="tzs-kicker">Анімований розбір</span>
+        <h2 class="tzs-title">Ланцюжок Меркла — Дамґарда і лавинний ефект SHA-256</h2>
+        <p class="tzs-lead">Повідомлення доповнюється й ріжеться на 512-бітні блоки, а стан «котиться» через функцію стиснення. Потім змінюємо одну літеру — і порівнюємо 256 біт гешу.</p>
+      </div>
+      <div class="tzs-root" data-tzs="10"><p class="tzs-lead">Завантаження анімації…</p></div>
+    </section>
+
+  </main>
+
+  <!-- FOOTER -->
+  <footer class="border-t py-8" style="border-color: var(--border-subtle); background: var(--bg-elevated);">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs font-mono c-muted">
+      <div>Дисципліна: <strong class="c-primary">Технології захисту інформації</strong> · Лекція №10 (Пара №14)</div>
+      <div>Викладач: <strong class="c-crimson">Микола Пошивак</strong> · ISO 7498 · ISO/IEC 10118</div>
+    </div>
+  </footer>
+
+  <!-- ==================== VANILLA JAVASCRIPT (WEB CRYPTO API + FALLBACK + INTERACTIVE LABS) ==================== -->
+  <script>
+    document.addEventListener('DOMContentLoaded', () => {
+      try {
+        /* 1. DUAL THEME SWITCHER (Light Parchment Default + Dark Obsidian Blueprint, saved in localStorage) */
+        const htmlEl = document.documentElement;
+        const themeToggle = document.getElementById('themeToggle');
+        const themeKnob = document.getElementById('themeKnob');
+
+        function applyTheme(mode) {
+          htmlEl.setAttribute('data-theme', mode);
+          if (mode === 'dark') {
+            themeKnob.style.transform = 'translateX(24px)';
+            themeKnob.textContent = '☾';
+          } else {
+            themeKnob.style.transform = 'translateX(0px)';
+            themeKnob.textContent = '☀';
+          }
+          try { localStorage.setItem('tzi_lec10_theme', mode); } catch (_) {}
+        }
+
+        let savedTheme = 'light';
+        try { savedTheme = localStorage.getItem('tzi_lec10_theme') || 'light'; } catch (_) {}
+        applyTheme(savedTheme);
+
+        themeToggle.addEventListener('click', () => {
+          applyTheme(htmlEl.getAttribute('data-theme') === 'dark' ? 'light' : 'dark');
+        });
+
+        /* 2. READING PROGRESS & MOBILE MENU */
+        const progressEl = document.getElementById('readingProgress');
+        window.addEventListener('scroll', () => {
+          const st = window.scrollY;
+          const dh = document.documentElement.scrollHeight - window.innerHeight;
+          progressEl.style.width = (dh > 0 ? Math.min(100, (st / dh) * 100) : 0) + '%';
+        }, { passive: true });
+
+        const mobileBtn = document.getElementById('mobileMenuBtn');
+        const mobileMenu = document.getElementById('mobileMenu');
+        mobileBtn.addEventListener('click', () => mobileMenu.classList.toggle('hidden'));
+        document.querySelectorAll('.mobile-nav-item').forEach(a => {
+          a.addEventListener('click', () => mobileMenu.classList.add('hidden'));
+        });
+
+        /* 3. SCROLL REVEAL & SCROLLSPY */
+        const revealObs = new IntersectionObserver(entries => {
+          entries.forEach(e => { if (e.isIntersecting) e.target.classList.add('visible'); });
+        }, { threshold: 0.07 });
+        document.querySelectorAll('.reveal').forEach(el => revealObs.observe(el));
+
+        const navLinks = document.querySelectorAll('.nav-link');
+        const spyIds = ['sec-01', 'sec-02', 'sec-03', 'sec-04', 'sec-05', 'sec-06'];
+        const spyObs = new IntersectionObserver(entries => {
+          entries.forEach(e => {
+            if (e.isIntersecting) {
+              navLinks.forEach(l => l.classList.remove('active'));
+              const active = document.querySelector(`.nav-link[href="#${e.target.id}"]`);
+              if (active) active.classList.add('active');
+            }
+          });
+        }, { rootMargin: '-28% 0px -58% 0px' });
+        spyIds.forEach(id => { const el = document.getElementById(id); if (el) spyObs.observe(el); });
+
+        /* ==================== CRYPTOGRAPHIC DIGEST HELPERS (WEB CRYPTO + DETERMINISTIC FALLBACK) ==================== */
+        function bufToHex(buffer) {
+          return Array.from(new Uint8Array(buffer)).map(b => b.toString(16).padStart(2, '0')).join('');
+        }
+
+        // Pure-JS deterministic fallback if crypto.subtle is unavailable in restricted frames
+        function fallbackDigestHex(str, alg) {
+          const outBytes = alg === 'SHA-1' ? 20 : (alg === 'SHA-512' ? 64 : 32);
+          const encoder = new TextEncoder();
+          const data = encoder.encode(alg + '::' + str);
+          let hex = '';
+          for (let block = 0; block < outBytes / 4; block++) {
+            let h = (0x811c9dc5 ^ (block * 0x9e3779b9)) >>> 0;
+            for (let i = 0; i < data.length; i++) {
+              h ^= data[i] + ((block + 1) * 17);
+              h = Math.imul(h, 0x01000193) >>> 0;
+              h = ((h << 7) | (h >>> 25)) >>> 0;
+            }
+            hex += h.toString(16).padStart(8, '0');
+          }
+          return hex;
+        }
+
+        async function computeDigestHex(text, alg = 'SHA-256') {
+          try {
+            if (window.crypto && window.crypto.subtle) {
+              const data = new TextEncoder().encode(text);
+              const digest = await window.crypto.subtle.digest(alg, data);
+              return bufToHex(digest);
+            }
+          } catch (_) {}
+          return fallbackDigestHex(text, alg);
+        }
+
+        async function computeHmacHex(keyStr, text) {
+          try {
+            if (window.crypto && window.crypto.subtle) {
+              const enc = new TextEncoder();
+              const cryptoKey = await window.crypto.subtle.importKey(
+                'raw',
+                enc.encode(keyStr),
+                { name: 'HMAC', hash: { name: 'SHA-256' } },
+                false,
+                ['sign']
+              );
+              const sig = await window.crypto.subtle.sign('HMAC', cryptoKey, enc.encode(text));
+              return bufToHex(sig);
+            }
+          } catch (_) {}
+          return fallbackDigestHex(keyStr + '|' + text, 'SHA-256');
+        }
+
+        /* ==================== LAB 1: LIVE SHA-256 / SHA-512, PADDING & AVALANCHE EFFECT ==================== */
+        let curShaAlg = 'SHA-256';
+        let flippedIndex = -1;
+        const hashInputX = document.getElementById('hashInputX');
+
+        function buildPadded512Block(str) {
+          const bytes = Array.from(new TextEncoder().encode(str));
+          const origByteLen = bytes.length;
+          const origBitLen = origByteLen * 8;
+
+          // Take up to 55 bytes so everything fits cleanly in a 64-byte (512-bit) block visualization
+          const payload = bytes.slice(0, 55);
+          const block = [...payload, 0x80];
+          let zeroCount = 0;
+          while (block.length < 56) {
+            block.push(0x00);
+            zeroCount++;
+          }
+          // Append 64-bit big-endian bit length
+          const hi = Math.floor(origBitLen / 0x100000000);
+          const lo = origBitLen >>> 0;
+          for (let s = 24; s >= 0; s -= 8) block.push((hi >>> s) & 0xFF);
+          for (let s = 24; s >= 0; s -= 8) block.push((lo >>> s) & 0xFF);
+
+          const lenHex = block.slice(56, 64).map(b => b.toString(16).toUpperCase().padStart(2, '0')).join('');
+          const dump = block.map(b => b.toString(16).toUpperCase().padStart(2, '0')).join(' ');
+          return { origByteLen, origBitLen, zeroCount, lenHex, dump };
+        }
+
+        function createModifiedString(str) {
+          if (!str) return 'X';
+          if (flippedIndex < 0 || flippedIndex >= str.length) {
+            flippedIndex = str.length - 1;
+          }
+          const chars = str.split('');
+          const code = chars[flippedIndex].charCodeAt(0);
+          chars[flippedIndex] = String.fromCharCode(code ^ 1);
+          return chars.join('');
+        }
+
+        function hexToBitsArray(hex, maxBits = 128) {
+          const bits = [];
+          const hexChars = Math.min(hex.length, maxBits / 4);
+          for (let i = 0; i < hexChars; i++) {
+            const nib = parseInt(hex[i], 16) || 0;
+            for (let b = 3; b >= 0; b--) bits.push((nib >> b) & 1);
+          }
+          return bits;
+        }
+
+        async function renderLab1() {
+          const textX = hashInputX.value || 'Протокол автентифікації №14';
+          const pad = buildPadded512Block(textX);
+
+          document.getElementById('padMetaBadge').textContent = `${pad.origByteLen} Б (${pad.origBitLen} біт) → 64 Б (512 біт)`;
+          document.getElementById('padDataBytes').textContent = `${pad.origByteLen} байт(ів)`;
+          document.getElementById('padZeroCount').textContent = `${pad.zeroCount} байт(ів) 0x00`;
+          document.getElementById('padLenHex').textContent = `0x${pad.lenHex}`;
+          document.getElementById('padHexDump').textContent = pad.dump;
+
+          const textXPrime = flippedIndex === -1 ? textX : createModifiedString(textX);
+          document.getElementById('hashModWord').textContent = flippedIndex === -1 ? '(ідентичний X)' : `«${textXPrime}»`;
+
+          const [h1, h2] = await Promise.all([
+            computeDigestHex(textX, curShaAlg),
+            computeDigestHex(textXPrime, curShaAlg)
+          ]);
+
+          const totalBits = curShaAlg === 'SHA-1' ? 160 : (curShaAlg === 'SHA-512' ? 512 : 256);
+          document.getElementById('hashOrigLen').textContent = `${totalBits} біт`;
+          document.getElementById('hashOrigHex').textContent = h1;
+          document.getElementById('hashModHex').textContent = h2;
+
+          // Compare all bits for accurate percentage, render first 128 bits in matrix
+          const allBits1 = hexToBitsArray(h1, totalBits);
+          const allBits2 = hexToBitsArray(h2, totalBits);
+          let totalDiff = 0;
+          for (let i = 0; i < allBits1.length; i++) {
+            if (allBits1[i] !== allBits2[i]) totalDiff++;
+          }
+          const pct = Math.round((totalDiff / allBits1.length) * 100);
+          document.getElementById('hashAvalanchePct').textContent = `Лавина: ${pct}% (${totalDiff}/${allBits1.length} біт)`;
+
+          const matrix = document.getElementById('hashBitMatrix');
+          matrix.innerHTML = '';
+          let diff128 = 0;
+          for (let i = 0; i < 128; i++) {
+            const changed = allBits1[i] !== allBits2[i];
+            if (changed) diff128++;
+            const cell = document.createElement('div');
+            cell.className = 'h-4 rounded-sm flex items-center justify-center font-bold transition';
+            cell.style.background = changed ? 'var(--crimson)' : 'var(--bg-card-solid)';
+            cell.style.color = changed ? '#ffffff' : 'var(--text-muted)';
+            cell.textContent = allBits2[i];
+            matrix.appendChild(cell);
+          }
+          document.getElementById('hashDiffCount').textContent = `${diff128} / 128 біт`;
+        }
+
+        document.querySelectorAll('.sha-alg-btn').forEach(btn => {
+          btn.addEventListener('click', () => {
+            curShaAlg = btn.dataset.alg;
+            document.querySelectorAll('.sha-alg-btn').forEach(b => {
+              b.style.background = 'transparent'; b.style.color = 'var(--text-secondary)';
+            });
+            btn.style.background = 'var(--crimson)'; btn.style.color = '#fff';
+            renderLab1();
+          });
+        });
+
+        document.querySelectorAll('.hash-preset').forEach(btn => {
+          btn.addEventListener('click', () => {
+            hashInputX.value = btn.dataset.preset;
+            flippedIndex = -1;
+            renderLab1();
+          });
+        });
+
+        document.getElementById('hashFlipBtn').addEventListener('click', () => {
+          const len = (hashInputX.value || 'A').length;
+          flippedIndex = Math.floor(Math.random() * len);
+          renderLab1();
+        });
+        document.getElementById('hashResetFlipBtn').addEventListener('click', () => {
+          flippedIndex = -1;
+          renderLab1();
+        });
+        hashInputX.addEventListener('input', () => {
+          flippedIndex = -1;
+          renderLab1();
+        });
+        renderLab1();
+
+        /* ==================== LAB 2: 3 ATTACKS, BIRTHDAY PARADOX & LOGICAL IMPLICATIONS ==================== */
+        const digestSpecs = {
+          64:  { w1: 25, w2: 25, w3: 12, status: '⛔ Зламано', cls: 'b-rose', verdict: '64-бітний геш (як застарілий CRC/короткі хеші): колізії знаходяться за 2³² ≈ 4 млрд операцій — за кілька секунд на звичайному ноутбуці.' },
+          128: { w1: 50, w2: 50, w3: 25, status: '⚠️ Колізії зламано (MD5)', cls: 'b-rose', verdict: '128-бітний геш (MD5, MD4): стійкість до колізій 2-го роду становить лише 2⁶⁴ операцій через парадокс днів народження. Колізії MD5 практично будуються за секунди!' },
+          160: { w1: 65, w2: 65, w3: 35, status: '⚠️ Колізії зламано (SHA-1)', cls: 'b-amber', verdict: '160-бітний геш (SHA-1, RIPEMD-160): атака днів народження знижує складність до 2⁸⁰ (теоретично менше, ~2⁶³ для SHA-1 SHAttered). Заборонений для нових ЕЦП.' },
+          256: { w1: 88, w2: 88, w3: 75, status: '✅ Криптостійкий стандарт', cls: 'b-emerald', verdict: '256-бітний геш (SHA-256, Купина-256, Keccak-256): навіть з урахуванням парадоксу днів народження складність колізії становить 2¹²⁸ операцій — недосяжно для суперкомпʼютерів.' },
+          512: { w1: 100, w2: 100, w3: 100, status: '🛡️ Максимальний запас (PQC)', cls: 'b-emerald', verdict: '512-бітний геш (SHA-512, Купина-512): складність колізії 2²⁵⁶ операцій гарантує абсолютний захист навіть в умовах квантового криптоаналізу.' }
+        };
+
+        function renderDigestLab(n) {
+          const s = digestSpecs[n];
+          const half = n / 2;
+          document.getElementById('atk1Ops').textContent = `2^${n} оп.`;
+          document.getElementById('atk2Ops').textContent = `2^${n} оп.`;
+          document.getElementById('atk3Ops').textContent = `2^${half} оп.`;
+
+          document.getElementById('atk1Bar').style.width = `${s.w1}%`;
+          document.getElementById('atk2Bar').style.width = `${s.w2}%`;
+          document.getElementById('atk3Bar').style.width = `${s.w3}%`;
+
+          const st3 = document.getElementById('atk3Status');
+          st3.textContent = s.status;
+          st3.className = `text-[11px] font-bold ${n >= 256 ? 'c-emerald' : (n === 160 ? 'c-amber' : 'c-rose')}`;
+
+          const vBox = document.getElementById('atkVerdictBanner');
+          vBox.className = `rounded-2xl p-4 text-xs sm:text-sm leading-relaxed ${s.cls}`;
+          vBox.innerHTML = `<strong>Висновок для n = ${n} біт:</strong> ${s.verdict}`;
+        }
+
+        document.querySelectorAll('.dlen-btn').forEach(btn => {
+          btn.addEventListener('click', () => {
+            document.querySelectorAll('.dlen-btn').forEach(b => {
+              b.style.background = 'var(--bg-inset)'; b.style.color = 'var(--text-secondary)';
+            });
+            btn.style.background = 'var(--crimson)'; btn.style.color = '#fff';
+            renderDigestLab(parseInt(btn.dataset.n, 10));
+          });
+        });
+        renderDigestLab(256);
+
+        // Logical Implication Tester
+        const logicTheorems = [
+          {
+            btn: '1. Оборотна ⟹ Нестійка',
+            text: '<strong>Теорема 1 (Істина):</strong> Якщо геш-функція оборотна (можна відновити X за Y = h(X)), то зловмисник легко знайде другий прообраз (колізію 1-го роду) та будь-яку колізію 2-го роду, просто інвертуючи потрібне значення гешу.'
+          },
+          {
+            btn: '2. Нестійка 1-й рід ⟹ Нестійка 2-й рід',
+            text: '<strong>Теорема 2 (Істина):</strong> Якщо для заданого X легко знайти X\' ≠ X з h(X\') = h(X) (колізія 1-го роду), то пара (X, X\') автоматично є парою різних повідомлень з однаковим гешем (колізією 2-го роду). Контрапозиція: <em>стійкість до колізій 2-го роду ⟹ стійкість до 1-го роду</em>.'
+          },
+          {
+            btn: '3. Стійка 1-й рід ⟹ Стійка 2-й рід? (ХИБА!)',
+            text: '<strong>Зворотне твердження НЕПРАВИЛЬНЕ!</strong> Контрприклад: навіть якщо для фіксованого паспорта X неможливо підробити двійника X\' (стійкість до колізій 1-го роду, складність 2ⁿ), серед групи випадкових людей парадокс днів народження дозволяє знайти двох випадкових людей X₁ ≠ X₂ з однаковим гешем за <strong>2ⁿ/²</strong> кроків (як у MD5 або SHA-1).'
+          }
+        ];
+
+        const logicBtns = document.getElementById('logicBtns');
+        const logicExplainBox = document.getElementById('logicExplainBox');
+        logicTheorems.forEach((th, i) => {
+          const b = document.createElement('button');
+          b.type = 'button';
+          b.className = 'px-3 py-1.5 rounded-lg border font-bold transition cursor-pointer';
+          b.textContent = th.btn;
+          b.addEventListener('click', () => {
+            logicBtns.querySelectorAll('button').forEach((btn, bi) => {
+              if (bi === i) {
+                btn.style.background = i === 2 ? 'var(--crimson)' : 'var(--slate-blue)';
+                btn.style.color = '#fff';
+              } else {
+                btn.style.background = 'var(--bg-card-solid)';
+                btn.style.color = 'var(--text-primary)';
+              }
+            });
+            logicExplainBox.innerHTML = th.text;
+          });
+          logicBtns.appendChild(b);
+        });
+        logicBtns.querySelector('button').click();
+
+        /* ==================== LAB 3: DIAGRAM 6.1 INTERACTIVE CLASSIFICATION EXPLORER ==================== */
+        const hashAlgorithms = [
+          // MDC - Block cipher based (8)
+          { name: 'ГОСТ Р3411-94', branch: 'mdc', type: 'block', group: 'З використанням блокових шифрів', out: '256 біт', status: 'Застарілий', stCls: 'b-amber', desc: 'Геш-функція на базі 32-раундового блокового шифру ГОСТ 28147-89 з 64-бітним блоком та 256-бітним ключем.' },
+          { name: 'LM-hash', branch: 'mdc', type: 'block', group: 'З використанням блокових шифрів', out: '128 біт', status: '⛔ Зламано', stCls: 'b-rose', desc: 'Застарілий алгоритм гешування паролів Windows (LAN Manager) на основі DES без солі — зламується миттєво.' },
+          { name: 'Snefru-128', branch: 'mdc', type: 'block', group: 'З використанням блокових шифрів', out: '128 біт', status: '⛔ Зламано', stCls: 'b-rose', desc: 'Ранній алгоритм Ральфа Меркла (1990) на основі підстановочних таблиць; 2-прохідна версія зламана диференціальним аналізом.' },
+          { name: 'Snefru-256', branch: 'mdc', type: 'block', group: 'З використанням блокових шифрів', out: '256 біт', status: 'Історичний', stCls: 'b-amber', desc: 'Розширена 256-бітна версія функції Меркла зі збільшеною кількістю проходів для протидії колізіям.' },
+          { name: 'Skein', branch: 'mdc', type: 'block', group: 'З використанням блокових шифрів', out: '256 / 512 / 1024 біт', status: '✓ Фіналіст SHA-3', stCls: 'b-emerald', desc: 'Побудований на перестановці Threefish (ARX-операції) в режимі UBI (Unique Block Iteration).' },
+          { name: 'N-Hash', branch: 'mdc', type: 'block', group: 'З використанням блокових шифрів', out: '128 біт', status: '⛔ Зламано', stCls: 'b-rose', desc: 'Ранній блоковий геш-алгоритм компанії NTT, уразливий до диференціального криптоаналізу.' },
+          { name: 'Matyas-Meyer-Oseas', branch: 'mdc', type: 'block', group: 'З використанням блокових шифрів', out: 'n біт (розмір блоку)', status: '✓ Класична схема', stCls: 'b-blue', desc: 'Канонічна схема побудови компресійної функції Hᵢ = E_{g(Hᵢ₋₁)}(Xᵢ) ⊕ Xᵢ з будь-якого блокового шифру.' },
+          { name: 'Miyaguchi-Preneel', branch: 'mdc', type: 'block', group: 'З використанням блокових шифрів', out: 'n біт (розмір блоку)', status: '✓ Класична схема', stCls: 'b-blue', desc: 'Удосконалена схема Hᵢ = E_{g(Hᵢ₋₁)}(Xᵢ) ⊕ Xᵢ ⊕ Hᵢ₋₁, використана в Whirlpool та низці стандартів ISO.' },
+
+          // MDC - Modular arithmetic based (7)
+          { name: 'MASH-1', branch: 'mdc', type: 'modular', group: 'З використанням модульної арифметики', out: 'n біт (RSA-модуль)', status: 'Історичний (ISO 10118-4)', stCls: 'b-amber', desc: 'Modular Arithmetic Secure Hash-1: використовує піднесення до квадрата за модулем складеного числа M = p·q.' },
+          { name: 'MASH-2', branch: 'mdc', type: 'modular', group: 'З використанням модульної арифметики', out: 'n біт (RSA-модуль)', status: 'Історичний (ISO 10118-4)', stCls: 'b-amber', desc: 'Модифікація MASH-1 із показником степеня 257 замість 2 для посилення нелінійності.' },
+          { name: 'TIGER', branch: 'mdc', type: 'modular', group: 'З використанням модульної арифметики', out: '192 біти', status: '✓ Високошвидкісний', stCls: 'b-blue', desc: 'Розроблений Россом Андерсоном і Елі Біхамом спеціально для 64-бітних процесорів (64-бітні слова + S-бокси).' },
+          { name: 'TIGER-128', branch: 'mdc', type: 'modular', group: 'З використанням модульної арифметики', out: '128 біт', status: 'Усічений', stCls: 'b-amber', desc: 'Усічена до 128 біт версія функції TIGER для сумісності зі старими форматами.' },
+          { name: 'TIGER-160', branch: 'mdc', type: 'modular', group: 'З використанням модульної арифметики', out: '160 біт', status: 'Усічений', stCls: 'b-amber', desc: 'Усічена до 160 біт версія функції TIGER як швидка альтернатива SHA-1.' },
+          { name: 'HAVAL', branch: 'mdc', type: 'modular', group: 'З використанням модульної арифметики', out: '128–256 біт', status: 'Застарілий', stCls: 'b-rose', desc: 'Геш-функція зі змінною довжиною виходу та змінною кількістю проходів (3, 4 або 5).' },
+          { name: 'Keccak', branch: 'mdc', type: 'modular', group: 'З використанням модульної арифметики', out: '224 / 256 / 384 / 512 біт', status: '✓ Стандарт SHA-3', stCls: 'b-emerald', desc: 'Переможець конкурсу NIST SHA-3 (конструкція криптографічної губки Sponge) без вразливості до Length Extension.' },
+
+          // MDC - Specialized hash functions (4 groups -> expanded cleanly)
+          { name: 'MD2, MD4, MD5, MD6', branch: 'mdc', type: 'spec', group: 'Спеціалізовані функції гешування', out: '128 біт (MD6 до 512)', status: '⛔ MD2/4/5 зламано', stCls: 'b-rose', desc: 'Сімейство алгоритмів Рона Рівеста: MD5 (128 біт) має критичні практичні колізії і не придатний для ЕЦП.' },
+          { name: 'RIPEMD', branch: 'mdc', type: 'spec', group: 'Спеціалізовані функції гешування', out: '128 біт', status: '⛔ Застарілий', stCls: 'b-rose', desc: 'Перша версія європейського проєкту RIPE з двома паралельними гілками обчислень.' },
+          { name: 'RIPEMD-128 / 160 / 320', branch: 'mdc', type: 'spec', group: 'Спеціалізовані функції гешування', out: '128 / 160 / 320 біт', status: '✓ RIPEMD-160 вживаний', stCls: 'b-blue', desc: 'Посилені версії RIPEMD; RIPEMD-160 активно використовується у криптовалютних адресах (Bitcoin).' },
+          { name: 'SHA-0, SHA-1', branch: 'mdc', type: 'spec', group: 'Спеціалізовані функції гешування', out: '160 біт', status: '⛔ Колізії (SHAttered)', stCls: 'b-rose', desc: 'Стандарти NIST 1993/1995 рр.; у 2017 р. практично побудовано колізію SHA-1 (атака SHAttered).' },
+          { name: 'SHA-2 (224/256/384/512)', branch: 'mdc', type: 'spec', group: 'Спеціалізовані функції гешування', out: '224 / 256 / 384 / 512 біт', status: '✓ Чинний світовий стандарт', stCls: 'b-emerald', desc: 'Основне сімейство сучасних криптографічних геш-функцій (FIPS 180-4) на конструкції Меркла — Дамґарда.' },
+
+          // MAC - Block cipher based (5)
+          { name: 'CBC-MAC', branch: 'mac', type: 'block', group: 'З використанням блокових шифрів', out: 'Розмір блоку (64/128b)', status: '✓ Базовий MAC', stCls: 'b-blue', desc: 'Шифрування повідомлення блоковим шифром у режимі зчеплення блоків (CBC) з IV = 0; фінальний блок є MAC-тегом.' },
+          { name: 'CFB-MAC', branch: 'mac', type: 'block', group: 'З використанням блокових шифрів', out: 'Розмір блоку', status: '✓ Режим потоку', stCls: 'b-blue', desc: 'Формування імітовставки в режимі зворотного звʼязку за шифротекстом (Cipher Feedback).' },
+          { name: 'Preneel-MAC', branch: 'mac', type: 'block', group: 'З використанням блокових шифрів', out: 'n біт', status: '✓ Формальна модель', stCls: 'b-blue', desc: 'Узагальнена ітеративна конструкція Барта Пренеля Hᵢ = f_K(Hᵢ₋₁, Xᵢ) з вихідним перетворенням g_K(Hₜ).' },
+          { name: 'Whirlpool', branch: 'mac', type: 'block', group: 'З використанням блокових шифрів', out: '512 біт', status: '✓ Стандарт ISO 10118-3', stCls: 'b-emerald', desc: 'Побудований на 10-раундовому AES-подібному блоковому шифрі W за схемою Міягучі — Пренеля.' },
+          { name: 'UMAC', branch: 'mac', type: 'block', group: 'З використанням блокових шифрів', out: '32 / 64 / 96 / 128 біт', status: '✓ Надшвидкий (SIMD)', stCls: 'b-emerald', desc: 'Universal MAC — використовує універсальне гешування + блоковий шифр для рекордної програмної швидкості.' },
+
+          // MAC - Based on keyless hash functions (3)
+          { name: 'MDx-MAC', branch: 'mac', type: 'spec', group: 'На основі безключових геш-функцій', out: '128 / 160 біт', status: 'Історичний', stCls: 'b-amber', desc: 'Ранній метод перетворення функцій сімейства MD4/MD5/RIPEMD у ключовий MAC шляхом модифікації констант раундів.' },
+          { name: 'HMAC', branch: 'mac', type: 'spec', group: 'На основі безключових геш-функцій', out: '256 / 512 біт', status: '✓ Головний стандарт MAC', stCls: 'b-emerald', desc: 'HMAC(K, X) = H((K ⊕ opad) || H((K ⊕ ipad) || X)) — захищений від Length Extension Attack, основа TLS, IPsec, JWT.' },
+          { name: 'TTMAC', branch: 'mac', type: 'spec', group: 'На основі безключових геш-функцій', out: '160 біт', status: 'Спеціалізований', stCls: 'b-blue', desc: 'Two-Track MAC — побудований на двогілковій архітектурі RIPEMD-160 для апаратної та програмної ефективності.' }
+        ];
+
+        let curAlgFilter = 'all';
+        const algSearchInput = document.getElementById('algSearchInput');
+
+        function selectAlg(alg) {
+          document.getElementById('inspName').textContent = alg.name;
+          const br = document.getElementById('inspBranch');
+          br.textContent = alg.branch === 'mdc' ? 'Безключовий MDC-код' : 'Ключовий MAC-код';
+          br.className = `px-2 py-0.5 rounded font-bold ${alg.branch === 'mdc' ? 'b-blue' : 'b-crimson'}`;
+          document.getElementById('inspOutSize').textContent = `Вихід: ${alg.out}`;
+          document.getElementById('inspDesc').textContent = alg.desc;
+          const st = document.getElementById('inspStatus');
+          st.textContent = alg.status;
+          st.className = `px-3 py-1.5 rounded-xl font-mono text-xs font-bold shrink-0 ${alg.stCls}`;
+        }
+
+        function renderDiagram61() {
+          const query = (algSearchInput.value || '').trim().toLowerCase();
+          const filtered = hashAlgorithms.filter(a => {
+            const matchFilter =
+              curAlgFilter === 'all' ||
+              (curAlgFilter === 'mdc' && a.branch === 'mdc') ||
+              (curAlgFilter === 'mac' && a.branch === 'mac') ||
+              (curAlgFilter === a.type);
+            const matchSearch = !query || a.name.toLowerCase().includes(query) || a.desc.toLowerCase().includes(query);
+            return matchFilter && matchSearch;
+          });
+
+          const mdcGroups = ['З використанням блокових шифрів', 'З використанням модульної арифметики', 'Спеціалізовані функції гешування'];
+          const macGroups = ['З використанням блокових шифрів', 'На основі безключових геш-функцій'];
+
+          const mdcCont = document.getElementById('mdcGroupsContainer');
+          const macCont = document.getElementById('macGroupsContainer');
+          mdcCont.innerHTML = '';
+          macCont.innerHTML = '';
+
+          mdcGroups.forEach(gName => {
+            const items = filtered.filter(a => a.branch === 'mdc' && a.group === gName);
+            if (!items.length) return;
+            const grp = document.createElement('div');
+            grp.className = 'space-y-2';
+            grp.innerHTML = `<div class="font-mono text-[11px] font-bold c-muted uppercase">${gName}</div>`;
+            const wrap = document.createElement('div');
+            wrap.className = 'flex flex-wrap gap-1.5';
+            items.forEach(item => {
+              const chip = document.createElement('button');
+              chip.type = 'button';
+              chip.className = 'px-2.5 py-1.5 rounded-lg font-mono text-xs font-bold border transition cursor-pointer hover:scale-105';
+              chip.style.background = 'var(--bg-card-solid)';
+              chip.style.borderColor = 'var(--border-subtle)';
+              chip.style.color = 'var(--text-primary)';
+              chip.textContent = item.name;
+              chip.addEventListener('click', () => selectAlg(item));
+              wrap.appendChild(chip);
+            });
+            grp.appendChild(wrap);
+            mdcCont.appendChild(grp);
+          });
+
+          macGroups.forEach(gName => {
+            const items = filtered.filter(a => a.branch === 'mac' && a.group === gName);
+            if (!items.length) return;
+            const grp = document.createElement('div');
+            grp.className = 'space-y-2';
+            grp.innerHTML = `<div class="font-mono text-[11px] font-bold c-muted uppercase">${gName}</div>`;
+            const wrap = document.createElement('div');
+            wrap.className = 'flex flex-wrap gap-1.5';
+            items.forEach(item => {
+              const chip = document.createElement('button');
+              chip.type = 'button';
+              chip.className = 'px-2.5 py-1.5 rounded-lg font-mono text-xs font-bold border transition cursor-pointer hover:scale-105';
+              chip.style.background = 'var(--bg-card-solid)';
+              chip.style.borderColor = 'var(--border-subtle)';
+              chip.style.color = 'var(--text-primary)';
+              chip.textContent = item.name;
+              chip.addEventListener('click', () => selectAlg(item));
+              wrap.appendChild(chip);
+            });
+            grp.appendChild(wrap);
+            macCont.appendChild(grp);
+          });
+
+          if (!mdcCont.children.length) mdcCont.innerHTML = '<div class="text-xs c-muted font-mono">Немає збігів у гілці MDC</div>';
+          if (!macCont.children.length) macCont.innerHTML = '<div class="text-xs c-muted font-mono">Немає збігів у гілці MAC</div>';
+        }
+
+        document.querySelectorAll('.af-btn').forEach(btn => {
+          btn.addEventListener('click', () => {
+            curAlgFilter = btn.dataset.af;
+            document.querySelectorAll('.af-btn').forEach(b => {
+              b.style.background = 'var(--bg-inset)'; b.style.color = 'var(--text-secondary)';
+            });
+            btn.style.background = 'var(--crimson)'; btn.style.color = '#fff';
+            renderDiagram61();
+          });
+        });
+        algSearchInput.addEventListener('input', renderDiagram61);
+        renderDiagram61();
+
+        /* ==================== LAB 4: MITM INTERCEPTION SIMULATOR (MDC vs MAC) ==================== */
+        let mitmMode = 'mdc'; // mdc | mac
+        let mitmTampered = false;
+        const SECRET_KEY_K = 'SECRET_BANK_KEY_2026_#14';
+        const ORIG_PAYMENT = 'Переказати 500 грн → Рахунок Аліси';
+        const FAKE_PAYMENT = 'Переказати 50000 грн → Рахунок Єви';
+
+        async function renderMitmLab() {
+          const aliceTag = mitmMode === 'mdc'
+            ? await computeDigestHex(ORIG_PAYMENT, 'SHA-256')
+            : await computeHmacHex(SECRET_KEY_K, ORIG_PAYMENT);
+
+          document.getElementById('aliceKeyTag').textContent = mitmMode === 'mdc' ? 'Без ключа (SHA-256)' : 'Секретний ключ K';
+          document.getElementById('aliceTagHex').textContent = aliceTag;
+
+          const activeMsg = mitmTampered ? FAKE_PAYMENT : ORIG_PAYMENT;
+          let channelTag = aliceTag;
+          if (mitmTampered) {
+            if (mitmMode === 'mdc') {
+              // Eve easily recomputes valid SHA-256 for the forged message!
+              channelTag = await computeDigestHex(FAKE_PAYMENT, 'SHA-256');
+            } else {
+              // Eve doesn't know K, so she either leaves old tag or computes forged tag with wrong key
+              channelTag = await computeHmacHex('EVES_GUESSED_KEY', FAKE_PAYMENT);
+            }
+          }
+
+          const bobExpectedTag = mitmMode === 'mdc'
+            ? await computeDigestHex(activeMsg, 'SHA-256')
+            : await computeHmacHex(SECRET_KEY_K, activeMsg);
+
+          const chBox = document.getElementById('channelMsgBox');
+          chBox.textContent = `«${activeMsg}»`;
+          chBox.style.borderColor = mitmTampered ? 'var(--crimson)' : 'var(--border-subtle)';
+          chBox.style.color = mitmTampered ? 'var(--crimson)' : 'var(--text-primary)';
+
+          const eveSt = document.getElementById('eveStatusTag');
+          eveSt.textContent = mitmTampered ? '⚡ ПІДМІНЕНО ЄВОЮ!' : 'Пасивне спостереження';
+          eveSt.className = `px-2 py-0.5 rounded text-[10px] font-bold ${mitmTampered ? 'b-crimson' : 'b-emerald'}`;
+
+          document.getElementById('eveTagLabel').textContent = mitmTampered
+            ? (mitmMode === 'mdc' ? 'Єва перерахувала SHA-256(X\'):' : 'Єва підробила тег (без ключа K):')
+            : 'Тег у перехопленому пакеті:';
+          document.getElementById('channelTagHex').textContent = channelTag;
+          document.getElementById('bobCalcTagHex').textContent = bobExpectedTag;
+
+          const verdictBox = document.getElementById('bobVerdictBox');
+          const tagsMatch = (channelTag === bobExpectedTag);
+
+          if (!mitmTampered) {
+            verdictBox.className = 'rounded-xl p-3 b-emerald font-sans text-xs leading-relaxed font-semibold';
+            verdictBox.innerHTML = '✅ Теги збігаються! Повідомлення не змінювалося в каналі. Натисніть «Перехопити та змінити пакет (Єва)».';
+          } else if (tagsMatch) {
+            verdictBox.className = 'rounded-xl p-3 b-rose font-sans text-xs leading-relaxed font-semibold';
+            verdictBox.innerHTML = '⛔ ПОМИЛКА БЕЗПЕКИ: Підміну прийнято! Безключовий SHA-256 збігся з підробленим текстом Єви, бо кожен може перерахувати MDC. Перемкніть на «Режим Б: Ключовий HMAC»!';
+          } else {
+            verdictBox.className = 'rounded-xl p-3 b-emerald font-sans text-xs leading-relaxed font-semibold';
+            verdictBox.innerHTML = '🛡️ АТАКУ ВІДБИТО: Невірний MAC-тег! Єва не знає секретного ключа K, тому обчислений Бобом HMAC-SHA256 не збігся. Пакет відхилено!';
+          }
+        }
+
+        document.getElementById('mitmModeMdc').addEventListener('click', () => {
+          mitmMode = 'mdc';
+          document.getElementById('mitmModeMdc').style.background = 'var(--slate-blue)'; document.getElementById('mitmModeMdc').style.color = '#fff';
+          document.getElementById('mitmModeMac').style.background = 'transparent'; document.getElementById('mitmModeMac').style.color = 'var(--text-secondary)';
+          renderMitmLab();
+        });
+        document.getElementById('mitmModeMac').addEventListener('click', () => {
+          mitmMode = 'mac';
+          document.getElementById('mitmModeMac').style.background = 'var(--emerald)'; document.getElementById('mitmModeMac').style.color = '#fff';
+          document.getElementById('mitmModeMdc').style.background = 'transparent'; document.getElementById('mitmModeMdc').style.color = 'var(--text-secondary)';
+          renderMitmLab();
+        });
+        document.getElementById('mitmTamperBtn').addEventListener('click', e => {
+          mitmTampered = !mitmTampered;
+          e.target.textContent = mitmTampered ? '↺ Відновити чесний пакет' : '⚡ Перехопити та змінити пакет (Єва)';
+          renderMitmLab();
+        });
+        renderMitmLab();
+
+        /* ==================== SECTION 5: ПОЯСНЕННЯ «ПРОСТОЮ МОВОЮ» (8 КАРТОК) ==================== */
+        const plainCards = [
+          {
+            icon: '🖐️',
+            title: '1. Геш-функція (Цифровий відбиток)',
+            text: 'Як відбиток пальця людини: чи завантажите ви одне слово, чи цілу енциклопедію, геш-функція завжди стисне дані у короткий «відбиток» фіксованого розміру (наприклад, 256 біт).'
+          },
+          {
+            icon: '🥩',
+            title: '2. Компресійна функція & Padding',
+            text: 'Мʼясорубка, що переробляє мʼясо лише порціями по 512 біт. Якщо шматок закороткий — ми доповнюємо його за суворим правилом (padding) і додаємо в кінець точну вагу (довжину).'
+          },
+          {
+            icon: '🔄',
+            title: '3. Стійкість за прообразом',
+            text: 'Незворотність: маючи готовий фарш (значення гешу Y), неможливо зібрати з нього назад початковий стейк (відкритий текст X).'
+          },
+          {
+            icon: '🪪',
+            title: '4. Другий прообраз (Колізія 1-го роду)',
+            text: 'Вам дали конкретний паспорт X. Стійкість до колізій 1-го роду означає, що зловмисник не зможе підробити інший документ X\', який дасть такий самий відбиток, як у X.'
+          },
+          {
+            icon: '🎂',
+            title: '5. Колізія 2-го роду & Парадокс',
+            text: 'Знайти будь-яких двох випадкових людей у класі з однаковим днем народження набагато легше (2ⁿ/² кроків), ніж знайти двійника саме для вас (2ⁿ кроків).'
+          },
+          {
+            icon: '🏷️',
+            title: '6. MDC-код (Пломба без ключа)',
+            text: 'Звичайний контрольний геш (як SHA-256 на сайті поруч із файлом). Захищає від випадкового обриву завантаження, але хакер може підмінити файл і повісити свою нову пломбу.'
+          },
+          {
+            icon: '💍',
+            title: '7. MAC-код / HMAC (Сургучна печатка)',
+            text: 'Печатка, поставлена унікальним секретним перстнем (ключем K). Без цього перстня зловмисник не зможе підробити печатку (шанс вгадати ≤ 1/2ⁿ).'
+          },
+          {
+            icon: '🛡️',
+            title: '8. Обчислювальна vs Стійкість ключа',
+            text: 'Якщо ніхто не може підробити печатку (обчислювальна стійкість), то тим паче ніхто не вкраде форму перстня (стійкість ключа). Але навпаки це не завжди працює!'
+          }
+        ];
+
+        const plainGrid = document.getElementById('plainGrid');
+        plainCards.forEach(item => {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'dp-card rounded-2xl p-5 text-left cursor-pointer flex flex-col justify-between';
+          btn.innerHTML = `
+            <div class="flex items-center justify-between gap-2 w-full">
+              <span class="font-bold text-sm c-primary">${item.icon} ${item.title}</span>
+              <span class="p-arr font-mono text-xs c-crimson transition-transform">▼</span>
+            </div>
+            <p class="p-body hidden mt-3 pt-3 border-t text-xs c-secondary leading-relaxed" style="border-color: var(--border-subtle);">${item.text}</p>
+          `;
+          btn.addEventListener('click', () => {
+            const body = btn.querySelector('.p-body');
+            const arr = btn.querySelector('.p-arr');
+            body.classList.toggle('hidden');
+            arr.style.transform = body.classList.contains('hidden') ? 'rotate(0deg)' : 'rotate(180deg)';
+          });
+          plainGrid.appendChild(btn);
+        });
+
+        /* ==================== SECTION 6: ПІДСУМКОВИЙ САМОКОНТРОЛЬ (6 ПИТАНЬ) ==================== */
+        const quizData = [
+          {
+            q: '1. Яким міжнародним стандартом визначено односторонні геш-функції?',
+            opts: [
+              'ISO/IEC 10118 (у межах послуг безпеки за ISO 7498)',
+              'FIPS PUB 46 (стандарт DES)',
+              'ISO/IEC 15408 (Common Criteria)'
+            ],
+            ok: 0,
+            exp: 'Згідно з лекцією, геш-функції забезпечують послуги безпеки згідно з ISO 7498, а односторонні геш-функції визначені в окремому стандарті ISO/IEC 10118.'
+          },
+          {
+            q: '2. За якою рекурентною формулою працює ітеративна геш-функція компресійної функції f(Hᵢ₋₁, Xᵢ)?',
+            opts: [
+              'H₀ = IV; Hᵢ = f(Hᵢ₋₁, Xᵢ) для 1 ≤ i ≤ t; результат h(X₁…Xₜ) = Hₜ',
+              'Hᵢ = Xᵢ ⊕ Xᵢ₋₁ без початкового вектора',
+              'Hᵢ = (Hᵢ₋₁)ᵉ mod n'
+            ],
+            ok: 0,
+            exp: 'Доповнений вхід ділиться на t блоків X₁…Xₜ, і функція стиску f послідовно звʼязує проміжні стани Hᵢ₋₁ та Hᵢ, починаючи з H₀ = IV.'
+          },
+          {
+            q: '3. Яке логічне співвідношення між стійкістю до колізій 1-го роду (другий прообраз) та 2-го роду (сильні колізії) є правильним?',
+            opts: [
+              'Нестійкість до колізій 1-го роду ⟹ нестійкість до колізій 2-го роду, однак зворотне твердження неправильне',
+              'Стійкість до колізій 1-го роду завжди гарантує стійкість до колізій 2-го роду',
+              'Ці дві вимоги абсолютно незалежні'
+            ],
+            ok: 0,
+            exp: 'Нестійка до колізій 1-го роду функція автоматично нестійка до колізій 2-го роду, але зворотне неправильне через атаку парадоксу днів народження (2ⁿ/²).'
+          },
+          {
+            q: '4. У чому полягає суттєвий недолік безключових геш-функцій (MDC-кодів) при передаванні даних відкритим каналом?',
+            opts: [
+              'Вони не захищені від підміни повідомлення активним зловмисником, який може змінити X на X\' і перерахувати такий самий MDC-код, та не мають обчислювальної стійкості',
+              'Вони збільшують розмір повідомлення в 10 разів',
+              'Їх неможливо обчислити на сучасних процесорах'
+            ],
+            ok: 0,
+            exp: 'Оскільки обчислення MDC не залежить від секретного ключа, зловмисник може підробити повідомлення і згенерувати для нього валідний безключовий геш.'
+          },
+          {
+            q: '5. Якій умові за Пренелем (Preneel) має задовольняти функція автентифікації повідомлень MAC = h(K; X) при невідомому ключі K?',
+            opts: [
+              'Імовірність визначити коректне значення h(K; X) без знання ключа K не повинна значно перевищувати 1 / 2ⁿ',
+              'Довжина ключа K має дорівнювати довжині повідомлення X',
+              'Функція h(K; X) повинна легко обертатися без ключа'
+            ],
+            ok: 0,
+            exp: 'За визначенням Пренеля, при відомих h і X, але невідомому K, повинно бути складно визначити h(K; X) з імовірністю успіху значно більшою за 1/2ⁿ.'
+          },
+          {
+            q: '6. Як співвідносяться вимога обчислювальної стійкості та вимога стійкості ключа для ключових геш-функцій (MAC)?',
+            opts: [
+              'Вимога обчислювальної стійкості передбачає виконання вимоги стійкості ключа, однак вимога стійкості ключа не передбачає обчислювальної стійкості',
+              'Стійкість ключа автоматично гарантує обчислювальну стійкість',
+              'Це одна й та сама вимога під різними назвами'
+            ],
+            ok: 0,
+            exp: 'Якщо неможливо підробити тег h(K; X) (обчислювальна стійкість), то неможливо й відновити ключ K; проте неможливість відновити ключ не завжди унеможливлює підробку тегу.'
+          }
+        ];
+
+        let qScore = 0, qAnswered = 0, qDone = {};
+        function renderQuiz() {
+          qScore = 0; qAnswered = 0; qDone = {};
+          document.getElementById('quizScore').textContent = 'Бали: 0 / 6';
+          document.getElementById('quizProgress').style.width = '0%';
+          const list = document.getElementById('quizList');
+          list.innerHTML = '';
+
+          quizData.forEach((item, qi) => {
+            const box = document.createElement('div');
+            box.className = 'dp-inset rounded-2xl p-5 space-y-3';
+            let optsHtml = '';
+            item.opts.forEach((opt, oi) => {
+              optsHtml += `<button type="button" data-q="${qi}" data-o="${oi}" class="q-opt w-full text-left px-4 py-3 rounded-xl border text-xs sm:text-sm c-primary transition cursor-pointer" style="background: var(--bg-card-solid); border-color: var(--border-subtle);">${opt}</button>`;
+            });
+            box.innerHTML = `
+              <div class="font-bold c-primary text-sm sm:text-base">${item.q}</div>
+              <div class="space-y-2">${optsHtml}</div>
+              <div id="qExp${qi}" class="hidden rounded-xl px-4 py-2.5 text-xs leading-relaxed"></div>
+            `;
+            list.appendChild(box);
+          });
+
+          list.querySelectorAll('.q-opt').forEach(btn => {
+            btn.addEventListener('click', () => {
+              const qi = parseInt(btn.dataset.q, 10);
+              const oi = parseInt(btn.dataset.o, 10);
+              if (qDone[qi]) return;
+              qDone[qi] = true;
+              qAnswered++;
+
+              const qObj = quizData[qi];
+              const isOk = oi === qObj.ok;
+              if (isOk) qScore++;
+
+              list.querySelectorAll(`.q-opt[data-q="${qi}"]`).forEach((sb, idx) => {
+                sb.disabled = true;
+                sb.style.cursor = 'default';
+                if (idx === qObj.ok) {
+                  sb.style.background = 'var(--emerald-bg)';
+                  sb.style.borderColor = 'var(--emerald)';
+                  sb.style.color = 'var(--emerald)';
+                  sb.style.fontWeight = '700';
+                } else if (idx === oi && !isOk) {
+                  sb.style.background = 'var(--rose-bg)';
+                  sb.style.borderColor = 'var(--rose)';
+                  sb.style.color = 'var(--rose)';
+                } else {
+                  sb.style.opacity = '0.45';
+                }
+              });
+
+              const exp = document.getElementById(`qExp${qi}`);
+              exp.classList.remove('hidden');
+              exp.className = `rounded-xl px-4 py-2.5 text-xs leading-relaxed ${isOk ? 'b-emerald' : 'b-rose'}`;
+              exp.innerHTML = `<strong>${isOk ? '✓ Правильно!' : '✗ Не зовсім.'}</strong> ${qObj.exp}`;
+              document.getElementById('quizScore').textContent = `Бали: ${qScore} / 6`;
+              document.getElementById('quizProgress').style.width = `${Math.round((qAnswered / quizData.length) * 100)}%`;
+            });
+          });
+        }
+        document.getElementById('quizReset').addEventListener('click', renderQuiz);
+        renderQuiz();
+
+      } catch (err) {
+        console.error('Lecture 10 init error:', err);
+      }
+    });
+  </script>
+  <!-- Спільний помічник курсу: прогрес, зміст, тест, навігація -->
+  <script src="../../assets/js/lecture-kit.min.js" defer></script>
+</body>
+</html>

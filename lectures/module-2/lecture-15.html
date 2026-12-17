@@ -1,0 +1,1694 @@
+<!DOCTYPE html>
+<html lang="uk" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Лекція №15 (Пара №32): Структура та призначення PKI | ТЗІ</title>
+  <!-- seo:start -->
+  <meta name="description" content="Центри сертифікації та реєстрації, топології довіри (ієрархічна, мережева, мостова), архіви та реєстри.">
+  <meta property="og:type" content="article">
+  <meta property="og:title" content="Лекція №15. Структура та призначення PKI">
+  <meta property="og:description" content="Центри сертифікації та реєстрації, топології довіри (ієрархічна, мережева, мостова), архіви та реєстри.">
+  <meta property="og:locale" content="uk_UA">
+  <!-- seo:end -->
+  <link rel="icon" href="../../assets/img/icon.svg" type="image/svg+xml">
+  <link rel="preload" href="../../assets/fonts/inter-cyrillic-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="../../assets/fonts/fonts.css">
+  <style>
+    /* ================= ARCHITECTURAL CRYSTAL VAULT & TRUST TOPOLOGY TOKENS ================= */
+    :root,
+    html[data-theme="dark"] {
+      --bg-main: #060D1A;
+      --bg-elevated: #0A1428;
+      --bg-card: rgba(13, 25, 48, 0.88);
+      --bg-card-solid: #0D1930;
+      --bg-inset: #081021;
+      --border-subtle: rgba(45, 212, 191, 0.16);
+      --border-strong: rgba(45, 212, 191, 0.48);
+
+      --text-primary: #F1F5F9;
+      --text-secondary: #9BB0CE;
+      --text-muted: #64748B;
+
+      --teal: #2DD4BF;
+      --teal-bright: #5EEAD4;
+      --teal-bg: rgba(45, 212, 191, 0.14);
+      --teal-glow: rgba(45, 212, 191, 0.28);
+
+      --sapphire: #3B82F6;
+      --sapphire-bright: #60A5FA;
+      --sapphire-bg: rgba(59, 130, 246, 0.16);
+
+      --amber: #F59E0B;
+      --amber-bright: #FBBF24;
+      --amber-bg: rgba(245, 158, 11, 0.16);
+
+      --emerald: #10B981;
+      --emerald-bg: rgba(16, 185, 129, 0.15);
+
+      --rose: #F43F5E;
+      --rose-bg: rgba(244, 63, 94, 0.16);
+
+      --grid-line: rgba(45, 212, 191, 0.045);
+      --grid-major: rgba(59, 130, 246, 0.065);
+      --shadow-card: 0 18px 42px -14px rgba(0, 0, 0, 0.84);
+
+      --svg-surface: #091224;
+      --svg-surface-2: #11213E;
+      --svg-ink: #F1F5F9;
+      --svg-stroke: #243C68;
+    }
+
+    html[data-theme="light"] {
+      --bg-main: #F5F7FA;
+      --bg-elevated: #FFFFFF;
+      --bg-card: rgba(255, 255, 255, 0.95);
+      --bg-card-solid: #FFFFFF;
+      --bg-inset: #EAF0F6;
+      --border-subtle: rgba(15, 76, 129, 0.13);
+      --border-strong: rgba(13, 148, 136, 0.44);
+
+      --text-primary: #0F172A;
+      --text-secondary: #475569;
+      --text-muted: #64748B;
+
+      --teal: #0D9488;
+      --teal-bright: #0F766E;
+      --teal-bg: rgba(13, 148, 136, 0.10);
+      --teal-glow: rgba(13, 148, 136, 0.15);
+
+      --sapphire: #0F4C81;
+      --sapphire-bright: #1D4ED8;
+      --sapphire-bg: rgba(15, 76, 129, 0.10);
+
+      --amber: #D97706;
+      --amber-bright: #B45309;
+      --amber-bg: rgba(217, 119, 6, 0.11);
+
+      --emerald: #059669;
+      --emerald-bg: rgba(5, 150, 105, 0.11);
+
+      --rose: #E11D48;
+      --rose-bg: rgba(225, 29, 72, 0.11);
+
+      --grid-line: rgba(15, 76, 129, 0.04);
+      --grid-major: rgba(13, 148, 136, 0.055);
+      --shadow-card: 0 12px 30px -10px rgba(15, 23, 42, 0.08);
+
+      --svg-surface: #EDF2F8;
+      --svg-surface-2: #DFE7F2;
+      --svg-ink: #0F172A;
+      --svg-stroke: #94A3B8;
+    }
+
+    /* ================= RESET & BASE ================= */
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html { scroll-behavior: smooth; font-size: 16px; }
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      background-color: var(--bg-main);
+      color: var(--text-primary);
+      line-height: 1.6;
+      background-image:
+        linear-gradient(var(--grid-major) 1px, transparent 1px),
+        linear-gradient(90deg, var(--grid-major) 1px, transparent 1px),
+        linear-gradient(var(--grid-line) 1px, transparent 1px),
+        linear-gradient(90deg, var(--grid-line) 1px, transparent 1px);
+      background-size: 120px 120px, 120px 120px, 24px 24px, 24px 24px;
+      transition: background-color 0.35s ease, color 0.35s ease;
+      overflow-x: hidden;
+    }
+
+    h1, h2, h3, h4 {
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      line-height: 1.18;
+    }
+    .font-mono {
+      font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+
+    /* ================= LAYOUT ================= */
+    .container {
+      width: 100%;
+      max-width: 1260px;
+      margin: 0 auto;
+      padding: 0 1.25rem;
+    }
+    .section-block { padding-top: 4.5rem; }
+    .section-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 0.75rem;
+      padding-bottom: 1rem;
+      margin-bottom: 1.75rem;
+      border-bottom: 1px solid var(--border-subtle);
+    }
+    .section-kicker {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.75rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--teal);
+    }
+    .section-title {
+      font-size: clamp(1.45rem, 2.5vw, 2rem);
+      color: var(--text-primary);
+      margin-top: 0.25rem;
+    }
+    .section-meta {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.74rem;
+      color: var(--text-muted);
+    }
+
+    /* ================= SURFACES & CARDS ================= */
+    .pk-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border-subtle);
+      border-radius: 1.35rem;
+      box-shadow: var(--shadow-card);
+      backdrop-filter: blur(14px);
+      transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.25s ease, box-shadow 0.25s ease, background-color 0.35s ease;
+    }
+    .pk-card:hover {
+      border-color: var(--border-strong);
+      box-shadow: 0 18px 42px -14px var(--teal-glow), var(--shadow-card);
+    }
+    .pk-card-strong { border-color: var(--border-strong); }
+    .pk-inset {
+      background: var(--bg-inset);
+      border: 1px solid var(--border-subtle);
+      border-radius: 1rem;
+      transition: background-color 0.35s ease, border-color 0.35s ease;
+    }
+
+    /* Colors & Badges */
+    .c-primary { color: var(--text-primary); }
+    .c-secondary { color: var(--text-secondary); }
+    .c-muted { color: var(--text-muted); }
+    .c-teal { color: var(--teal); }
+    .c-sapphire { color: var(--sapphire-bright); }
+    .c-amber { color: var(--amber-bright); }
+    .c-emerald { color: var(--emerald); }
+    .c-rose { color: var(--rose); }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.4rem;
+      padding: 0.28rem 0.68rem;
+      border-radius: 0.65rem;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.72rem;
+      font-weight: 700;
+    }
+    .b-teal { background: var(--teal-bg); border: 1px solid color-mix(in srgb, var(--teal) 44%, transparent); color: var(--teal); }
+    .b-sapphire { background: var(--sapphire-bg); border: 1px solid color-mix(in srgb, var(--sapphire) 44%, transparent); color: var(--sapphire-bright); }
+    .b-amber { background: var(--amber-bg); border: 1px solid color-mix(in srgb, var(--amber) 44%, transparent); color: var(--amber-bright); }
+    .b-emerald { background: var(--emerald-bg); border: 1px solid color-mix(in srgb, var(--emerald) 42%, transparent); color: var(--emerald); }
+    .b-rose { background: var(--rose-bg); border: 1px solid color-mix(in srgb, var(--rose) 42%, transparent); color: var(--rose); }
+
+    /* Grids */
+    .grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.25rem; }
+    .grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1.15rem; }
+    .grid-4 { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 1rem; }
+    .grid-5 { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 0.9rem; }
+    @media (max-width: 1024px) {
+      .grid-5, .grid-4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .grid-3 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+    @media (max-width: 680px) {
+      .grid-5, .grid-4, .grid-3, .grid-2 { grid-template-columns: 1fr; }
+    }
+
+    /* ================= PROGRESS BAR & STICKY NAV ================= */
+    .progress-wrap {
+      position: fixed;
+      top: 0; left: 0;
+      width: 100%; height: 4px;
+      z-index: 60;
+      background: var(--border-subtle);
+    }
+    .progress-bar {
+      height: 100%; width: 0%;
+      background: linear-gradient(90deg, var(--teal), var(--sapphire-bright), var(--amber));
+      transition: width 0.1s linear;
+    }
+
+    .sticky-header {
+      position: sticky;
+      top: 4px;
+      z-index: 50;
+      padding-top: 0.65rem;
+    }
+    .navbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem;
+      padding: 0.6rem 1rem;
+      border-radius: 1.1rem;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 0.65rem;
+      text-decoration: none;
+      color: var(--text-primary);
+      flex-shrink: 0;
+    }
+    .brand-num {
+      width: 2.25rem; height: 2.25rem;
+      border-radius: 0.7rem;
+      display: flex; align-items: center; justify-content: center;
+      font-family: 'JetBrains Mono', monospace;
+      font-weight: 800; font-size: 0.88rem;
+      color: #fff;
+      background: linear-gradient(135deg, var(--sapphire), var(--teal));
+      box-shadow: 0 4px 14px var(--teal-glow);
+    }
+    .nav-links {
+      display: flex;
+      align-items: center;
+      gap: 0.2rem;
+      flex-wrap: wrap;
+    }
+    .nav-link {
+      text-decoration: none;
+      font-size: 0.74rem;
+      font-weight: 600;
+      color: var(--text-secondary);
+      padding: 0.38rem 0.6rem;
+      border-radius: 0.7rem;
+      border: 1px solid transparent;
+      transition: all 0.2s ease;
+    }
+    .nav-link:hover { color: var(--text-primary); }
+    .nav-link.active {
+      color: var(--teal);
+      background: var(--teal-bg);
+      border-color: var(--border-strong);
+    }
+    @media (max-width: 1140px) {
+      .nav-links, .hide-tablet { display: none; }
+    }
+
+    /* Theme Toggle Button */
+    .theme-btn {
+      position: relative;
+      width: 3.5rem; height: 2rem;
+      border-radius: 999px;
+      padding: 0.25rem;
+      display: flex; align-items: center; justify-content: space-between;
+      background: var(--bg-inset);
+      border: 1px solid var(--border-strong);
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+    .theme-knob {
+      position: absolute;
+      left: 0.25rem; top: 0.22rem;
+      width: 1.48rem; height: 1.48rem;
+      border-radius: 50%;
+      background: var(--sapphire);
+      color: #fff;
+      font-size: 0.7rem;
+      display: flex; align-items: center; justify-content: center;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.4);
+      transition: transform 0.3s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    /* Mobile Menu */
+    .mob-btn {
+      display: none;
+      padding: 0.45rem;
+      border-radius: 0.7rem;
+      background: var(--bg-inset);
+      border: 1px solid var(--border-subtle);
+      color: var(--text-primary);
+      cursor: pointer;
+    }
+    @media (max-width: 1140px) { .mob-btn { display: inline-flex; } }
+    .mob-menu {
+      display: none;
+      margin-top: 0.5rem;
+      padding: 0.75rem;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 0.5rem;
+    }
+    .mob-menu.open { display: grid; }
+    .mob-menu a {
+      text-decoration: none;
+      font-size: 0.78rem;
+      font-weight: 600;
+      color: var(--text-primary);
+      padding: 0.55rem 0.75rem;
+      border-radius: 0.75rem;
+      background: var(--bg-inset);
+      border: 1px solid var(--border-subtle);
+    }
+
+    /* ================= HERO SECTION ================= */
+    .hero-grid {
+      display: grid;
+      grid-template-columns: 1.2fr 1fr;
+      gap: 2rem;
+      align-items: center;
+      padding-top: 2.5rem;
+      padding-bottom: 1.5rem;
+    }
+    @media (max-width: 960px) { .hero-grid { grid-template-columns: 1fr; padding-top: 1.75rem; } }
+    .hero-title {
+      font-size: clamp(1.9rem, 3.8vw, 3rem);
+      font-weight: 800;
+      line-height: 1.12;
+      margin: 1rem 0;
+    }
+    .hero-grad {
+      display: block;
+      margin-top: 0.35rem;
+      background: linear-gradient(90deg, var(--teal), var(--sapphire-bright), var(--amber-bright));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+    .plan-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 0.65rem;
+      margin-top: 1.5rem;
+    }
+    @media (max-width: 720px) { .plan-grid { grid-template-columns: repeat(2, 1fr); } }
+    @media (max-width: 480px) { .plan-grid { grid-template-columns: 1fr; } }
+    .plan-link {
+      display: flex;
+      align-items: center;
+      gap: 0.65rem;
+      padding: 0.75rem 0.85rem;
+      text-decoration: none;
+    }
+
+    /* ================= CONTROLS, BUTTONS, INPUTS, METERS, TABLES ================= */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.4rem;
+      padding: 0.55rem 0.9rem;
+      border-radius: 0.75rem;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.74rem;
+      font-weight: 700;
+      border: 1px solid var(--border-subtle);
+      background: var(--bg-inset);
+      color: var(--text-secondary);
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+    .btn:hover:not(:disabled) { border-color: var(--border-strong); color: var(--text-primary); }
+    .btn:disabled { opacity: 0.4; cursor: not-allowed; }
+    .btn-teal { background: var(--teal); color: #041311; border-color: var(--teal); }
+    html[data-theme="light"] .btn-teal { color: #ffffff; }
+    .btn-teal:hover:not(:disabled) { opacity: 0.92; }
+    .btn-sapphire { background: var(--sapphire); color: #fff; border-color: var(--sapphire); }
+    .btn-amber { background: var(--amber); color: #fff; border-color: var(--amber); }
+    .btn-rose { background: var(--rose); color: #fff; border-color: var(--rose); }
+    .btn-emerald { background: var(--emerald); color: #fff; border-color: var(--emerald); }
+
+    .select-box {
+      width: 100%;
+      padding: 0.55rem 0.75rem;
+      border-radius: 0.7rem;
+      border: 1px solid var(--border-strong);
+      background: var(--bg-card-solid);
+      color: var(--text-primary);
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.8rem;
+      font-weight: 700;
+      outline: none;
+      cursor: pointer;
+    }
+    input[type="range"] {
+      width: 100%;
+      accent-color: var(--teal);
+      cursor: pointer;
+    }
+
+    .table-wrap {
+      width: 100%;
+      overflow-x: auto;
+      border-radius: 1rem;
+      border: 1px solid var(--border-subtle);
+    }
+    table.pk-tbl {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.8rem;
+      text-align: left;
+    }
+    table.pk-tbl th, table.pk-tbl td {
+      padding: 0.7rem 0.9rem;
+      border-bottom: 1px solid var(--border-subtle);
+    }
+    table.pk-tbl th {
+      background: var(--bg-inset);
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.72rem;
+      text-transform: uppercase;
+      color: var(--text-muted);
+    }
+
+    .meter-track {
+      width: 100%;
+      height: 0.6rem;
+      border-radius: 999px;
+      background: var(--border-subtle);
+      overflow: hidden;
+    }
+    .meter-fill {
+      height: 100%;
+      border-radius: 999px;
+      transition: width 0.35s ease;
+    }
+
+    /* Accordion Cards */
+    .gloss-btn {
+      width: 100%;
+      text-align: left;
+      padding: 1.15rem;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+    .gloss-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.5rem;
+      width: 100%;
+    }
+    .gloss-body {
+      display: none;
+      margin-top: 0.75rem;
+      padding-top: 0.75rem;
+      border-top: 1px solid var(--border-subtle);
+      font-size: 0.8rem;
+      color: var(--text-secondary);
+      line-height: 1.55;
+    }
+    .gloss-btn.open .gloss-body { display: block; }
+    .gloss-btn.open .gloss-arr { transform: rotate(180deg); }
+    .gloss-arr { transition: transform 0.2s ease; color: var(--teal); font-family: 'JetBrains Mono', monospace; font-size: 0.75rem; }
+
+    /* Quiz */
+    .quiz-opt {
+      width: 100%;
+      text-align: left;
+      padding: 0.8rem 1rem;
+      border-radius: 0.85rem;
+      border: 1px solid var(--border-subtle);
+      background: var(--bg-card-solid);
+      color: var(--text-primary);
+      font-size: 0.85rem;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+    .quiz-opt:hover:not(:disabled) { border-color: var(--border-strong); }
+    .quiz-opt:disabled { cursor: default; }
+
+    /* Scroll Reveal */
+    .reveal {
+      opacity: 0;
+      transform: translateY(22px);
+      transition: opacity 0.65s cubic-bezier(0.22, 1, 0.36, 1), transform 0.65s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .reveal.visible { opacity: 1; transform: translateY(0); }
+
+    /* ================= SVG ANIMATIONS ================= */
+    @keyframes spinCW { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+    @keyframes spinCCW { from { transform: rotate(360deg); } to { transform: rotate(0deg); } }
+    @keyframes dashFlow { to { stroke-dashoffset: -48; } }
+    @keyframes crystalPulse {
+      0%, 100% { filter: drop-shadow(0 0 10px rgba(45, 212, 191, 0.42)); }
+      50% { filter: drop-shadow(0 0 24px rgba(59, 130, 246, 0.82)); }
+    }
+    @keyframes floatY {
+      0%, 100% { transform: translateY(0px); }
+      50% { transform: translateY(-5px); }
+    }
+
+    .orbit-cw { transform-box: fill-box; transform-origin: center; animation: spinCW 24s linear infinite; }
+    .orbit-ccw { transform-box: fill-box; transform-origin: center; animation: spinCCW 16s linear infinite; }
+    .stream-fast { stroke-dasharray: 8 8; animation: dashFlow 0.95s linear infinite; }
+    .stream-med { stroke-dasharray: 6 10; animation: dashFlow 1.8s linear infinite; }
+    .crystal-pulse { animation: crystalPulse 3.3s ease-in-out infinite; }
+    .float-slow { animation: floatY 4.2s ease-in-out infinite; }
+
+    .svg-node { cursor: pointer; transition: filter 0.2s ease; }
+    .svg-node:hover { filter: brightness(1.18); }
+
+    /* Spacing & Typography Helpers */
+    .p-3 { padding: 0.75rem; }
+    .p-4 { padding: 1rem; }
+    .p-5 { padding: 1.25rem; }
+    .p-6 { padding: 1.5rem; }
+    .mt-1 { margin-top: 0.25rem; }
+    .mt-2 { margin-top: 0.5rem; }
+    .mt-3 { margin-top: 0.75rem; }
+    .mt-4 { margin-top: 1rem; }
+    .mb-1 { margin-bottom: 0.25rem; }
+    .mb-2 { margin-bottom: 0.5rem; }
+    .mb-3 { margin-bottom: 0.75rem; }
+    .mb-4 { margin-bottom: 1rem; }
+    .space-y-2 > * + * { margin-top: 0.5rem; }
+    .space-y-3 > * + * { margin-top: 0.75rem; }
+    .space-y-4 > * + * { margin-top: 1rem; }
+    .space-y-5 > * + * { margin-top: 1.25rem; }
+    .flex-between { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.65rem; }
+    .flex-wrap-gap { display: flex; flex-wrap: wrap; gap: 0.45rem; align-items: center; }
+    .text-xs { font-size: 0.76rem; }
+    .text-sm { font-size: 0.875rem; }
+    .text-base { font-size: 1rem; }
+    .text-lg { font-size: 1.125rem; }
+    .text-xl { font-size: 1.3rem; }
+    .font-bold { font-weight: 700; }
+    .font-extrabold { font-weight: 800; }
+    .hidden { display: none !important; }
+
+    /* Custom Scrollbar */
+    ::-webkit-scrollbar { width: 8px; height: 8px; }
+    ::-webkit-scrollbar-track { background: var(--bg-main); }
+    ::-webkit-scrollbar-thumb { background: var(--svg-stroke); border-radius: 999px; }
+    ::-webkit-scrollbar-thumb:hover { background: var(--teal); }
+  </style>
+  <link rel="stylesheet" href="../../assets/lecture/fx.min.css">
+  <link rel="stylesheet" href="../../assets/lecture/scenes.min.css">
+  <link rel="stylesheet" href="../../assets/lecture/reader.min.css">
+</head>
+<body>
+
+  <!-- TOP READING PROGRESS BAR -->
+  <div class="progress-wrap">
+    <div id="readingProgress" class="progress-bar"></div>
+  </div>
+
+  <!-- STICKY HEADER & SCROLLSPY NAVIGATION -->
+  <header class="sticky-header">
+    <div class="container">
+      <nav class="pk-card navbar">
+        <a href="#hero" class="brand">
+          <span class="brand-num">15</span>
+          <div>
+            <div class="font-mono text-xs c-teal font-bold" style="font-size:0.68rem;">ТЗІ · ПАРА №32</div>
+            <div class="text-sm font-extrabold c-primary">Структура PKI</div>
+          </div>
+        </a>
+
+        <!-- ScrollSpy Desktop Links -->
+        <div class="nav-links">
+          <a href="#sec-01" class="nav-link">I. Структура</a>
+          <a href="#sec-02" class="nav-link">II. Компоненти</a>
+          <a href="#sec-03" class="nav-link">III. Сервіси</a>
+          <a href="#sec-04" class="nav-link">IV. Архітектура</a>
+          <a href="#sec-05" class="nav-link">V. Стандарти</a>
+          <a href="#sec-06" class="nav-link">VI. Управління</a>
+          <a href="#sec-plain" class="nav-link">Простою мовою</a>
+          <a href="#sec-quiz" class="nav-link">Тест (6)</a>
+        </div>
+
+        <div class="flex-wrap-gap">
+          <span class="badge b-sapphire hide-tablet">Микола Пошивак</span>
+          <button id="themeToggle" type="button" class="theme-btn" aria-label="Перемкнути темну або світлу тему" title="Змінити тему">
+            <span aria-hidden="true">🌙</span>
+            <span aria-hidden="true">☀️</span>
+            <span id="themeKnob" class="theme-knob">☾</span>
+          </button>
+          <button id="mobileMenuBtn" type="button" class="mob-btn" aria-label="Відкрити меню">☰</button>
+        </div>
+      </nav>
+
+      <!-- Mobile Dropdown -->
+      <div id="mobileMenu" class="pk-card mob-menu">
+        <a href="#sec-01" class="mob-item">I. Структура та 5 підходів PKI</a>
+        <a href="#sec-02" class="mob-item">II. Компоненти (Табл. 10.2)</a>
+        <a href="#sec-03" class="mob-item">III. Сервіси (Табл. 10.1)</a>
+        <a href="#sec-04" class="mob-item">IV. Архітектура (Рис. 10.1–10.5)</a>
+        <a href="#sec-05" class="mob-item">V. Стандарти (Рис. 10.6)</a>
+        <a href="#sec-06" class="mob-item">VI. Управління (Рис. 10.7–10.10)</a>
+        <a href="#sec-plain" class="mob-item">💡 Простою мовою (8)</a>
+        <a href="#sec-quiz" class="mob-item" style="color: var(--teal);">🎯 Самоконтроль (6)</a>
+      </div>
+    </div>
+  </header>
+
+  <main class="container" style="padding-bottom: 5rem;">
+
+    <!-- ==================== HERO SECTION ==================== -->
+    <section id="hero" class="hero-grid">
+      <div>
+        <div class="flex-wrap-gap">
+          <span class="badge b-teal">Технології захисту інформації · Лекція №15 (Пара №32)</span>
+          <span class="badge b-sapphire">Викладач: Микола Пошивак</span>
+        </div>
+
+        <h1 class="hero-title">
+          Структура та призначення PKI.
+          <span class="hero-grad">Інфраструктура відкритих ключів</span>
+        </h1>
+
+        <p class="c-secondary text-base" style="max-width: 640px;">
+          Повний інженерний розбір без води: як <strong class="c-primary">PKI</strong> пов'язує відкритий ключ із його власником, як взаємодіють <strong class="c-teal">ЗЦ, РЦ, реєстри та архіви</strong>, порівняння ієрархічної, мережевої та мостової топологій довіри, фізичний захист через <strong class="c-amber">прикордонний сервер каталогів</strong> та перевірка давніх підписів на часовій шкалі <span class="font-mono c-teal font-bold">2000–2035</span>.
+        </p>
+
+        <!-- 6-Section Lecture Plan Cards -->
+        <div class="plan-grid">
+          <a href="#sec-01" class="pk-card plan-link">
+            <span class="badge b-teal">I</span>
+            <div>
+              <div class="text-xs font-extrabold c-primary">Структура PKI</div>
+              <div class="text-xs c-muted">PKIX, SPKI, DNS, PGP, SET</div>
+            </div>
+          </a>
+          <a href="#sec-02" class="pk-card plan-link">
+            <span class="badge b-sapphire">II</span>
+            <div>
+              <div class="text-xs font-extrabold c-primary">Компоненти PKI</div>
+              <div class="text-xs c-muted">Табл. 10.2 · ЗЦ, РЦ, Реєстр</div>
+            </div>
+          </a>
+          <a href="#sec-03" class="pk-card plan-link">
+            <span class="badge b-emerald">III</span>
+            <div>
+              <div class="text-xs font-extrabold c-primary">Сервіси PKI</div>
+              <div class="text-xs c-muted">Табл. 10.1 · 2 пари ключів</div>
+            </div>
+          </a>
+          <a href="#sec-04" class="pk-card plan-link">
+            <span class="badge b-amber">IV</span>
+            <div>
+              <div class="text-xs font-extrabold c-primary">Архітектура і топологія</div>
+              <div class="text-xs c-muted">Рис. 10.1 – 10.5 · Міст &amp; DMZ</div>
+            </div>
+          </a>
+          <a href="#sec-05" class="pk-card plan-link">
+            <span class="badge b-teal">V</span>
+            <div>
+              <div class="text-xs font-extrabold c-primary">Стандарти PKI</div>
+              <div class="text-xs c-muted">Рис. 10.6 · PKIX, PKCS, TLS</div>
+            </div>
+          </a>
+          <a href="#sec-06" class="pk-card plan-link">
+            <span class="badge b-rose">VI</span>
+            <div>
+              <div class="text-xs font-extrabold c-primary">Управління сертифікатами</div>
+              <div class="text-xs c-muted">Рис. 10.7 – 10.10 · ОСП &amp; САС</div>
+            </div>
+          </a>
+        </div>
+      </div>
+
+      <!-- Hero Animated SVG: Architectural Crystal Certificate Tower & Dual Keys -->
+      <div class="pk-card p-5 crystal-pulse">
+        <div class="flex-between text-xs font-mono c-muted mb-2">
+          <span>ARCHITECTURAL PKI // X.509 &amp; BRIDGE</span>
+          <span class="c-teal font-bold">ЗЦ · РЦ · САС · OCSP</span>
+        </div>
+
+        <svg viewBox="0 0 430 390" style="width:100%; height:auto;" role="img" aria-label="Анімоване креслення кришталевої вежі сертифіката PKI з двома ключами та печаткою довіри">
+          <defs>
+            <radialGradient id="pkHalo" cx="50%" cy="50%" r="50%">
+              <stop offset="0%" stop-color="#2DD4BF" stop-opacity="0.34" />
+              <stop offset="55%" stop-color="#3B82F6" stop-opacity="0.14" />
+              <stop offset="100%" stop-color="#060D1A" stop-opacity="0" />
+            </radialGradient>
+            <linearGradient id="glassPillar" x1="0%" y1="0%" x2="100%" y2="100%">
+              <stop offset="0%" style="stop-color: var(--teal);" />
+              <stop offset="100%" style="stop-color: var(--sapphire-bright);" />
+            </linearGradient>
+          </defs>
+
+          <circle cx="215" cy="195" r="175" fill="url(#pkHalo)" />
+
+          <!-- Outer Orbiting Trust Ring (CW) -->
+          <g class="orbit-cw">
+            <circle cx="215" cy="195" r="154" fill="none" stroke="var(--teal)" stroke-opacity="0.4" stroke-width="1.6" stroke-dasharray="14 8 3 8" />
+            <circle cx="215" cy="41" r="5" fill="var(--teal)" />
+            <circle cx="369" cy="195" r="5" fill="var(--sapphire-bright)" />
+            <circle cx="215" cy="349" r="5" fill="var(--amber-bright)" />
+            <circle cx="61" cy="195" r="5" fill="var(--emerald)" />
+          </g>
+
+          <!-- Central Glass & Steel Certificate Plinth -->
+          <g class="float-slow">
+            <rect x="122" y="54" width="186" height="252" rx="18" fill="var(--svg-surface)" stroke="url(#glassPillar)" stroke-width="2.4" />
+            <rect x="136" y="68" width="158" height="224" rx="12" fill="var(--svg-surface-2)" stroke="var(--svg-stroke)" stroke-width="1.4" />
+
+            <!-- Certificate Circuit Traces -->
+            <g stroke="var(--teal)" stroke-opacity="0.5" stroke-width="1.6" fill="none">
+              <line x1="156" y1="94" x2="274" y2="94" class="stream-fast" />
+              <line x1="156" y1="114" x2="254" y2="114" class="stream-med" />
+              <line x1="156" y1="134" x2="268" y2="134" class="stream-fast" />
+              <line x1="156" y1="154" x2="236" y2="154" class="stream-med" />
+            </g>
+
+            <!-- Glowing Rosette Seal at bottom of Certificate -->
+            <g transform="translate(215, 224)">
+              <polygon points="-14,26 -22,64 -8,54 0,64 4,28" fill="var(--sapphire)" />
+              <polygon points="14,26 22,64 8,54 0,64 -4,28" fill="var(--teal)" />
+              <circle cx="0" cy="0" r="32" fill="var(--svg-surface)" stroke="var(--amber-bright)" stroke-width="2.4" stroke-dasharray="6 4" />
+              <circle cx="0" cy="0" r="22" fill="var(--teal-bg)" stroke="var(--teal)" stroke-width="1.8" />
+              <path d="M -8 1 L -2 7 L 10 -6" fill="none" stroke="var(--emerald)" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" />
+            </g>
+          </g>
+
+          <!-- Left Key (Encryption Key Pair) -->
+          <g transform="translate(74, 195)">
+            <circle cx="0" cy="-48" r="24" fill="var(--svg-surface-2)" stroke="var(--sapphire-bright)" stroke-width="2.4" />
+            <circle cx="0" cy="-48" r="9" fill="var(--svg-surface)" stroke="var(--teal)" stroke-width="1.8" />
+            <rect x="-7" y="-24" width="14" height="94" rx="5" fill="var(--svg-surface-2)" stroke="var(--sapphire-bright)" stroke-width="2" />
+            <path d="M 7 40 H 24 V 50 H 14 V 57 H 24 V 67 H 7 Z" fill="var(--sapphire-bg)" stroke="var(--sapphire-bright)" stroke-width="1.8" />
+          </g>
+
+          <!-- Right Key (Digital Signature Key Pair) -->
+          <g transform="translate(356, 195)">
+            <circle cx="0" cy="-54" r="18" fill="var(--svg-surface-2)" stroke="var(--teal)" stroke-width="2.4" />
+            <circle cx="-15" cy="-38" r="15" fill="var(--svg-surface-2)" stroke="var(--teal)" stroke-width="2.4" />
+            <circle cx="15" cy="-38" r="15" fill="var(--svg-surface-2)" stroke="var(--teal)" stroke-width="2.4" />
+            <rect x="-7" y="-24" width="14" height="94" rx="5" fill="var(--svg-surface-2)" stroke="var(--teal)" stroke-width="2" />
+            <path d="M -7 40 H -24 V 50 H -14 V 57 H -24 V 67 H -7 Z" fill="var(--teal-bg)" stroke="var(--teal)" stroke-width="1.8" />
+          </g>
+
+          <text x="215" y="378" text-anchor="middle" fill="var(--text-muted)" font-family="JetBrains Mono" font-size="9.5">
+            X.509 · PKIX · PKCS · HIERARCHY · MESH · BRIDGE
+          </text>
+        </svg>
+      </div>
+    </section>
+
+    <!-- ==================== РОЗДІЛ I. СТРУКТУРА ТА ПРИЗНАЧЕННЯ PKI ==================== -->
+    <section id="sec-01" class="section-block reveal">
+      <div class="section-header">
+        <div>
+          <div class="section-kicker">Розділ I</div>
+          <h2 class="section-title">Для чого потрібна PKI та 5 підходів до її реалізації</h2>
+        </div>
+        <span class="section-meta">Зв'язування відкритого ключа з власником</span>
+      </div>
+
+      <div class="grid-2 mb-4">
+        <div class="pk-card p-6 space-y-3 border-l-4" style="border-left-color: var(--teal);">
+          <span class="badge b-teal">Головне завдання PKI</span>
+          <p class="text-sm c-secondary">
+            <strong class="c-primary">PKI (Public Key Infrastructure — Інфраструктура відкритих ключів)</strong> пов'язує відкритий ключ із його власником і дає змогу криптографічно перевірити цей зв'язок.
+          </p>
+          <div class="grid-3 text-xs" style="gap:0.65rem;">
+            <div class="pk-inset p-3"><strong class="c-teal font-mono block mb-1">01</strong>Автентичність відправника</div>
+            <div class="pk-inset p-3"><strong class="c-sapphire font-mono block mb-1">02</strong>Перевірку одержувача</div>
+            <div class="pk-inset p-3"><strong class="c-emerald font-mono block mb-1">03</strong>Цілісність інформації</div>
+          </div>
+        </div>
+
+        <div class="pk-card p-6 space-y-3">
+          <span class="badge b-sapphire">5 підходів до побудови PKI, наведених у лекції</span>
+          <div class="space-y-2 text-xs">
+            <div class="pk-inset p-3"><strong class="c-teal font-mono">1. PKIX на основі X.509:</strong> класичний ієрархічний стандарт IETF для Інтернету, TLS, урядових та корпоративних систем.</div>
+            <div class="pk-inset p-3"><strong class="c-sapphire font-mono">2. SPKI / SDSI:</strong> Simple PKI — фокус на авторизації та делегуванні повноважень без глобальних імен.</div>
+            <div class="pk-inset p-3"><strong class="c-emerald font-mono">3. Захищена DNS (DNSSEC):</strong> прив'язка криптографічних ключів до доменних імен у системі DNS.</div>
+            <div class="pk-inset p-3"><strong class="c-amber font-mono">4. PGP (Web of Trust):</strong> децентралізована «мережа довіри», де користувачі самі підписують ключі один одного.</div>
+            <div class="pk-inset p-3"><strong class="c-rose font-mono">5. SET (Secure Electronic Transaction):</strong> спеціалізована PKI платіжних систем (Visa/MasterCard) для банківських транзакцій.</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== РОЗДІЛ II & III. КОМПОНЕНТИ (ТАБЛ. 10.2) ТА СЕРВІСИ PKI (ТАБЛ. 10.1) ==================== -->
+    <section id="sec-02" class="section-block reveal">
+      <div class="section-header">
+        <div>
+          <div class="section-kicker">Розділи II та III · Таблиці 10.2 та 10.1</div>
+          <h2 class="section-title">Компоненти і сервіси інфраструктури відкритих ключів</h2>
+        </div>
+        <span class="section-meta">ЗЦ · РЦ · Реєстр · Архів · 2 окремі пари ключів</span>
+      </div>
+
+      <!-- Table 10.2: 5 Components + Archive -->
+      <div class="pk-card p-5 mb-5 space-y-4">
+        <div class="flex-between">
+          <span class="font-mono text-xs font-bold c-teal uppercase">Таблиця 10.2 · Компоненти PKI та розподіл обов'язків</span>
+          <span class="badge b-sapphire">ЗЦ + РЦ + Реєстр + Архів</span>
+        </div>
+
+        <div class="table-wrap">
+          <table class="pk-tbl">
+            <thead>
+              <tr>
+                <th>Компонент PKI</th>
+                <th>Офіційний опис (Табл. 10.2)</th>
+                <th>Зона відповідальності в циклі довіри</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td class="font-bold c-teal">Засвідчуючі центри (ЗЦ)</td>
+                <td class="c-secondary">Випускають і анулюють сертифікати</td>
+                <td class="c-primary">Підписує сертифікати й САС (списки анульованих сертифікатів), суворо захищає свій секретний ключ.</td>
+              </tr>
+              <tr>
+                <td class="font-bold c-sapphire">Реєстраційні центри (РЦ)</td>
+                <td class="c-secondary">Підтверджують зв'язування відкритих ключів та особистостей власників сертифікатів та інших атрибутів</td>
+                <td class="c-primary">Перевіряє особу й документи заявника перед передачею запиту на випуск до ЗЦ.</td>
+              </tr>
+              <tr>
+                <td class="font-bold c-emerald">Власники сертифікатів</td>
+                <td class="c-secondary">Підписують і шифрують електронні документи</td>
+                <td class="c-primary">Контролюють власні закриті ключі, формують ЕЦП та розшифровують вхідні дані.</td>
+              </tr>
+              <tr>
+                <td class="font-bold c-amber">Клієнти (Покладаючі сторони)</td>
+                <td class="c-secondary">Перевіряють справжність цифрових підписів і відповідних ланцюжків сертифікатів за допомогою відкритого ключа довіреної ЗЦ</td>
+                <td class="c-primary">Валідують підписи, строки дії та актуальний статус за САС / OCSP перед довірою.</td>
+              </tr>
+              <tr>
+                <td class="font-bold c-teal">Реєстри (та Архів)</td>
+                <td class="c-secondary">Зберігають і роблять доступними сертифікати і САС</td>
+                <td class="c-primary">Реєстр (LDAP) надає актуальні сертифікати та САС; <strong>Архів</strong> зберігає історію для вирішення юридичних спорів.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Section III: 3 Service Groups, Table 10.1 & Dual Key Pairs Principle -->
+      <div id="sec-03" class="grid-3 mb-4">
+        <div class="pk-card p-5 space-y-2 border-t-4" style="border-top-color: var(--teal);">
+          <span class="badge b-teal">1. Криптографічні сервіси</span>
+          <p class="text-xs sm:text-sm c-secondary">Генерація пар ключів; створення й перевірка електронного цифрового підпису; шифрування та розшифрування даних.</p>
+        </div>
+        <div class="pk-card p-5 space-y-2 border-t-4" style="border-top-color: var(--sapphire);">
+          <span class="badge b-sapphire">2. Сервіси сертифікатів</span>
+          <p class="text-xs sm:text-sm c-secondary">Випуск і анулювання сертифікатів; публікація в реєстрі (сертифікатів і САС); архівування та планове оновлення.</p>
+        </div>
+        <div class="pk-card p-5 space-y-2 border-t-4" style="border-top-color: var(--amber);">
+          <span class="badge b-amber">3. Сервіси підтримки</span>
+          <p class="text-xs sm:text-sm c-secondary">Реєстрація й авторизація користувачів; нотаріальна автентифікація (позначки часу); резервування та відновлення ключів.</p>
+        </div>
+      </div>
+
+      <!-- Dual Key Pairs Rule + Table 10.1 Reference -->
+      <div class="grid-2">
+        <div class="pk-card p-5 space-y-3 pk-card-strong">
+          <div class="font-mono text-xs font-bold c-amber uppercase">Золоте правило PKI: Окремі ключі для шифрування й підпису!</div>
+          <div class="grid-2 text-xs" style="gap:0.75rem;">
+            <div class="pk-inset p-3.5 space-y-1">
+              <div class="font-bold c-sapphire">🔒 Пара для шифрування</div>
+              <p class="c-secondary">Захищає конфіденційність повідомлень. <strong>Попередні ключі</strong> можуть резервуватися/архівуватися, оскільки знадобляться для розшифрування старих архівних даних.</p>
+            </div>
+            <div class="pk-inset p-3.5 space-y-1">
+              <div class="font-bold c-teal">✍️ Пара для цифрового підпису</div>
+              <p class="c-secondary">Створює і перевіряє ЕЦП. Секретний ключ перебуває виключно під контролем власника (не резервується у третіх осіб для збереження неспростовності).</p>
+            </div>
+          </div>
+        </div>
+
+        <div class="pk-card p-5 space-y-2.5">
+          <div class="font-mono text-xs font-bold c-teal uppercase">Таблиця 10.1 · Функціональність PKI</div>
+          <div class="flex-wrap-gap text-xs font-mono">
+            <span class="pk-inset px-2.5 py-1">Реєстрація</span>
+            <span class="pk-inset px-2.5 py-1">Ініціалізація</span>
+            <span class="pk-inset px-2.5 py-1">Сертифікація</span>
+            <span class="pk-inset px-2.5 py-1">Контроль періоду дії ключів</span>
+            <span class="pk-inset px-2.5 py-1">Публікація і розповсюдження сертифікатів та САС</span>
+            <span class="pk-inset px-2.5 py-1">Генерація ключів</span>
+            <span class="pk-inset px-2.5 py-1">Обробка компрометації ключів</span>
+            <span class="pk-inset px-2.5 py-1 c-amber font-bold">Окремі ключі для шифрування й підпису</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== РОЗДІЛ IV. АРХІТЕКТУРА І ТОПОЛОГІЯ PKI (РИС. 10.1 – 10.5) ==================== -->
+    <section id="sec-04" class="section-block reveal">
+      <div class="section-header">
+        <div>
+          <div class="section-kicker">Розділ IV · Рис. 10.1 – Рис. 10.5</div>
+          <h2 class="section-title">Архітектура довіри та фізична топологія PKI</h2>
+        </div>
+        <span class="section-meta">Ієрархічна · Мережева · Мостовий ЗЦ · Прикордонний каталог</span>
+      </div>
+
+      <!-- LABORATORY #1: TRUST TOPOLOGY & PATH VALIDATION SIMULATOR (FIG 10.1, 10.2, 10.3) -->
+      <div id="lab-1" class="pk-card pk-card-strong p-6 space-y-5 mb-5">
+        <div class="flex-between">
+          <div>
+            <span class="badge b-teal">Лабораторія №1 · Побудова ланцюжків довіри (Рис. 10.1, 10.2, 10.3)</span>
+            <h3 class="text-xl font-extrabold c-primary mt-1">Інтерактивний симулятор архітектур PKI: Ієрархічна, Мережева та Мостовий ЗЦ</h3>
+          </div>
+          <div class="flex-wrap-gap">
+            <button type="button" data-topo="hier" class="topo-btn btn btn-teal">1. Ієрархічна (Рис. 10.1)</button>
+            <button type="button" data-topo="mesh" class="topo-btn btn">2. Мережева (Рис. 10.2)</button>
+            <button type="button" data-topo="bridge" class="topo-btn btn">3. Мостовий ЗЦ (Рис. 10.3)</button>
+          </div>
+        </div>
+
+        <div class="grid-2" style="align-items:center;">
+          <!-- Interactive SVG Topology Canvas -->
+          <div class="pk-inset p-4" style="overflow-x:auto;">
+            <svg id="topoSvg" viewBox="0 0 480 285" style="width:100%; min-width:360px; height:auto;" role="img" aria-label="Інтерактивна діаграма архітектури довіри PKI"></svg>
+          </div>
+
+          <!-- Architecture Explanation & Push vs Pull Path Discovery -->
+          <div class="space-y-4">
+            <div class="pk-inset p-4 space-y-2">
+              <div id="topoBadge" class="badge b-teal">Рис. 10.1 · Ієрархічна архітектура</div>
+              <h4 id="topoTitle" class="text-base font-extrabold c-primary">Єдина початкова точка довіри (Кореневий ЗЦ)</h4>
+              <p id="topoDesc" class="text-xs sm:text-sm c-secondary leading-relaxed"></p>
+            </div>
+
+            <div class="pk-inset p-4 space-y-2 text-xs">
+              <div class="font-mono font-bold c-sapphire">Побудова ланцюжка сертифікатів (Push vs Pull):</div>
+              <div>• <strong class="c-primary">Push-метод:</strong> відправник сам додає весь ланцюжок сертифікатів до підписаного повідомлення.</div>
+              <div>• <strong class="c-primary">Pull-метод:</strong> одержувач сам знаходить і завантажує проміжні сертифікати з реєстру.</div>
+              <div id="topoChainExample" class="p-2.5 rounded-lg font-mono text-xs c-teal font-bold mt-2" style="background: var(--bg-card-solid);"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- PHYSICAL TOPOLOGY & SERVERS (FIG 10.4 & FIG 10.5) -->
+      <div class="grid-2">
+        <!-- 3 Core PKI Servers (Fig 10.4) -->
+        <div class="pk-card p-6 space-y-3">
+          <span class="badge b-sapphire">Фізичні сервери PKI (Рис. 10.4)</span>
+          <div class="space-y-2.5 text-xs">
+            <div class="pk-inset p-3.5"><strong class="c-teal font-mono">1. Сервер сертифікатів:</strong> випуск сертифікатів, керування життєвим циклом, апаратний захист секретного ключа ЗЦ та ведення контрольного журналу.</div>
+            <div class="pk-inset p-3.5"><strong class="c-sapphire font-mono">2. Сервер каталогів:</strong> зберігання сертифікатів, атрибутів і САС; надання доступу клієнтам за протоколом <strong class="c-primary font-mono">LDAP</strong>.</div>
+            <div class="pk-inset p-3.5"><strong class="c-amber font-mono">3. Сервер відновлення:</strong> безпечне зберігання резервних копій та відновлення ключів шифрування користувачів.</div>
+          </div>
+          <p class="text-xs c-muted">Зовнішні сервіси: <em>Віддалений доступ, Захищена електронна пошта, WEB-сервер, PKI-сумісні додатки</em>.</p>
+        </div>
+
+        <!-- Animated SVG Fig 10.5: Physical Perimeter & DMZ Border Directory -->
+        <div class="pk-card p-5">
+          <div class="flex-between text-xs font-mono c-muted mb-2">
+            <span class="font-bold c-amber">РИС. 10.5 · ФІЗИЧНА ТОПОЛОГІЯ ТА ЗАХИСТ КОРПОРАТИВНОЇ PKI</span>
+          </div>
+          <svg viewBox="0 0 480 250" style="width:100%; height:auto;" role="img" aria-label="Рис. 10.5 Фізична топологія PKI з прикордонним сервером каталогів та двома міжмережевими екранами">
+            <!-- Internet Cloud -->
+            <rect x="12" y="24" width="84" height="40" rx="20" fill="var(--sapphire-bg)" stroke="var(--sapphire-bright)" stroke-width="1.8" />
+            <text x="54" y="48" text-anchor="middle" fill="var(--sapphire-bright)" font-family="JetBrains Mono" font-size="10.5" font-weight="800">Internet</text>
+
+            <!-- Border Directory Server (DMZ) -->
+            <rect x="12" y="138" width="96" height="68" rx="10" fill="var(--svg-surface)" stroke="var(--teal)" stroke-width="1.8" stroke-dasharray="4 3" />
+            <text x="60" y="162" text-anchor="middle" fill="var(--teal)" font-family="Inter" font-size="9" font-weight="800">Прикордонний</text>
+            <text x="60" y="175" text-anchor="middle" fill="var(--text-primary)" font-family="Inter" font-size="9" font-weight="700">сервер</text>
+            <text x="60" y="188" text-anchor="middle" fill="var(--text-primary)" font-family="Inter" font-size="9" font-weight="700">каталогів</text>
+
+            <!-- Gateway -->
+            <rect x="128" y="96" width="64" height="44" rx="8" fill="var(--svg-surface-2)" stroke="var(--teal)" stroke-width="1.8" />
+            <text x="160" y="122" text-anchor="middle" fill="var(--teal)" font-family="JetBrains Mono" font-size="10" font-weight="800">Шлюз</text>
+
+            <!-- Corporate Firewall 1 -->
+            <rect x="206" y="34" width="32" height="106" rx="5" fill="var(--rose-bg)" stroke="var(--rose)" stroke-width="2" />
+            <text x="222" y="24" text-anchor="middle" fill="var(--rose)" font-family="JetBrains Mono" font-size="8.5" font-weight="800">МЕ-1</text>
+
+            <!-- Protected Internal Zone Frame -->
+            <rect x="254" y="14" width="214" height="224" rx="14" fill="var(--svg-surface)" stroke="var(--teal)" stroke-width="1.8" />
+
+            <!-- Main Directory Server -->
+            <rect x="268" y="26" width="96" height="48" rx="8" fill="var(--svg-surface-2)" stroke="var(--sapphire-bright)" stroke-width="1.6" />
+            <text x="316" y="47" text-anchor="middle" fill="var(--sapphire-bright)" font-family="Inter" font-size="8.5" font-weight="800">Основний сервер</text>
+            <text x="316" y="60" text-anchor="middle" fill="var(--text-primary)" font-family="Inter" font-size="8.5" font-weight="700">каталогів</text>
+
+            <!-- RA Server -->
+            <rect x="382" y="42" width="72" height="52" rx="8" fill="var(--svg-surface-2)" stroke="var(--teal)" stroke-width="1.6" />
+            <text x="418" y="72" text-anchor="middle" fill="var(--teal)" font-family="JetBrains Mono" font-size="12" font-weight="800">РЦ</text>
+
+            <!-- Internal Firewall 2 (Extra protection for CA!) -->
+            <rect x="276" y="116" width="84" height="28" rx="5" fill="var(--amber-bg)" stroke="var(--amber)" stroke-width="2" />
+            <text x="318" y="134" text-anchor="middle" fill="var(--amber-bright)" font-family="JetBrains Mono" font-size="8.5" font-weight="800">Внутр. МЕ-2</text>
+
+            <!-- Isolated CA Server -->
+            <rect x="356" y="164" width="98" height="60" rx="10" fill="var(--teal-bg)" stroke="var(--teal)" stroke-width="2.2" />
+            <text x="405" y="191" text-anchor="middle" fill="var(--teal)" font-family="JetBrains Mono" font-size="13" font-weight="800">ЗЦ (CA)</text>
+            <text x="405" y="208" text-anchor="middle" fill="var(--text-primary)" font-family="Inter" font-size="8" font-weight="700">Ізольоване ядро</text>
+
+            <!-- Links -->
+            <line x1="60" y1="64" x2="60" y2="138" stroke="var(--sapphire-bright)" stroke-width="1.8" class="stream-fast" />
+            <line x1="96" y1="54" x2="138" y2="96" stroke="var(--teal)" stroke-width="1.8" class="stream-fast" />
+            <line x1="192" y1="110" x2="206" y2="96" stroke="var(--teal)" stroke-width="1.8" />
+            <line x1="238" y1="74" x2="382" y2="68" stroke="var(--teal)" stroke-width="1.8" class="stream-med" />
+            <line x1="418" y1="94" x2="352" y2="116" stroke="var(--amber)" stroke-width="1.8" />
+            <line x1="336" y1="144" x2="366" y2="164" stroke="var(--amber)" stroke-width="2" class="stream-fast" />
+          </svg>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== РОЗДІЛ V & VI. СТАНДАРТИ (РИС. 10.6) ТА УПРАВЛІННЯ СЕРТИФІКАТАМИ (РИС. 10.7–10.10) ==================== -->
+    <section id="sec-05" class="section-block reveal">
+      <div class="section-header">
+        <div>
+          <div class="section-kicker">Розділи V та VI · Рис. 10.6 – Рис. 10.10</div>
+          <h2 class="section-title">Стандарти PKI, життєвий цикл сертифіката та перевірка давніх підписів</h2>
+        </div>
+        <span class="section-meta">PKIX · PKCS · OCSP · САС · Часова шкала 2000–2035</span>
+      </div>
+
+      <!-- Diagram 10.6: Standards Ecosystem Pyramid -->
+      <div class="pk-card p-6 mb-5 space-y-4">
+        <div class="flex-between">
+          <span class="font-mono text-xs font-bold c-teal uppercase">Рис. 10.6 · Взаємозв'язок стандартів в області PKI</span>
+          <span class="font-mono text-xs c-muted">Від базових специфікацій до прикладних протоколів</span>
+        </div>
+
+        <div class="grid-3 text-xs">
+          <div class="pk-inset p-4 space-y-1.5 border-l-4" style="border-left-color: var(--teal);">
+            <div class="font-mono font-extrabold c-teal">1. Стандарти, які визначають PKI</div>
+            <p class="c-secondary"><strong>PKIX</strong> (IETF X.509 профілі сертифікатів і САС) та <strong>PKCS</strong> (сімейство стандартів RSA Laboratories: PKCS#1, #7, #10, #11, #12).</p>
+          </div>
+          <div class="pk-inset p-4 space-y-1.5 border-l-4" style="border-left-color: var(--sapphire);">
+            <div class="font-mono font-extrabold c-sapphire">2. Стандарти, які спираються на PKI</div>
+            <p class="c-secondary"><strong>S/MIME</strong> (захищена пошта), <strong>SSL / TLS</strong> (веб-з'єднання), <strong>VPN / IPsec / PPTP</strong> (захищені мережеві тунелі).</p>
+          </div>
+          <div class="pk-inset p-4 space-y-1.5 border-l-4" style="border-left-color: var(--amber);">
+            <div class="font-mono font-extrabold c-amber">3. Кінцеві бізнес-додатки</div>
+            <p class="c-secondary">Підписаний програмний код і файли, електронна пошта, групова робота, EDI, онлайнові банківські операції та електронна торгівля.</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Section VI: Transactions (Fig 10.7), Pull/Push/OCSP, Storage & Escrow -->
+      <div id="sec-06" class="grid-3 mb-5">
+        <div class="pk-card p-5 space-y-2.5">
+          <span class="badge b-teal">Рис. 10.7 · Транзакції PKI</span>
+          <div class="text-sm font-extrabold c-primary">Операційні vs Управлінські</div>
+          <p class="text-xs c-secondary">• <strong>Операційні:</strong> запит користувача → перевірка особи в РЦ → підпис і випуск у ЗЦ → публікація сертифіката та САС у реєстрі.<br>• <strong>Управлінські:</strong> взаємодія між суб'єктом управління PKI, ЗЦ-1 та ЗЦ-2 (політики, аудит, перехресна сертифікація).</p>
+        </div>
+
+        <div class="pk-card p-5 space-y-2.5">
+          <span class="badge b-sapphire">3 методи перевірки статусу</span>
+          <div class="text-sm font-extrabold c-primary">Pull, Push та Online / OCSP</div>
+          <p class="text-xs c-secondary">• <strong>Pull:</strong> клієнт періодично завантажує САС (можлива затримка оновлення).<br>• <strong>Push:</strong> система розсилає зміни клієнтам (потрібна синхронізація).<br>• <strong>Онлайн / OCSP:</strong> статус перевіряють у реальному часі перед транзакцією.</p>
+        </div>
+
+        <div class="pk-card p-5 space-y-2.5">
+          <span class="badge b-amber">Зберігання, Резерв &amp; Депонування</span>
+          <div class="text-sm font-extrabold c-primary">Захист секретного ключа</div>
+          <p class="text-xs c-secondary"><strong>5 носіїв:</strong> Пароль/PIN (ризик підбору), карти PCMCIA (ключ покидає карту), пристрій зберігання секрету (OTP), біометрія, <strong>смарт-карта</strong> (операції всередині чіпа без виведення ключа).<br><strong>Депонування (Key Escrow):</strong> передача копії ключа уповноваженому агенту (зашифрованої або розділеної на частини).</p>
+        </div>
+      </div>
+
+      <!-- LABORATORY #2: CERTIFICATE LIFECYCLE (FIG 10.8) & HISTORICAL SIGNATURE TIMELINE (FIG 10.9 & 10.10) -->
+      <div id="lab-2" class="pk-card pk-card-strong p-6 space-y-6">
+        <div class="flex-between">
+          <div>
+            <span class="badge b-rose">Лабораторія №2 · Рис. 10.8, Рис. 10.9 та Рис. 10.10</span>
+            <h3 class="text-xl font-extrabold c-primary mt-1">Інтерактивна машина часу PKI: перевірка давніх підписів (2000–2035)</h3>
+          </div>
+          <div class="flex-wrap-gap">
+            <button type="button" id="sc1Btn" class="btn btn-teal">Сценарій 1: Штатний (Рис. 10.9)</button>
+            <button type="button" id="sc2Btn" class="btn">Сценарій 2: Компрометація у 2002 р. (Рис. 10.10)</button>
+          </div>
+        </div>
+
+        <!-- Timeline Slider -->
+        <div class="pk-inset p-4 space-y-2 font-mono text-xs">
+          <div class="flex-between">
+            <span class="font-bold c-primary">Оберіть рік підписання ділового контракту: <strong id="tlSignYearDisp" class="c-teal text-base">2001</strong></span>
+            <span>Перевіряти підпис потрібно до: <strong id="tlValidUntilDisp" class="c-amber text-base">2026 року (+25 років)</strong></span>
+          </div>
+          <input id="tlSignYearSlider" type="range" min="2000" max="2009" step="1" value="2001" />
+          <div class="flex-between text-[10px] c-muted">
+            <span>2000 (Старт ключа)</span>
+            <span>2002 (Подія Сценарію 2)</span>
+            <span>2005</span>
+            <span>2009 (Кінець дії ключа 2010)</span>
+          </div>
+        </div>
+
+        <!-- Animated SVG Timeline matching Fig 10.9 & 10.10 -->
+        <div class="pk-inset p-4" style="overflow-x:auto;">
+          <svg viewBox="0 0 880 185" style="width:100%; min-width:680px; height:auto;" role="img" aria-label="Часова шкала дії секретного ключа 2000-2010, щорічних сертифікатів та перевірки давніх підписів до 2035 року">
+            <!-- Base Timeline Axis -->
+            <line x1="40" y1="145" x2="840" y2="145" stroke="var(--svg-stroke)" stroke-width="2.5" />
+
+            <!-- Year Ticks: 2000 (x=60) to 2035 (x=820) -> ~21.7px per year -->
+            <g font-family="JetBrains Mono" font-size="10" fill="var(--text-muted)" text-anchor="middle">
+              <line x1="60" y1="139" x2="60" y2="151" stroke="var(--svg-ink)" stroke-width="2" /><text x="60" y="168">2000</text>
+              <line x1="103" y1="139" x2="103" y2="151" stroke="var(--rose)" stroke-width="2" /><text x="103" y="168" fill="var(--rose)">2002</text>
+              <line x1="277" y1="139" x2="277" y2="151" stroke="var(--svg-ink)" stroke-width="2" /><text x="277" y="168">2010</text>
+              <line x1="624" y1="139" x2="624" y2="151" stroke="var(--svg-ink)" stroke-width="2" /><text x="624" y="168">2026</text>
+              <line x1="820" y1="139" x2="820" y2="151" stroke="var(--svg-ink)" stroke-width="2" /><text x="820" y="168">2035</text>
+            </g>
+
+            <!-- Secret Key Active Bar (2000..2010) -->
+            <rect id="tlKeyBar" x="60" y="34" width="217" height="24" rx="6" fill="var(--sapphire-bg)" stroke="var(--sapphire-bright)" stroke-width="1.8" />
+            <text id="tlKeyBarTxt" x="168" y="50" text-anchor="middle" fill="var(--sapphire-bright)" font-family="JetBrains Mono" font-size="9.5" font-weight="800">Секретний ключ (10 років: 2000–2010)</text>
+
+            <!-- New Key Bar for Scenario 2 (2002..2012) -->
+            <g id="tlNewKeyGroup" class="hidden">
+              <rect x="103" y="8" width="217" height="22" rx="6" fill="var(--emerald-bg)" stroke="var(--emerald)" stroke-width="1.8" />
+              <text x="211" y="22" text-anchor="middle" fill="var(--emerald)" font-family="JetBrains Mono" font-size="9" font-weight="800">Нова пара ключів + Новий сертифікат (після компрометації 2002)</text>
+            </g>
+
+            <!-- Verification Span Bar (SignYear -> SignYear + 25) -->
+            <rect id="tlVerifySpan" x="82" y="76" width="542" height="26" rx="7" fill="var(--teal-bg)" stroke="var(--teal)" stroke-width="2" />
+            <text id="tlVerifySpanTxt" x="353" y="93" text-anchor="middle" fill="var(--teal)" font-family="JetBrains Mono" font-size="10" font-weight="800">Період юридичної перевірки підпису (25 років: 2001 → 2026)</text>
+
+            <!-- Sign Event Marker -->
+            <circle id="tlSignDot" cx="82" cy="145" r="7" fill="var(--amber-bright)" stroke="#fff" stroke-width="2" />
+            <text id="tlSignLbl" x="82" y="128" text-anchor="middle" fill="var(--amber-bright)" font-family="JetBrains Mono" font-size="9.5" font-weight="800">Підпис (2001)</text>
+
+            <!-- End Verification Marker -->
+            <circle id="tlEndDot" cx="624" cy="145" r="7" fill="var(--teal)" stroke="#fff" stroke-width="2" />
+            <text id="tlEndLbl" x="624" y="128" text-anchor="middle" fill="var(--teal)" font-family="JetBrains Mono" font-size="9.5" font-weight="800">Кінець перевірки (2026)</text>
+          </svg>
+        </div>
+
+        <div id="tlAnalysisBox" class="p-4 rounded-xl b-teal text-xs sm:text-sm leading-relaxed font-medium"></div>
+      </div>
+    </section>
+
+    <!-- ==================== АНІМОВАНИЙ РОЗБІР ==================== -->
+    <section id="sec-anim" class="tzs-section reveal">
+      <div class="tzs-head">
+        <span class="tzs-kicker">Анімований розбір</span>
+        <h2 class="tzs-title">Перевірка ланцюжка сертифікатів</h2>
+        <p class="tzs-lead">Браузер отримує сертифікат сайту і піднімається ланцюжком довіри: підпис, строк дії, статус відкликання — аж до кореневого ЦС у сховищі довіри. Потім той самий шлях для підробленого сертифіката.</p>
+      </div>
+      <div class="tzs-root" data-tzs="15"><p class="tzs-lead">Завантаження анімації…</p></div>
+    </section>
+
+    <!-- ==================== БЛОК «ПРОСТОЮ МОВОЮ» (8 КАРТОК) ==================== -->
+    <section id="sec-plain" class="section-block reveal">
+      <div class="section-header">
+        <div>
+          <div class="section-kicker">На зрозумілість</div>
+          <h2 class="section-title">Простою мовою (8 карток із наочними аналогіями)</h2>
+        </div>
+        <span class="section-meta">Клікніть по картці для пояснення</span>
+      </div>
+      <div id="plainGrid" class="grid-4"></div>
+    </section>
+
+    <!-- ==================== ПІДСУМКОВИЙ САМОКОНТРОЛЬ (6 ПИТАНЬ) ==================== -->
+    <section id="sec-quiz" class="section-block reveal">
+      <div class="pk-card pk-card-strong p-6 space-y-5">
+        <div class="flex-between pb-3" style="border-bottom:1px solid var(--border-subtle);">
+          <div>
+            <div class="section-kicker">Перевірка знань</div>
+            <h2 class="section-title">Підсумковий самоконтроль (6 запитань)</h2>
+          </div>
+          <div class="flex-wrap-gap">
+            <span id="quizScore" class="badge b-teal">Бали: 0 / 6</span>
+            <button id="quizReset" type="button" class="btn">↺ Пройти ще раз</button>
+          </div>
+        </div>
+
+        <div class="meter-track">
+          <div id="quizProgress" class="meter-fill" style="width:0%; background: linear-gradient(90deg, var(--teal), var(--sapphire-bright), var(--amber));"></div>
+        </div>
+
+        <div id="quizList" class="space-y-4"></div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- FOOTER -->
+  <footer style="border-top:1px solid var(--border-subtle); background: var(--bg-elevated); padding: 1.75rem 0;">
+    <div class="container flex-between text-xs font-mono c-muted">
+      <div>Дисципліна: <strong class="c-primary">Технології захисту інформації</strong> · Лекція №15 (Пара №32)</div>
+      <div>Викладач: <strong class="c-teal">Микола Пошивак</strong> · Структура та призначення PKI</div>
+    </div>
+  </footer>
+
+  <!-- ==================== VANILLA JAVASCRIPT (TOPOLOGY SVG, BIGINT DH & TIMELINE) ==================== -->
+  <script>
+    document.addEventListener('DOMContentLoaded', () => {
+      try {
+        /* 1. DARK / LIGHT THEME SWITCHER (localStorage) */
+        const htmlEl = document.documentElement;
+        const themeToggle = document.getElementById('themeToggle');
+        const themeKnob = document.getElementById('themeKnob');
+
+        function applyTheme(mode) {
+          htmlEl.setAttribute('data-theme', mode);
+          if (mode === 'light') {
+            themeKnob.style.transform = 'translateX(1.5rem)';
+            themeKnob.textContent = '☀';
+          } else {
+            themeKnob.style.transform = 'translateX(0rem)';
+            themeKnob.textContent = '☾';
+          }
+          try { localStorage.setItem('tzi_lec15_theme', mode); } catch (_) {}
+        }
+
+        let savedTheme = 'dark';
+        try { savedTheme = localStorage.getItem('tzi_lec15_theme') || 'dark'; } catch (_) {}
+        applyTheme(savedTheme);
+
+        themeToggle.addEventListener('click', () => {
+          applyTheme(htmlEl.getAttribute('data-theme') === 'light' ? 'dark' : 'light');
+        });
+
+        /* 2. READING PROGRESS & MOBILE MENU */
+        const progressEl = document.getElementById('readingProgress');
+        window.addEventListener('scroll', () => {
+          const st = window.scrollY;
+          const dh = document.documentElement.scrollHeight - window.innerHeight;
+          progressEl.style.width = (dh > 0 ? Math.min(100, (st / dh) * 100) : 0) + '%';
+        }, { passive: true });
+
+        const mobileBtn = document.getElementById('mobileMenuBtn');
+        const mobileMenu = document.getElementById('mobileMenu');
+        mobileBtn.addEventListener('click', () => mobileMenu.classList.toggle('open'));
+        document.querySelectorAll('.mob-item').forEach(a => {
+          a.addEventListener('click', () => mobileMenu.classList.remove('open'));
+        });
+
+        /* 3. SCROLL REVEAL & SCROLLSPY */
+        const revealObs = new IntersectionObserver(entries => {
+          entries.forEach(e => { if (e.isIntersecting) e.target.classList.add('visible'); });
+        }, { threshold: 0.06 });
+        document.querySelectorAll('.reveal').forEach(el => revealObs.observe(el));
+
+        const navLinks = document.querySelectorAll('.nav-link');
+        const spyIds = ['sec-01', 'sec-02', 'sec-03', 'sec-04', 'sec-05', 'sec-06', 'sec-plain', 'sec-quiz'];
+        const spyObs = new IntersectionObserver(entries => {
+          entries.forEach(e => {
+            if (e.isIntersecting) {
+              navLinks.forEach(l => l.classList.remove('active'));
+              const active = document.querySelector(`.nav-link[href="#${e.target.id}"]`);
+              if (active) active.classList.add('active');
+            }
+          });
+        }, { rootMargin: '-28% 0px -58% 0px' });
+        spyIds.forEach(id => { const el = document.getElementById(id); if (el) spyObs.observe(el); });
+
+        /* ==================== LABORATORY #1: PKI TOPOLOGY SIMULATOR (FIG 10.1, 10.2, 10.3) ==================== */
+        const topoSvg = document.getElementById('topoSvg');
+        const topoConfigs = {
+          hier: {
+            badge: 'Рис. 10.1 · Ієрархічна архітектура PKI',
+            title: 'Єдина початкова точка довіри (Кореневий ЗЦ)',
+            desc: 'Кореневий ЗЦ засвідчує підлеглі центри. Перевірка сертифіката будь-якого учасника спирається на побудову єдиного ланцюжка сертифікатів вгору до довіреного кореня.',
+            chain: 'Ланцюжок перевірки: Користувач A → Підлеглий ЗЦ-1 → Кореневий ЗЦ ← Підлеглий ЗЦ-2 ← Користувач B',
+            svg: `
+              <!-- Root CA -->
+              <rect x="175" y="14" width="130" height="44" rx="10" fill="var(--amber-bg)" stroke="var(--amber-bright)" stroke-width="2.2" />
+              <text x="240" y="34" text-anchor="middle" fill="var(--amber-bright)" font-family="JetBrains Mono" font-size="11" font-weight="800">Кореневий ЗЦ</text>
+              <text x="240" y="49" text-anchor="middle" fill="var(--text-muted)" font-family="Inter" font-size="9">Єдиний корінь довіри</text>
+
+              <!-- Subordinate CAs -->
+              <line x1="210" y1="58" x2="125" y2="108" stroke="var(--teal)" stroke-width="2.2" class="stream-fast" />
+              <line x1="270" y1="58" x2="355" y2="108" stroke="var(--teal)" stroke-width="2.2" class="stream-fast" />
+
+              <rect x="65" y="108" width="120" height="42" rx="10" fill="var(--svg-surface-2)" stroke="var(--teal)" stroke-width="2" />
+              <text x="125" y="133" text-anchor="middle" fill="var(--teal)" font-family="JetBrains Mono" font-size="11" font-weight="800">ЗЦ-1</text>
+
+              <rect x="295" y="108" width="120" height="42" rx="10" fill="var(--svg-surface-2)" stroke="var(--teal)" stroke-width="2" />
+              <text x="355" y="133" text-anchor="middle" fill="var(--teal)" font-family="JetBrains Mono" font-size="11" font-weight="800">ЗЦ-2</text>
+
+              <!-- Users A & B -->
+              <line x1="125" y1="150" x2="125" y2="205" stroke="var(--sapphire-bright)" stroke-width="2.2" class="stream-fast" />
+              <line x1="355" y1="150" x2="355" y2="205" stroke="var(--sapphire-bright)" stroke-width="2.2" class="stream-fast" />
+
+              <rect x="65" y="205" width="120" height="44" rx="10" fill="var(--sapphire-bg)" stroke="var(--sapphire-bright)" stroke-width="2" />
+              <text x="125" y="232" text-anchor="middle" fill="var(--sapphire-bright)" font-family="JetBrains Mono" font-size="12" font-weight="800">Користувач A</text>
+
+              <rect x="295" y="205" width="120" height="44" rx="10" fill="var(--sapphire-bg)" stroke="var(--sapphire-bright)" stroke-width="2" />
+              <text x="355" y="232" text-anchor="middle" fill="var(--sapphire-bright)" font-family="JetBrains Mono" font-size="12" font-weight="800">Користувач B</text>
+            `
+          },
+          mesh: {
+            badge: 'Рис. 10.2 · Мережева архітектура PKI',
+            title: 'Взаємна сертифікація незалежних ЗЦ (Мережа довіри)',
+            desc: 'Кожен учасник починає перевірку зі свого власного довіреного ЗЦ. Незалежні центри взаємно сертифікують один одного. До іншого учасника можуть вести кілька шляхів, тому компрометація одного ЗЦ не руйнує всю мережу.',
+            chain: 'Ланцюжок перевірки: Користувач A → ЗЦ-1 ⇄ ЗЦ-2 ⇄ ЗЦ-3 → Користувач B (кілька маршрутів)',
+            svg: `
+              <!-- 3 Cross-Certified CAs -->
+              <line x1="150" y1="56" x2="330" y2="56" stroke="var(--amber-bright)" stroke-width="2.2" class="stream-fast" />
+              <line x1="125" y1="78" x2="220" y2="144" stroke="var(--amber-bright)" stroke-width="2" class="stream-med" />
+              <line x1="355" y1="78" x2="260" y2="144" stroke="var(--amber-bright)" stroke-width="2" class="stream-med" />
+
+              <rect x="65" y="34" width="100" height="42" rx="10" fill="var(--svg-surface-2)" stroke="var(--teal)" stroke-width="2" />
+              <text x="115" y="59" text-anchor="middle" fill="var(--teal)" font-family="JetBrains Mono" font-size="11" font-weight="800">ЗЦ-1</text>
+
+              <rect x="315" y="34" width="100" height="42" rx="10" fill="var(--svg-surface-2)" stroke="var(--teal)" stroke-width="2" />
+              <text x="365" y="59" text-anchor="middle" fill="var(--teal)" font-family="JetBrains Mono" font-size="11" font-weight="800">ЗЦ-2</text>
+
+              <rect x="190" y="132" width="100" height="42" rx="10" fill="var(--svg-surface-2)" stroke="var(--teal)" stroke-width="2" />
+              <text x="240" y="157" text-anchor="middle" fill="var(--teal)" font-family="JetBrains Mono" font-size="11" font-weight="800">ЗЦ-3</text>
+
+              <!-- Users -->
+              <line x1="115" y1="76" x2="115" y2="210" stroke="var(--sapphire-bright)" stroke-width="2.2" class="stream-fast" />
+              <line x1="365" y1="76" x2="365" y2="210" stroke="var(--sapphire-bright)" stroke-width="2.2" class="stream-fast" />
+
+              <rect x="60" y="210" width="110" height="42" rx="10" fill="var(--sapphire-bg)" stroke="var(--sapphire-bright)" stroke-width="2" />
+              <text x="115" y="235" text-anchor="middle" fill="var(--sapphire-bright)" font-family="JetBrains Mono" font-size="11.5" font-weight="800">Користувач A</text>
+
+              <rect x="310" y="210" width="110" height="42" rx="10" fill="var(--sapphire-bg)" stroke="var(--sapphire-bright)" stroke-width="2" />
+              <text x="365" y="235" text-anchor="middle" fill="var(--sapphire-bright)" font-family="JetBrains Mono" font-size="11.5" font-weight="800">Користувач B</text>
+            `
+          },
+          bridge: {
+            badge: 'Рис. 10.3 · Гібридна архітектура та Мостовий ЗЦ',
+            title: 'Обʼєднання різнорідних корпоративних PKI через Міст',
+            desc: 'Мостовий ЗЦ зʼєднує різні корпоративні PKI через взаємну сертифікацію з їхніми Головними ЗЦ. Важливо: Мостовий ЗЦ НЕ випускає сертифікати кінцевим користувачам і не є їхнім вузлом довіри.',
+            chain: 'Ланцюжок перевірки: Користувач A → Головний ЗЦ (PKI 1) ⇄ Мостовий ЗЦ ⇄ Головний ЗЦ (PKI 2) → ЗЦ-21 → Користувач B',
+            svg: `
+              <!-- Bridge CA at Top Center -->
+              <rect x="175" y="12" width="130" height="42" rx="10" fill="var(--amber-bg)" stroke="var(--amber-bright)" stroke-width="2.2" />
+              <text x="240" y="37" text-anchor="middle" fill="var(--amber-bright)" font-family="JetBrains Mono" font-size="11" font-weight="800">Мостовий ЗЦ</text>
+
+              <!-- Cross-certs with Root CAs -->
+              <line x1="175" y1="38" x2="115" y2="88" stroke="var(--amber-bright)" stroke-width="2.2" class="stream-fast" />
+              <line x1="305" y1="38" x2="365" y2="88" stroke="var(--amber-bright)" stroke-width="2.2" class="stream-fast" />
+
+              <!-- Corp 1 Root CA -->
+              <rect x="40" y="88" width="130" height="42" rx="10" fill="var(--svg-surface-2)" stroke="var(--teal)" stroke-width="2" />
+              <text x="105" y="107" text-anchor="middle" fill="var(--teal)" font-family="JetBrains Mono" font-size="10" font-weight="800">Головний ЗЦ</text>
+              <text x="105" y="121" text-anchor="middle" fill="var(--text-muted)" font-family="JetBrains Mono" font-size="9">PKI 1 (Корп. 1)</text>
+
+              <!-- Corp 2 Root CA -->
+              <rect x="310" y="88" width="130" height="42" rx="10" fill="var(--svg-surface-2)" stroke="var(--teal)" stroke-width="2" />
+              <text x="375" y="107" text-anchor="middle" fill="var(--teal)" font-family="JetBrains Mono" font-size="10" font-weight="800">Головний ЗЦ</text>
+              <text x="375" y="121" text-anchor="middle" fill="var(--text-muted)" font-family="JetBrains Mono" font-size="9">PKI 2 (Корп. 2)</text>
+
+              <!-- Sub CA in PKI 2 -->
+              <line x1="375" y1="130" x2="375" y2="156" stroke="var(--teal)" stroke-width="1.8" />
+              <rect x="325" y="156" width="100" height="30" rx="8" fill="var(--svg-surface)" stroke="var(--teal)" stroke-width="1.5" />
+              <text x="375" y="175" text-anchor="middle" fill="var(--teal)" font-family="JetBrains Mono" font-size="10" font-weight="700">ЗЦ 21</text>
+
+              <!-- Users A & B -->
+              <line x1="105" y1="130" x2="105" y2="212" stroke="var(--sapphire-bright)" stroke-width="2" class="stream-fast" />
+              <line x1="375" y1="186" x2="375" y2="212" stroke="var(--sapphire-bright)" stroke-width="2" class="stream-fast" />
+
+              <rect x="45" y="212" width="120" height="40" rx="10" fill="var(--sapphire-bg)" stroke="var(--sapphire-bright)" stroke-width="2" />
+              <text x="105" y="236" text-anchor="middle" fill="var(--sapphire-bright)" font-family="JetBrains Mono" font-size="11" font-weight="800">Користувач A</text>
+
+              <rect x="315" y="212" width="120" height="40" rx="10" fill="var(--sapphire-bg)" stroke="var(--sapphire-bright)" stroke-width="2" />
+              <text x="375" y="236" text-anchor="middle" fill="var(--sapphire-bright)" font-family="JetBrains Mono" font-size="11" font-weight="800">Користувач B</text>
+            `
+          }
+        };
+
+        function setTopology(key) {
+          const cfg = topoConfigs[key];
+          document.getElementById('topoBadge').textContent = cfg.badge;
+          document.getElementById('topoTitle').textContent = cfg.title;
+          document.getElementById('topoDesc').textContent = cfg.desc;
+          document.getElementById('topoChainExample').textContent = cfg.chain;
+          topoSvg.innerHTML = cfg.svg;
+        }
+
+        document.querySelectorAll('.topo-btn').forEach(btn => {
+          btn.addEventListener('click', () => {
+            document.querySelectorAll('.topo-btn').forEach(b => b.classList.remove('btn-teal'));
+            btn.classList.add('btn-teal');
+            setTopology(btn.dataset.topo);
+          });
+        });
+        setTopology('hier');
+
+        /* ==================== LABORATORY #2: HISTORICAL SIGNATURE TIMELINE (FIG 10.9 & 10.10) ==================== */
+        let tlScenario = 1; // 1 = Normal (Fig 10.9), 2 = Compromised in 2002 (Fig 10.10)
+        const tlSignSlider = document.getElementById('tlSignYearSlider');
+
+        function renderTimeline() {
+          const signYear = parseInt(tlSignSlider.value, 10);
+          const verifyEndYear = signYear + 25;
+
+          document.getElementById('tlSignYearDisp').textContent = `${signYear} рік`;
+          document.getElementById('tlValidUntilDisp').textContent = `${verifyEndYear} року (+25 років)`;
+
+          // Map year [2000..2035] -> x [60..820]
+          const yearToX = y => 60 + ((y - 2000) / 35) * 760;
+          const xSign = yearToX(signYear);
+          const xEnd = yearToX(verifyEndYear);
+
+          const verifySpan = document.getElementById('tlVerifySpan');
+          const verifyTxt = document.getElementById('tlVerifySpanTxt');
+          const signDot = document.getElementById('tlSignDot');
+          const signLbl = document.getElementById('tlSignLbl');
+          const endDot = document.getElementById('tlEndDot');
+          const endLbl = document.getElementById('tlEndLbl');
+          const newKeyGrp = document.getElementById('tlNewKeyGroup');
+          const keyBar = document.getElementById('tlKeyBar');
+          const keyBarTxt = document.getElementById('tlKeyBarTxt');
+          const analysisBox = document.getElementById('tlAnalysisBox');
+
+          verifySpan.setAttribute('x', xSign.toFixed(1));
+          verifySpan.setAttribute('width', (xEnd - xSign).toFixed(1));
+          verifyTxt.setAttribute('x', ((xSign + xEnd) / 2).toFixed(1));
+          verifyTxt.textContent = `Період юридичної перевірки підпису (25 років: ${signYear} → ${verifyEndYear})`;
+
+          signDot.setAttribute('cx', xSign.toFixed(1));
+          signLbl.setAttribute('x', xSign.toFixed(1));
+          signLbl.textContent = `Підпис (${signYear})`;
+
+          endDot.setAttribute('cx', xEnd.toFixed(1));
+          endLbl.setAttribute('x', xEnd.toFixed(1));
+          endLbl.textContent = `До ${verifyEndYear}`;
+
+          if (tlScenario === 1) {
+            newKeyGrp.classList.add('hidden');
+            keyBar.setAttribute('width', '217');
+            keyBar.setAttribute('stroke', 'var(--sapphire-bright)');
+            keyBarTxt.textContent = 'Секретний ключ (10 років: 2000–2010)';
+
+            analysisBox.className = 'p-4 rounded-xl b-teal text-xs sm:text-sm leading-relaxed font-medium';
+            analysisBox.innerHTML = `✅ <strong>Сценарій 1 (Рис. 10.9 — Штатна робота):</strong> Секретний ключ діє 10 років (2000–2010), сертифікати оновлюються щороку (1 рік). Контракт, підписаний у <strong>${signYear} році</strong>, має юридичну силу 25 років, тому відповідний відкритий ключ і сертифікат мають зберігатися в архіві PKI щонайменше до <strong>${verifyEndYear} року</strong>!`;
+          } else {
+            newKeyGrp.classList.remove('hidden');
+            // Compromised in early 2002 (width = 2 years = ~43px)
+            keyBar.setAttribute('width', '43');
+            keyBar.setAttribute('stroke', 'var(--rose)');
+            keyBarTxt.textContent = '2000–2002 (Злам!)';
+
+            if (signYear < 2002) {
+              analysisBox.className = 'p-4 rounded-xl b-amber text-xs sm:text-sm leading-relaxed font-medium';
+              analysisBox.innerHTML = `⚠️ <strong>Сценарій 2 (Рис. 10.10 — Підпис у ${signYear} р., ДО компрометації 2002 р.):</strong> На початку 2002 р. старий сертифікат анулюється через <strong>САС (CRL)</strong>, а користувач отримує нову пару ключів. Проте старі відомості залишають доступними в архіві: цей підпис ${signYear} року перевіряється до <strong>${verifyEndYear} року</strong> (останній підпис до компрометації — до початку 2027 року).`;
+            } else {
+              analysisBox.className = 'p-4 rounded-xl b-emerald text-xs sm:text-sm leading-relaxed font-medium';
+              analysisBox.innerHTML = `🛡️ <strong>Сценарій 2 (Рис. 10.10 — Підпис у ${signYear} р., ПІСЛЯ заміни ключа у 2002 р.):</strong> Старий ключ уже внесений у САС і не використовується. Контракт ${signYear} року підписано <strong>новим секретним ключем</strong>, і його перевірка здійснюється за новим сертифікатом до <strong>${verifyEndYear} року</strong>!`;
+            }
+          }
+        }
+
+        document.getElementById('sc1Btn').addEventListener('click', () => {
+          tlScenario = 1;
+          document.getElementById('sc1Btn').className = 'btn btn-teal';
+          document.getElementById('sc2Btn').className = 'btn';
+          renderTimeline();
+        });
+        document.getElementById('sc2Btn').addEventListener('click', () => {
+          tlScenario = 2;
+          document.getElementById('sc2Btn').className = 'btn btn-rose';
+          document.getElementById('sc1Btn').className = 'btn';
+          renderTimeline();
+        });
+        tlSignSlider.addEventListener('input', renderTimeline);
+        renderTimeline();
+
+        /* ==================== БЛОК «ПРОСТОЮ МОВОЮ» (8 КАРТОК) ==================== */
+        const plainCards = [
+          {
+            icon: '🪪',
+            title: '1. Навіщо потрібна PKI?',
+            text: 'Сам по собі відкритий ключ — це просто рядок цифр. PKI працює як державний паспортний стіл: вона офіційно засвідчує, що цей ключ належить саме цій людині чи банку.'
+          },
+          {
+            icon: '🏛️',
+            title: '2. ЗЦ (CA) проти РЦ (RA)',
+            text: 'Реєстраційний центр (РЦ) — це віконце прийому документів, де звіряють ваш паспорт. Засвідчуючий центр (ЗЦ) — це керівник, який ставить гербову печатку і випускає сертифікат.'
+          },
+          {
+            icon: '🗝️',
+            title: '3. Дві пари ключів (Шифр і ЕЦП)',
+            text: 'Ключ від вхідних дверей (шифрування) має дублікат у сейфі (резервна копія), щоб не втратити доступ до архіву. А особиста печатка (ЕЦП) існує в єдиному екземплярі лише у вас!'
+          },
+          {
+            icon: '🌳',
+            title: '4. Ієрархія vs Мережа vs Міст',
+            text: 'Ієрархія — як армійська вертикаль від одного генерала (Кореневого ЗЦ). Мережа — як партнери, що визнають паспорти один одного. Міст — перекладач між двома різними корпораціями.'
+          },
+          {
+            icon: '🧱',
+            title: '5. Прикордонний сервер каталогів',
+            text: 'Щоб клієнти з Інтернету могли завантажувати сертифікати, але не могли дістатися до головного сервера ЗЦ, назовні ставлять копію-вітрину (прикордонний каталог) перед двома фаєрволами.'
+          },
+          {
+            icon: '📡',
+            title: '6. Pull, Push та OCSP',
+            text: 'Pull — ви самі заходите на сайт і завантажуєте список САС. Push — система сама розсилає всім свіжі оновлення. OCSP — миттєвий дзвінок у довідкову перед кожною оплатою: «Ця картка ще дійсна?»'
+          },
+          {
+            icon: '💳',
+            title: '7. Смарт-карта проти PCMCIA',
+            text: 'У старих картах PCMCIA ключ зчитувався в памʼять компʼютера (де його міг перехопити вірус). Справжня смарт-карта або токен виконує підпис усередині свого чіпа і ніколи не віддає ключ назовні.'
+          },
+          {
+            icon: '⏳',
+            title: '8. Перевірка підпису через 25 років',
+            text: 'Паспорт змінюється щороку, а договір на квартиру діє 25 років. Тому архів PKI зберігає старі відкриті ключі та сертифікати десятиліттями, щоб ви могли довести дійсність давнього підпису.'
+          }
+        ];
+
+        const plainGrid = document.getElementById('plainGrid');
+        plainCards.forEach(item => {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'pk-card gloss-btn';
+          btn.innerHTML = `
+            <div class="gloss-head">
+              <span class="font-bold text-sm c-primary">${item.icon} ${item.title}</span>
+              <span class="gloss-arr">▼</span>
+            </div>
+            <p class="gloss-body">${item.text}</p>
+          `;
+          btn.addEventListener('click', () => btn.classList.toggle('open'));
+          plainGrid.appendChild(btn);
+        });
+
+        /* ==================== ПІДСУМКОВИЙ САМОКОНТРОЛЬ (6 ПИТАНЬ) ==================== */
+        const quizData = [
+          {
+            q: '1. Який компонент PKI підтверджує звʼязування відкритих ключів та особистостей власників сертифікатів (перевіряє документи заявника), а який безпосередньо випускає й анулює сертифікати?',
+            opts: [
+              'Реєстраційний центр (РЦ) підтверджує особу та атрибути, а Засвідчуючий центр (ЗЦ) випускає й анулює сертифікати',
+              'Клієнт випускає сертифікати, а Реєстр перевіряє паспорти',
+              'Обидві функції виконує виключно WEB-сервер'
+            ],
+            ok: 0,
+            exp: 'Згідно з Таблицею 10.2, РЦ перевіряє заявника та підтверджує звʼязування відкритого ключа з особою, а ЗЦ підписує, випускає та анулює сертифікати й САС.'
+          },
+          {
+            q: '2. Чому в PKI використовуються окремі пари ключів для шифрування та для цифрового підпису (Таблиця 10.1)?',
+            opts: [
+              'Тому що ключі шифрування мають бути довжиною 16 бітів',
+              'Ключі шифрування можуть резервуватися для відновлення старих архівних даних, тоді як секретний ключ підпису має перебувати виключно під контролем власника для забезпечення неспростовности',
+              'Це вимога лише для протоколу HTTP'
+            ],
+            ok: 1,
+            exp: 'Попередні ключі шифрування можуть знадобитися для розшифрування архівів (тому їх резервують), а закритий ключ ЕЦП не повинен мати копій у третіх осіб.'
+          },
+          {
+            q: '3. Яка роль Мостового ЗЦ у гібридній архітектурі PKI (Рис. 10.3)?',
+            opts: [
+              'Він випускає сертифікати всім кінцевим користувачам обох корпорацій',
+              'Він є посередником між різнорідними корпоративними PKI через взаємну сертифікацію з їхніми Головними ЗЦ і не випускає сертифікати користувачам',
+              'Він замінює міжмережевий екран'
+            ],
+            ok: 1,
+            exp: 'Мостовий ЗЦ обʼєднує різнорідні PKI через взаємну сертифікацію з Головними ЗЦ, не випускаючи сертифікати кінцевим користувачам.'
+          },
+          {
+            q: '4. Навіщо у фізичній топології корпоративної PKI (Рис. 10.5) використовується прикордонний сервер каталогів?',
+            opts: [
+              'Для обслуговування запитів зовнішніх користувачів із мережі Internet без надання їм прямого доступу до внутрішніх серверів РЦ і ЗЦ, захищених міжмережевими екранами',
+              'Для зберігання секретних ключів користувачів у відкритому доступі',
+              'Для прискорення роботи монітора компʼютера'
+            ],
+            ok: 0,
+            exp: 'Зовнішні користувачі звертаються до прикордонного сервера каталогів, тоді як основний каталог, РЦ та ЗЦ ізольовані за корпоративним та внутрішнім міжмережевими екранами.'
+          },
+          {
+            q: '5. Яка перевага протоколу онлайн-перевірки статусу сертифіката (OCSP) порівняно з періодичним завантаженням САС (Pull-модель)?',
+            opts: [
+              'OCSP не потребує підключення до мережі',
+              'Статус сертифіката перевіряється в реальному часі безпосередньо перед транзакцією без затримки на оновлення списку САС',
+              'OCSP автоматично генерує нові паролі для користувачів'
+            ],
+            ok: 1,
+            exp: 'У Pull-моделі можлива затримка між моментом анулювання і черговим завантаженням САС, тоді як OCSP перевіряє актуальний статус безпосередньо перед транзакцією.'
+          },
+          {
+            q: '6. У навчальному прикладі (Рис. 10.9) секретний ключ діє з 2000 до 2010 року, а підписи контрактів перевіряються протягом 25 років. До якого року потрібно зберігати відповідний відкритий ключ і сертифікат для контракту, підписаного наприкінці 2009 року?',
+            opts: [
+              'До кінця 2010 року',
+              'Щонайменше до 2035 року (2009 + 25 років)',
+              'До початку 2002 року'
+            ],
+            ok: 1,
+            exp: 'Оскільки юридична перевірка підпису триває 25 років, для підпису кінця 2009 року відкритий ключ і відновлений сертифікат мають зберігатися в архіві PKI щонайменше до 2035 року.'
+          }
+        ];
+
+        let qScore = 0, qAnswered = 0, qDone = {};
+        function renderQuiz() {
+          qScore = 0; qAnswered = 0; qDone = {};
+          document.getElementById('quizScore').textContent = 'Бали: 0 / 6';
+          document.getElementById('quizProgress').style.width = '0%';
+          const list = document.getElementById('quizList');
+          list.innerHTML = '';
+
+          quizData.forEach((item, qi) => {
+            const box = document.createElement('div');
+            box.className = 'pk-inset p-5 space-y-3';
+            let optsHtml = '';
+            item.opts.forEach((opt, oi) => {
+              optsHtml += `<button type="button" data-q="${qi}" data-o="${oi}" class="quiz-opt">${opt}</button>`;
+            });
+            box.innerHTML = `
+              <div class="font-bold c-primary text-sm sm:text-base">${item.q}</div>
+              <div class="space-y-2">${optsHtml}</div>
+              <div id="qExp${qi}" class="hidden p-3 rounded-lg text-xs leading-relaxed"></div>
+            `;
+            list.appendChild(box);
+          });
+
+          list.querySelectorAll('.quiz-opt').forEach(btn => {
+            btn.addEventListener('click', () => {
+              const qi = parseInt(btn.dataset.q, 10);
+              const oi = parseInt(btn.dataset.o, 10);
+              if (qDone[qi]) return;
+              qDone[qi] = true;
+              qAnswered++;
+
+              const qObj = quizData[qi];
+              const isOk = oi === qObj.ok;
+              if (isOk) qScore++;
+
+              list.querySelectorAll(`.quiz-opt[data-q="${qi}"]`).forEach((sb, idx) => {
+                sb.disabled = true;
+                if (idx === qObj.ok) {
+                  sb.style.background = 'var(--emerald-bg)';
+                  sb.style.borderColor = 'var(--emerald)';
+                  sb.style.color = 'var(--emerald)';
+                  sb.style.fontWeight = '700';
+                } else if (idx === oi && !isOk) {
+                  sb.style.background = 'var(--rose-bg)';
+                  sb.style.borderColor = 'var(--rose)';
+                  sb.style.color = 'var(--rose)';
+                } else {
+                  sb.style.opacity = '0.45';
+                }
+              });
+
+              const exp = document.getElementById(`qExp${qi}`);
+              exp.classList.remove('hidden');
+              exp.className = `p-3 rounded-lg text-xs leading-relaxed ${isOk ? 'b-emerald' : 'b-rose'}`;
+              exp.innerHTML = `<strong>${isOk ? '✓ Правильно!' : '✗ Не зовсім.'}</strong> ${qObj.exp}`;
+              document.getElementById('quizScore').textContent = `Бали: ${qScore} / 6`;
+              document.getElementById('quizProgress').style.width = `${Math.round((qAnswered / quizData.length) * 100)}%`;
+            });
+          });
+        }
+        document.getElementById('quizReset').addEventListener('click', renderQuiz);
+        renderQuiz();
+
+      } catch (err) {
+        console.error('Lecture 15 init error:', err);
+      }
+    });
+  </script>
+  <!-- Спільний помічник курсу: прогрес, зміст, тест, навігація -->
+  <script src="../../assets/js/lecture-kit.min.js" defer></script>
+</body>
+</html>

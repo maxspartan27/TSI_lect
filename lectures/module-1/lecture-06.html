@@ -1,0 +1,1946 @@
+<!DOCTYPE html>
+<html lang="uk" class="scroll-smooth">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Лекція №6 (Пара №8): Структура симетричного та асиметричного алгоритмів | ТЗІ</title>
+  <!-- seo:start -->
+  <meta name="description" content="Модель секретної системи, мережа Фейстеля, атака підміни відкритого ключа та гібридні протоколи TLS/SSL/SET.">
+  <meta property="og:type" content="article">
+  <meta property="og:title" content="Лекція №6. Структура симетричного та асиметричного алгоритмів">
+  <meta property="og:description" content="Модель секретної системи, мережа Фейстеля, атака підміни відкритого ключа та гібридні протоколи TLS/SSL/SET.">
+  <meta property="og:locale" content="uk_UA">
+  <!-- seo:end -->
+  <link rel="icon" href="../../assets/img/icon.svg" type="image/svg+xml">
+  <link rel="preload" href="../../assets/fonts/inter-cyrillic-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="../../assets/fonts/fonts.css">
+  <style>
+    /* ================= DEEP COBALT & ELECTRIC SAPPHIRE TOKENS ================= */
+    :root {
+      --bg-main: #040814;
+      --bg-elevated: #081024;
+      --bg-card: rgba(10, 19, 42, 0.86);
+      --bg-card-solid: #0b142c;
+      --bg-inset: #070e20;
+      --border-subtle: rgba(59, 130, 246, 0.16);
+      --border-strong: rgba(59, 130, 246, 0.52);
+
+      --text-primary: #f1f5f9;
+      --text-secondary: #9bb0cf;
+      --text-muted: #64748b;
+
+      --sapphire: #3b82f6;
+      --sapphire-bright: #60a5fa;
+      --sapphire-bg: rgba(59, 130, 246, 0.15);
+      --sapphire-glow: rgba(59, 130, 246, 0.30);
+
+      --cyan: #06b6d4;
+      --cyan-bright: #22d3ee;
+      --cyan-bg: rgba(6, 182, 212, 0.14);
+
+      --emerald: #10b981;
+      --emerald-bg: rgba(16, 185, 129, 0.15);
+
+      --amber: #f59e0b;
+      --amber-bg: rgba(245, 158, 11, 0.16);
+
+      --rose: #f43f5e;
+      --rose-bg: rgba(244, 63, 94, 0.16);
+
+      --grid-line: rgba(59, 130, 246, 0.048);
+      --grid-major: rgba(34, 211, 238, 0.068);
+      --shadow-card: 0 18px 42px -14px rgba(0, 0, 0, 0.82);
+
+      --svg-surface: #091227;
+      --svg-surface-2: #101e3f;
+      --svg-stroke: #243b6b;
+      --code-bg: #030712;
+      --code-text: #7dd3fc;
+    }
+
+    html.light {
+      --bg-main: #f4f7fc;
+      --bg-elevated: #ffffff;
+      --bg-card: rgba(255, 255, 255, 0.94);
+      --bg-card-solid: #ffffff;
+      --bg-inset: #eaf0f9;
+      --border-subtle: rgba(15, 23, 42, 0.10);
+      --border-strong: rgba(37, 99, 235, 0.45);
+
+      --text-primary: #0f172a;
+      --text-secondary: #475569;
+      --text-muted: #64748b;
+
+      --sapphire: #2563eb;
+      --sapphire-bright: #1d4ed8;
+      --sapphire-bg: rgba(37, 99, 235, 0.10);
+      --sapphire-glow: rgba(37, 99, 235, 0.16);
+
+      --cyan: #0891b2;
+      --cyan-bright: #0e7490;
+      --cyan-bg: rgba(8, 145, 178, 0.10);
+
+      --emerald: #059669;
+      --emerald-bg: rgba(5, 150, 105, 0.11);
+
+      --amber: #d97706;
+      --amber-bg: rgba(217, 119, 6, 0.12);
+
+      --rose: #e11d48;
+      --rose-bg: rgba(225, 29, 72, 0.11);
+
+      --grid-line: rgba(37, 99, 235, 0.04);
+      --grid-major: rgba(37, 99, 235, 0.065);
+      --shadow-card: 0 12px 30px -10px rgba(15, 23, 42, 0.09);
+
+      --svg-surface: #edf2fa;
+      --svg-surface-2: #dde7f7;
+      --svg-stroke: #94a3b8;
+      --code-bg: #0f172a;
+      --code-text: #bae6fd;
+    }
+
+    /* ================= BASE & SURFACES ================= */
+    body {
+      background-color: var(--bg-main);
+      color: var(--text-primary);
+      background-image:
+        linear-gradient(var(--grid-major) 1px, transparent 1px),
+        linear-gradient(90deg, var(--grid-major) 1px, transparent 1px),
+        linear-gradient(var(--grid-line) 1px, transparent 1px),
+        linear-gradient(90deg, var(--grid-line) 1px, transparent 1px);
+      background-size: 120px 120px, 120px 120px, 24px 24px, 24px 24px;
+      transition: background-color 0.35s ease, color 0.35s ease;
+      overflow-x: hidden;
+    }
+
+    .cb-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border-subtle);
+      box-shadow: var(--shadow-card);
+      backdrop-filter: blur(14px);
+      transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.25s ease, box-shadow 0.25s ease, background-color 0.35s ease;
+    }
+    .cb-card:hover {
+      border-color: var(--border-strong);
+      box-shadow: 0 18px 42px -14px var(--sapphire-glow), var(--shadow-card);
+    }
+
+    .cb-inset {
+      background: var(--bg-inset);
+      border: 1px solid var(--border-subtle);
+      transition: background-color 0.35s ease, border-color 0.35s ease;
+    }
+
+    .c-primary { color: var(--text-primary); }
+    .c-secondary { color: var(--text-secondary); }
+    .c-muted { color: var(--text-muted); }
+    .c-sapphire { color: var(--sapphire-bright); }
+    .c-cyan { color: var(--cyan-bright); }
+    .c-emerald { color: var(--emerald); }
+    .c-amber { color: var(--amber); }
+    .c-rose { color: var(--rose); }
+
+    .b-sapphire { background: var(--sapphire-bg); border: 1px solid color-mix(in srgb, var(--sapphire) 44%, transparent); color: var(--sapphire-bright); }
+    .b-cyan { background: var(--cyan-bg); border: 1px solid color-mix(in srgb, var(--cyan) 42%, transparent); color: var(--cyan-bright); }
+    .b-emerald { background: var(--emerald-bg); border: 1px solid color-mix(in srgb, var(--emerald) 40%, transparent); color: var(--emerald); }
+    .b-amber { background: var(--amber-bg); border: 1px solid color-mix(in srgb, var(--amber) 42%, transparent); color: var(--amber); }
+    .b-rose { background: var(--rose-bg); border: 1px solid color-mix(in srgb, var(--rose) 42%, transparent); color: var(--rose); }
+
+    .nav-link {
+      color: var(--text-secondary);
+      border: 1px solid transparent;
+      transition: all 0.22s ease;
+    }
+    .nav-link:hover { color: var(--text-primary); }
+    .nav-link.active {
+      color: var(--sapphire-bright);
+      background: var(--sapphire-bg);
+      border-color: var(--border-strong);
+    }
+
+    /* Scroll Reveal */
+    .reveal {
+      opacity: 0;
+      transform: translateY(24px);
+      transition: opacity 0.65s cubic-bezier(0.22, 1, 0.36, 1), transform 0.65s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .reveal.visible {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    /* ================= SVG ANIMATIONS ================= */
+    @keyframes spinCW { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+    @keyframes spinCCW { from { transform: rotate(360deg); } to { transform: rotate(0deg); } }
+    @keyframes dashFlow { to { stroke-dashoffset: -48; } }
+    @keyframes sapphirePulse {
+      0%, 100% { filter: drop-shadow(0 0 8px rgba(59, 130, 246, 0.45)); opacity: 0.92; }
+      50% { filter: drop-shadow(0 0 22px rgba(34, 211, 238, 0.92)); opacity: 1; }
+    }
+    @keyframes floatY {
+      0%, 100% { transform: translateY(0px); }
+      50% { transform: translateY(-6px); }
+    }
+    @keyframes pulseRing {
+      0% { r: 34; opacity: 0.85; stroke-width: 2.6; }
+      100% { r: 86; opacity: 0; stroke-width: 0.6; }
+    }
+
+    .orbit-cw { transform-box: fill-box; transform-origin: center; animation: spinCW 24s linear infinite; }
+    .orbit-ccw { transform-box: fill-box; transform-origin: center; animation: spinCCW 17s linear infinite; }
+    .stream-fast { stroke-dasharray: 8 8; animation: dashFlow 1.05s linear infinite; }
+    .stream-med { stroke-dasharray: 6 10; animation: dashFlow 1.9s linear infinite; }
+    .sapphire-glow { animation: sapphirePulse 3s ease-in-out infinite; }
+    .float-slow { animation: floatY 4.3s ease-in-out infinite; }
+    .shield-ring-1 { animation: pulseRing 3s cubic-bezier(0.16, 1, 0.3, 1) infinite; }
+    .shield-ring-2 { animation: pulseRing 3s cubic-bezier(0.16, 1, 0.3, 1) 1.5s infinite; }
+
+    /* Custom Scrollbar */
+    ::-webkit-scrollbar { width: 8px; height: 8px; }
+    ::-webkit-scrollbar-track { background: var(--bg-main); }
+    ::-webkit-scrollbar-thumb { background: var(--svg-stroke); border-radius: 999px; }
+    ::-webkit-scrollbar-thumb:hover { background: var(--sapphire); }
+  </style>
+  <link rel="stylesheet" href="../../assets/lecture/tw/lecture-06.css">
+  <link rel="stylesheet" href="../../assets/lecture/fx.min.css">
+  <link rel="stylesheet" href="../../assets/lecture/scenes.min.css">
+  <link rel="stylesheet" href="../../assets/lecture/reader.min.css">
+</head>
+<body class="font-sans antialiased">
+
+  <!-- TOP READING PROGRESS BAR -->
+  <div class="fixed top-0 left-0 w-full h-1 z-50" style="background: var(--border-subtle);">
+    <div id="readingProgress" class="h-full w-0 transition-all duration-100" style="background: linear-gradient(90deg, var(--sapphire), var(--cyan), var(--emerald));"></div>
+  </div>
+
+  <!-- STICKY HEADER & SCROLLSPY NAVIGATION -->
+  <header class="sticky top-1 z-40 max-w-7xl mx-auto px-4 sm:px-6 pt-3">
+    <nav class="cb-card rounded-2xl px-4 py-2.5 flex items-center justify-between gap-3">
+      <a href="#hero" class="flex items-center gap-2.5 shrink-0 group">
+        <span class="w-9 h-9 rounded-xl flex items-center justify-center font-mono font-extrabold text-sm text-white shadow-lg transition-transform group-hover:scale-105" style="background: linear-gradient(135deg, var(--sapphire), var(--cyan));">
+          06
+        </span>
+        <div class="leading-tight">
+          <div class="text-[11px] font-mono uppercase tracking-wider c-sapphire font-bold">ТЗІ · Пара №8</div>
+          <div class="text-sm font-extrabold c-primary">Сітка Фейстеля & PKI</div>
+        </div>
+      </a>
+
+      <!-- Desktop Links -->
+      <div class="hidden xl:flex items-center gap-1 text-xs font-semibold">
+        <a href="#sec-01" class="nav-link px-2.5 py-1.5 rounded-xl">1. Вимоги</a>
+        <a href="#sec-02" class="nav-link px-2.5 py-1.5 rounded-xl">2. Сітка Фейстеля</a>
+        <a href="#sec-03" class="nav-link px-2.5 py-1.5 rounded-xl">3. Класифікація & MITM</a>
+        <a href="#sec-04" class="nav-link px-2.5 py-1.5 rounded-xl">4. Комбіновані</a>
+        <a href="#sec-glossary" class="nav-link px-2.5 py-1.5 rounded-xl">Словник</a>
+        <a href="#sec-quiz" class="nav-link px-2.5 py-1.5 rounded-xl">Квіз</a>
+      </div>
+
+      <!-- Right Controls -->
+      <div class="flex items-center gap-2">
+        <span class="hidden md:inline-block text-[11px] font-mono px-2.5 py-1 rounded-lg b-sapphire font-semibold">Микола Пошивак</span>
+
+        <!-- Dark / Light Theme Toggle -->
+        <button id="themeToggle" type="button" aria-label="Перемкнути темну або світлу тему" title="Перемкнути тему"
+          class="relative w-14 h-8 rounded-full p-1 flex items-center justify-between border transition-all duration-300 cursor-pointer"
+          style="background: var(--bg-inset); border-color: var(--border-strong);">
+          <span class="text-xs pl-1 select-none" aria-hidden="true">🌙</span>
+          <span class="text-xs pr-1 select-none" aria-hidden="true">☀️</span>
+          <span id="themeKnob" class="absolute left-1 top-1 w-6 h-6 rounded-full shadow-md transition-transform duration-300 flex items-center justify-center text-[11px] text-white"
+            style="background: var(--sapphire);">☾</span>
+        </button>
+
+        <button id="mobileMenuBtn" type="button" class="xl:hidden p-2 rounded-xl border c-primary cursor-pointer" style="border-color: var(--border-subtle);" aria-label="Меню">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16"/></svg>
+        </button>
+      </div>
+    </nav>
+
+    <!-- Mobile Dropdown -->
+    <div id="mobileMenu" class="hidden xl:hidden mt-2 cb-card rounded-2xl p-3 grid grid-cols-2 gap-2 text-xs font-semibold">
+      <a href="#sec-01" class="mobile-nav-item px-3 py-2 rounded-xl cb-inset c-primary">1. Вимоги & Помилки</a>
+      <a href="#sec-02" class="mobile-nav-item px-3 py-2 rounded-xl cb-inset c-primary">2. Сітка Фейстеля</a>
+      <a href="#sec-03" class="mobile-nav-item px-3 py-2 rounded-xl cb-inset c-primary">3. Класифікація & MITM</a>
+      <a href="#sec-04" class="mobile-nav-item px-3 py-2 rounded-xl cb-inset c-primary">4. Комбіновані (Рис. 3.8)</a>
+      <a href="#sec-glossary" class="mobile-nav-item px-3 py-2 rounded-xl cb-inset c-primary">💡 Словник (8)</a>
+      <a href="#sec-quiz" class="mobile-nav-item px-3 py-2 rounded-xl b-sapphire text-center">🎯 Квіз (6)</a>
+    </div>
+  </header>
+
+  <main class="max-w-7xl mx-auto px-4 sm:px-6 pb-24">
+
+    <!-- ==================== 1. HERO SECTION ==================== -->
+    <section id="hero" class="pt-10 sm:pt-14 pb-12">
+      <div class="grid lg:grid-cols-12 gap-8 items-center">
+        <!-- Left Text -->
+        <div class="lg:col-span-7 space-y-6">
+          <div class="flex flex-wrap gap-2">
+            <span class="inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-mono font-bold b-sapphire">
+              <span class="w-2 h-2 rounded-full animate-ping" style="background: var(--sapphire-bright);"></span>
+              Технології захисту інформації
+            </span>
+            <span class="inline-flex items-center px-3 py-1 rounded-full text-xs font-mono font-bold b-cyan">
+              Лекція №6 · Пара №8
+            </span>
+            <span class="inline-flex items-center px-3 py-1 rounded-full text-xs font-mono font-bold b-emerald">
+              Викладач: Микола Пошивак
+            </span>
+          </div>
+
+          <h1 class="text-3xl sm:text-5xl font-extrabold tracking-tight leading-[1.12] c-primary">
+            Структура симетричного та
+            <span class="block mt-1.5 bg-clip-text text-transparent" style="background-image: linear-gradient(90deg, var(--sapphire-bright), var(--cyan-bright), var(--emerald));">
+              асиметричного алгоритмів
+            </span>
+          </h1>
+
+          <p class="c-secondary text-base sm:text-lg leading-relaxed max-w-2xl">
+            Концентрований інженерний розбір без води: від математичної моделі секретної системи та 11 універсальних вимог до <strong class="c-primary">сітки Х. Фейстеля</strong>, атаки підміни публічного ключа (<strong class="c-cyan">PKI</strong>) і гібридних протоколів <strong class="c-emerald font-mono">TLS / SSL / SET</strong>.
+          </p>
+
+          <!-- 4 Quick Jump Cards -->
+          <div class="grid sm:grid-cols-2 gap-3 pt-1">
+            <a href="#sec-01" class="cb-card rounded-2xl p-3.5 flex items-center gap-3 group">
+              <span class="font-mono text-xs font-bold px-2.5 py-1.5 rounded-lg b-sapphire">01</span>
+              <div>
+                <div class="text-sm font-bold c-primary group-hover:c-sapphire transition">Вимоги до криптосистем</div>
+                <div class="text-xs c-muted">Рис. 3.4 · 5 показників · 11 вимог</div>
+              </div>
+            </a>
+            <a href="#sec-02" class="cb-card rounded-2xl p-3.5 flex items-center gap-3 group">
+              <span class="font-mono text-xs font-bold px-2.5 py-1.5 rounded-lg b-cyan">02</span>
+              <div>
+                <div class="text-sm font-bold c-primary group-hover:c-cyan transition">Сітка Х. Фейстеля</div>
+                <div class="text-xs c-muted">Живий симулятор з незворотною F</div>
+              </div>
+            </a>
+            <a href="#sec-03" class="cb-card rounded-2xl p-3.5 flex items-center gap-3 group">
+              <span class="font-mono text-xs font-bold px-2.5 py-1.5 rounded-lg b-amber">03</span>
+              <div>
+                <div class="text-sm font-bold c-primary group-hover:c-amber transition">Класифікація & MITM</div>
+                <div class="text-xs c-muted">Масштабування N(N−1)/2 · PKI</div>
+              </div>
+            </a>
+            <a href="#sec-04" class="cb-card rounded-2xl p-3.5 flex items-center gap-3 group">
+              <span class="font-mono text-xs font-bold px-2.5 py-1.5 rounded-lg b-emerald">04</span>
+              <div>
+                <div class="text-sm font-bold c-primary group-hover:c-emerald transition">Комбіновані системи</div>
+                <div class="text-xs c-muted">Рис. 3.8 · Прискорення ~1000× · TLS</div>
+              </div>
+            </a>
+          </div>
+        </div>
+
+        <!-- Right Animated Custom SVG: Holographic Key + Feistel Criss-Cross Lattice + Shield Pulses -->
+        <div class="lg:col-span-5">
+          <div class="cb-card rounded-3xl p-5 sm:p-6 relative overflow-hidden">
+            <div class="flex items-center justify-between text-[11px] font-mono c-muted mb-2">
+              <span>FEISTEL BLUEPRINT // L6.P8</span>
+              <span class="c-cyan font-bold">L⊕F(R,K) · PKI · TLS</span>
+            </div>
+
+            <svg viewBox="0 0 420 390" class="w-full h-auto" role="img" aria-label="Анімоване голографічне креслення криптографічного ключа та сітки Фейстеля">
+              <defs>
+                <radialGradient id="cobaltHalo" cx="50%" cy="50%" r="50%">
+                  <stop offset="0%" stop-color="#3b82f6" stop-opacity="0.38" />
+                  <stop offset="60%" stop-color="#06b6d4" stop-opacity="0.12" />
+                  <stop offset="100%" stop-color="#040814" stop-opacity="0" />
+                </radialGradient>
+                <linearGradient id="sapphireKeyGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                  <stop offset="0%" style="stop-color: var(--cyan-bright);" />
+                  <stop offset="100%" style="stop-color: var(--sapphire);" />
+                </linearGradient>
+              </defs>
+
+              <!-- Ambient Halo -->
+              <circle cx="210" cy="195" r="168" fill="url(#cobaltHalo)" />
+
+              <!-- Shield Pulse Waves -->
+              <circle cx="210" cy="195" r="34" fill="none" stroke="var(--cyan-bright)" class="shield-ring-1" />
+              <circle cx="210" cy="195" r="34" fill="none" stroke="var(--sapphire-bright)" class="shield-ring-2" />
+
+              <!-- Background Feistel Criss-Cross Lattice -->
+              <g stroke="var(--sapphire)" stroke-opacity="0.45" stroke-width="1.8" fill="none">
+                <!-- Left and Right Feistel Rails -->
+                <line x1="92" y1="42" x2="92" y2="348" />
+                <line x1="328" y1="42" x2="328" y2="348" />
+                <!-- Criss-cross swaps -->
+                <path d="M 92 108 L 328 164" class="stream-fast" stroke="var(--cyan-bright)" />
+                <path d="M 328 108 L 92 164" class="stream-med" stroke="var(--sapphire-bright)" />
+                <path d="M 92 226 L 328 282" class="stream-med" stroke="var(--sapphire-bright)" />
+                <path d="M 328 226 L 92 282" class="stream-fast" stroke="var(--emerald)" />
+              </g>
+
+              <!-- Feistel XOR Nodes on Left Rail -->
+              <g font-family="JetBrains Mono" font-size="13" font-weight="800">
+                <circle cx="92" cy="96" r="13" fill="var(--svg-surface)" stroke="var(--cyan-bright)" stroke-width="2" />
+                <text x="92" y="101" text-anchor="middle" fill="var(--cyan-bright)">⊕</text>
+
+                <circle cx="92" cy="214" r="13" fill="var(--svg-surface)" stroke="var(--emerald)" stroke-width="2" />
+                <text x="92" y="219" text-anchor="middle" fill="var(--emerald)">⊕</text>
+
+                <!-- F-boxes on Crossbars -->
+                <rect x="178" y="84" width="64" height="24" rx="6" fill="var(--svg-surface-2)" stroke="var(--amber)" stroke-width="1.6" />
+                <text x="210" y="100" text-anchor="middle" fill="var(--amber)" font-size="10">F(R, K₁)</text>
+
+                <rect x="178" y="284" width="64" height="24" rx="6" fill="var(--svg-surface-2)" stroke="var(--amber)" stroke-width="1.6" />
+                <text x="210" y="300" text-anchor="middle" fill="var(--amber)" font-size="10">F(R, Kₙ)</text>
+              </g>
+
+              <!-- Outer Rotating Blueprint Ring -->
+              <g class="orbit-cw">
+                <circle cx="210" cy="195" r="154" fill="none" stroke="var(--svg-stroke)" stroke-opacity="0.55" stroke-width="1.6" stroke-dasharray="12 10" />
+                <circle cx="210" cy="41" r="5.5" fill="var(--cyan-bright)" />
+                <circle cx="364" cy="195" r="5.5" fill="var(--sapphire-bright)" />
+                <circle cx="210" cy="349" r="5.5" fill="var(--emerald)" />
+                <circle cx="56" cy="195" r="5.5" fill="var(--amber)" />
+              </g>
+
+              <!-- Central Holographic Crypto Shield + Diagonal Key -->
+              <g class="float-slow sapphire-glow">
+                <path d="M 210 120 L 274 146 V 202 C 274 242 246 268 210 282 C 174 268 146 242 146 202 V 146 Z"
+                      fill="var(--svg-surface-2)" fill-opacity="0.92" stroke="url(#sapphireKeyGrad)" stroke-width="2.8" stroke-linejoin="round" />
+
+                <!-- Holographic Key Icon inside Shield -->
+                <g transform="translate(210, 198) rotate(-35)">
+                  <circle cx="-24" cy="0" r="17" fill="var(--svg-surface)" stroke="var(--cyan-bright)" stroke-width="3.2" />
+                  <circle cx="-24" cy="0" r="6" fill="none" stroke="var(--sapphire-bright)" stroke-width="2" />
+                  <line x1="-7" y1="0" x2="36" y2="0" stroke="url(#sapphireKeyGrad)" stroke-width="4.5" stroke-linecap="round" />
+                  <line x1="18" y1="0" x2="18" y2="12" stroke="var(--cyan-bright)" stroke-width="3.8" stroke-linecap="round" />
+                  <line x1="30" y1="0" x2="30" y2="15" stroke="var(--emerald)" stroke-width="3.8" stroke-linecap="round" />
+                </g>
+              </g>
+
+              <text x="210" y="376" text-anchor="middle" fill="var(--text-muted)" font-family="JetBrains Mono" font-size="10">
+                FEISTEL NETWORK · SYMMETRIC · ASYMMETRIC · HYBRID
+              </text>
+            </svg>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== 2. РОЗДІЛ 1: ОСНОВНІ ВИМОГИ ДО СУЧАСНИХ КРИПТОСИСТЕМ ==================== -->
+    <section id="sec-01" class="pt-14 space-y-8 reveal">
+      <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-3 pb-4 border-b" style="border-color: var(--border-subtle);">
+        <div>
+          <span class="font-mono text-xs uppercase tracking-widest c-sapphire font-bold">Розділ 01</span>
+          <h2 class="text-2xl sm:text-3xl font-extrabold c-primary mt-1">Основні вимоги до сучасних криптосистем</h2>
+        </div>
+        <span class="font-mono text-xs c-muted">Секретна система · 5 показників · 11 вимог</span>
+      </div>
+
+      <!-- Abstract Definition + Math Notation -->
+      <div class="grid lg:grid-cols-12 gap-5">
+        <div class="lg:col-span-7 cb-card rounded-2xl p-6 space-y-3">
+          <div class="font-mono text-xs font-bold c-sapphire uppercase">Базове означення секретної системи</div>
+          <p class="text-sm c-secondary leading-relaxed">
+            Абстрактно <strong class="c-primary">секретна система</strong> визначається як множина відображень простору можливих повідомлень <span class="font-mono c-cyan font-bold">M = {M₁, M₂, …, Mₘ}</span> у простір можливих криптограм <span class="font-mono c-sapphire font-bold">E</span> за допомогою потоків ключів із множин <span class="font-mono c-amber font-bold">K</span> та/або <span class="font-mono c-amber font-bold">K*</span>.
+          </p>
+        </div>
+        <div class="lg:col-span-5 cb-card rounded-2xl p-5 font-mono text-xs space-y-2 flex flex-col justify-center">
+          <div class="cb-inset rounded-xl px-3.5 py-2 flex items-center justify-between">
+            <span class="c-muted">Ймовірності повідомлень:</span>
+            <span class="c-cyan font-bold">Pₘ = {P(M₁), …, P(Mₘ)}</span>
+          </div>
+          <div class="cb-inset rounded-xl px-3.5 py-2 flex items-center justify-between">
+            <span class="c-muted">Ймовірності ключів K:</span>
+            <span class="c-amber font-bold">Pₖ = {P(K₁), …, P(Kₖ)}</span>
+          </div>
+          <div class="cb-inset rounded-xl px-3.5 py-2 flex items-center justify-between">
+            <span class="c-muted">Ключі розшифрування K*:</span>
+            <span class="c-emerald font-bold">Pₖ* = {P(K₁*), …, P(Kₖ*)}</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Animated SVG Fig 3.4: Structural Diagram of a Secret System -->
+      <div class="cb-card rounded-3xl p-5 sm:p-6">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+          <span class="font-mono text-xs font-bold c-cyan uppercase">Рис. 3.4 · Структурна схема секретної системи</span>
+          <span class="font-mono text-[11px] c-muted">Пряме перетворення φᵢ(M, Kᵢ) → Канал (Зловмисник) → Зворотне φᵢ⁻¹(E, Kᵢ*)</span>
+        </div>
+        <div class="overflow-x-auto">
+          <svg viewBox="0 0 920 240" class="w-full min-w-[700px] h-auto" role="img" aria-label="Рис. 3.4 Структурна схема секретної системи">
+            <!-- Horizontal Data Flows -->
+            <line x1="138" y1="126" x2="205" y2="126" stroke="var(--cyan-bright)" stroke-width="2.6" class="stream-fast" />
+            <line x1="365" y1="126" x2="555" y2="126" stroke="var(--sapphire-bright)" stroke-width="2.8" class="stream-fast" />
+            <line x1="715" y1="126" x2="782" y2="126" stroke="var(--emerald)" stroke-width="2.6" class="stream-fast" />
+
+            <!-- Attacker Tap Arrow -->
+            <line x1="460" y1="126" x2="460" y2="62" stroke="var(--rose)" stroke-width="2.2" class="stream-fast" />
+            <polygon points="460,56 454,66 466,66" fill="var(--rose)" />
+            <circle cx="460" cy="126" r="5" fill="var(--rose)" />
+
+            <!-- Key Source Arrows -->
+            <line x1="285" y1="186" x2="285" y2="162" stroke="var(--amber)" stroke-width="2.2" class="stream-med" />
+            <polygon points="285,158 279,167 291,167" fill="var(--amber)" />
+
+            <line x1="635" y1="186" x2="635" y2="162" stroke="var(--amber)" stroke-width="2.2" class="stream-med" />
+            <polygon points="635,158 629,167 641,167" fill="var(--amber)" />
+
+            <!-- Attacker Box -->
+            <rect x="385" y="10" width="150" height="46" rx="12" fill="var(--rose-bg)" stroke="var(--rose)" stroke-width="2" />
+            <text x="460" y="38" text-anchor="middle" fill="var(--rose)" font-family="JetBrains Mono" font-size="12" font-weight="800">👁️ ЗЛОВМИСНИК</text>
+
+            <!-- Source of Messages -->
+            <rect x="14" y="94" width="124" height="64" rx="12" fill="var(--svg-surface)" stroke="var(--cyan)" stroke-width="2" />
+            <text x="76" y="122" text-anchor="middle" fill="var(--text-primary)" font-family="Inter" font-size="11.5" font-weight="700">Джерело</text>
+            <text x="76" y="139" text-anchor="middle" fill="var(--text-secondary)" font-family="Inter" font-size="10.5">повідомлень</text>
+            <text x="171" y="116" text-anchor="middle" fill="var(--cyan-bright)" font-family="JetBrains Mono" font-size="12" font-weight="800">Mᵢ</text>
+
+            <!-- Encryption Device -->
+            <rect x="205" y="90" width="160" height="68" rx="14" fill="var(--svg-surface-2)" stroke="var(--sapphire-bright)" stroke-width="2.2" />
+            <text x="285" y="118" text-anchor="middle" fill="var(--text-primary)" font-family="Inter" font-size="12" font-weight="800">Пристрій шифрування</text>
+            <text x="285" y="140" text-anchor="middle" fill="var(--cyan-bright)" font-family="JetBrains Mono" font-size="11" font-weight="700">φᵢ : M → E (Kᵢ)</text>
+
+            <!-- E_i label -->
+            <text x="460" y="148" text-anchor="middle" fill="var(--sapphire-bright)" font-family="JetBrains Mono" font-size="13" font-weight="800">Eᵢ (Криптограма)</text>
+
+            <!-- Decryption Device -->
+            <rect x="555" y="90" width="160" height="68" rx="14" fill="var(--svg-surface-2)" stroke="var(--emerald)" stroke-width="2.2" />
+            <text x="635" y="118" text-anchor="middle" fill="var(--text-primary)" font-family="Inter" font-size="12" font-weight="800">Пристрій розшифрув.</text>
+            <text x="635" y="140" text-anchor="middle" fill="var(--emerald)" font-family="JetBrains Mono" font-size="11" font-weight="700">φᵢ⁻¹ : E → M (Kᵢ*)</text>
+
+            <!-- Receiver -->
+            <rect x="782" y="94" width="124" height="64" rx="12" fill="var(--emerald-bg)" stroke="var(--emerald)" stroke-width="2" />
+            <text x="844" y="122" text-anchor="middle" fill="var(--emerald)" font-family="Inter" font-size="11.5" font-weight="800">Одержувач</text>
+            <text x="844" y="139" text-anchor="middle" fill="var(--text-primary)" font-family="Inter" font-size="10.5">повідомлень</text>
+            <text x="748" y="116" text-anchor="middle" fill="var(--emerald)" font-family="JetBrains Mono" font-size="12" font-weight="800">Mᵢ</text>
+
+            <!-- Key Sources -->
+            <rect x="215" y="186" width="140" height="42" rx="10" fill="var(--amber-bg)" stroke="var(--amber)" stroke-width="1.6" />
+            <text x="285" y="211" text-anchor="middle" fill="var(--amber)" font-family="JetBrains Mono" font-size="10.5" font-weight="800">Джерело ключів Kᵢ</text>
+
+            <rect x="565" y="186" width="140" height="42" rx="10" fill="var(--amber-bg)" stroke="var(--amber)" stroke-width="1.6" />
+            <text x="635" y="211" text-anchor="middle" fill="var(--amber)" font-family="JetBrains Mono" font-size="10.5" font-weight="800">Джерело ключів Kᵢ*</text>
+          </svg>
+        </div>
+      </div>
+
+      <!-- 5 Efficiency Indicators -->
+      <div>
+        <h3 class="font-mono text-xs font-bold c-sapphire uppercase tracking-wider mb-3">5 показників ефективності секретних систем</h3>
+        <div class="grid sm:grid-cols-2 lg:grid-cols-5 gap-3.5">
+          <div class="cb-card rounded-2xl p-4 space-y-2 border-t-4" style="border-top-color: var(--sapphire);">
+            <div class="font-mono text-xs font-bold c-sapphire">01 · Стійкість</div>
+            <div class="text-sm font-bold c-primary">Кількість таємності</div>
+            <p class="text-xs c-secondary leading-relaxed">Складність дешифрування перехопленого повідомлення без ключа найкращим відомим методом.</p>
+          </div>
+          <div class="cb-card rounded-2xl p-4 space-y-2 border-t-4" style="border-top-color: var(--cyan);">
+            <div class="font-mono text-xs font-bold c-cyan">02 · Ключі</div>
+            <div class="text-sm font-bold c-primary">Обсяг ключових даних</div>
+            <p class="text-xs c-secondary leading-relaxed">Не занадто великий (зручна передача) і не занадто малий (захист від повного перебору).</p>
+          </div>
+          <div class="cb-card rounded-2xl p-4 space-y-2 border-t-4" style="border-top-color: var(--emerald);">
+            <div class="font-mono text-xs font-bold c-emerald">03 · Швидкодія</div>
+            <div class="text-sm font-bold c-primary">Складність перетворень</div>
+            <p class="text-xs c-secondary leading-relaxed">Пряме й зворотне перетворення (шифрування/розшифрування) мають бути простими й швидкими.</p>
+          </div>
+          <div class="cb-card rounded-2xl p-4 space-y-2 border-t-4" style="border-top-color: var(--rose);">
+            <div class="font-mono text-xs font-bold c-rose">04 · Помилки</div>
+            <div class="text-sm font-bold c-primary">Розростання помилок</div>
+            <p class="text-xs c-secondary leading-relaxed">Чи призводить 1 пошкоджений біт у каналі до каскадної втрати всього розшифрованого блоку.</p>
+          </div>
+          <div class="cb-card rounded-2xl p-4 space-y-2 border-t-4" style="border-top-color: var(--amber);">
+            <div class="font-mono text-xs font-bold c-amber">05 · Обсяг</div>
+            <div class="text-sm font-bold c-primary">Збільшення обсягу</div>
+            <p class="text-xs c-secondary leading-relaxed">Небажаний ефект «подрібнювальних шифрів», коли шифротекст стає значно довшим за оригінал.</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- INTERACTIVE LAB #1: ERROR PROPAGATION SIMULATOR -->
+      <div id="lab-1" class="cb-card rounded-3xl p-6 sm:p-8" style="border-color: var(--border-strong);">
+        <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4 mb-6">
+          <div>
+            <span class="font-mono text-xs uppercase tracking-wider c-rose font-bold">Інтерактив №1 · Показник ефективності №4</span>
+            <h3 class="text-xl sm:text-2xl font-extrabold c-primary mt-0.5">Симулятор розростання помилок (1 біт у каналі)</h3>
+            <p class="text-xs sm:text-sm c-secondary mt-1">Клікніть по <strong class="c-primary">будь-якому біту</strong> переданого шифротексту та порівняйте два режими роботи шифру.</p>
+          </div>
+          <div class="flex flex-wrap items-center gap-2 shrink-0">
+            <div class="inline-flex rounded-xl p-1 cb-inset font-mono text-xs">
+              <button id="errModeIndep" type="button" class="px-3 py-2 rounded-lg font-bold text-white cursor-pointer transition" style="background: var(--emerald);">Незалежний (1→1)</button>
+              <button id="errModeChain" type="button" class="px-3 py-2 rounded-lg font-bold c-secondary cursor-pointer transition">Блоковий/Ланцюговий (Лавина)</button>
+            </div>
+            <button id="errResetBtn" type="button" class="px-3.5 py-2 rounded-xl text-xs font-mono font-bold cb-inset c-primary cursor-pointer">↺ Скинути</button>
+          </div>
+        </div>
+
+        <div class="grid lg:grid-cols-12 gap-5 items-start">
+          <!-- Clickable 32-bit Ciphertext -->
+          <div class="lg:col-span-7 cb-inset rounded-2xl p-4 space-y-3">
+            <div class="flex flex-wrap items-center justify-between gap-2 font-mono text-xs">
+              <span class="font-bold c-cyan">ШИФРОТЕКСТ У КАНАЛІ (4 БАЙТИ = 32 БІТИ · КЛІКНІТЬ ДЛЯ ПОМИЛКИ)</span>
+              <span id="errFlipCount" class="px-2 py-0.5 rounded b-emerald font-bold">Помилок у каналі: 0 біт</span>
+            </div>
+            <div id="errBitGrid" class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 font-mono"></div>
+          </div>
+
+          <!-- Decrypted Result Comparison -->
+          <div class="lg:col-span-5 space-y-4">
+            <div class="cb-inset rounded-2xl p-4 space-y-3 font-mono">
+              <div class="text-xs c-muted uppercase">Оригінальне повідомлення (8 символів = 2 блоки):</div>
+              <div class="grid grid-cols-8 gap-1 text-center text-sm font-extrabold">
+                <span class="py-1.5 rounded-lg b-cyan">S</span><span class="py-1.5 rounded-lg b-cyan">A</span><span class="py-1.5 rounded-lg b-cyan">F</span><span class="py-1.5 rounded-lg b-cyan">E</span>
+                <span class="py-1.5 rounded-lg b-sapphire">D</span><span class="py-1.5 rounded-lg b-sapphire">A</span><span class="py-1.5 rounded-lg b-sapphire">T</span><span class="py-1.5 rounded-lg b-sapphire">A</span>
+              </div>
+
+              <div class="text-xs c-muted uppercase pt-2 border-t" style="border-color: var(--border-subtle);">Розшифровано на приймальній стороні:</div>
+              <div id="errDecryptedRow" class="grid grid-cols-8 gap-1 text-center text-sm font-extrabold"></div>
+            </div>
+
+            <div id="errExplainBox" class="rounded-2xl p-4 b-emerald text-xs sm:text-sm leading-relaxed"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 11 UNIVERSAL REQUIREMENTS (FILTERABLE GRID) -->
+      <div class="cb-card rounded-3xl p-6 sm:p-8 space-y-5">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div>
+            <span class="font-mono text-xs c-sapphire uppercase font-bold">Універсальний стандарт</span>
+            <h3 class="text-xl font-extrabold c-primary mt-0.5">11 обов'язкових вимог до сучасної криптосистеми</h3>
+          </div>
+          <div class="flex flex-wrap gap-1.5 font-mono text-xs" id="reqFilters">
+            <button data-cat="all" class="req-fbtn px-3 py-1.5 rounded-lg font-bold text-white cursor-pointer transition" style="background: var(--sapphire);">Усі (11)</button>
+            <button data-cat="sec" class="req-fbtn px-3 py-1.5 rounded-lg font-bold cb-inset c-secondary cursor-pointer transition">Стійкість (5)</button>
+            <button data-cat="key" class="req-fbtn px-3 py-1.5 rounded-lg font-bold cb-inset c-secondary cursor-pointer transition">Ключі (3)</button>
+            <button data-cat="perf" class="req-fbtn px-3 py-1.5 rounded-lg font-bold cb-inset c-secondary cursor-pointer transition">Продуктивність і формат (3)</button>
+          </div>
+        </div>
+        <div id="req11Grid" class="grid sm:grid-cols-2 lg:grid-cols-3 gap-3.5"></div>
+      </div>
+    </section>
+
+    <!-- ==================== 3. РОЗДІЛ 2: СІТКА Х. ФЕЙСТЕЛЯ ==================== -->
+    <section id="sec-02" class="pt-16 space-y-8 reveal">
+      <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-3 pb-4 border-b" style="border-color: var(--border-subtle);">
+        <div>
+          <span class="font-mono text-xs uppercase tracking-widest c-cyan font-bold">Розділ 02</span>
+          <h2 class="text-2xl sm:text-3xl font-extrabold c-primary mt-1">Сітка Х. Фейстеля, її переваги та недоліки</h2>
+        </div>
+        <span class="font-mono text-xs c-muted">Блок n біт → 2ⁿ станів · Оптимум: 8–32 раунди</span>
+      </div>
+
+      <!-- Crisp Theory -->
+      <div class="grid md:grid-cols-3 gap-4">
+        <div class="cb-card rounded-2xl p-5 space-y-2">
+          <div class="font-mono text-xs font-bold c-sapphire">Проблема блокових шифрів</div>
+          <p class="text-xs sm:text-sm c-secondary leading-relaxed">
+            Блок довжиною <strong class="c-primary font-mono">n</strong> бітів має <strong class="c-primary font-mono">2ⁿ</strong> унікальних значень. При <strong class="c-cyan font-mono">n = 64 біти</strong> статистика тексту вже добре ховається, але зберегти довільну таблицю на 2⁶⁴ рядків неможливо — тому й з'явилася <strong class="c-primary">сітка Фейстеля</strong>.
+          </p>
+        </div>
+        <div class="cb-card rounded-2xl p-5 space-y-2">
+          <div class="font-mono text-xs font-bold c-cyan">Механіка 1 раунду</div>
+          <p class="text-xs sm:text-sm c-secondary leading-relaxed">
+            Вхідний блок ділиться на рівні підблоки — <strong class="c-primary">множини</strong> (наприклад, 32 + 32 біти). Обчислюється раундова функція <strong class="font-mono c-amber">F(Rᵢ, Kᵢ)</strong>, результат XOR-иться (<span class="font-mono">⊕</span>) з іншою множиною, після чого множини міняються місцями (циклічний зсув вліво).
+          </p>
+        </div>
+        <div class="cb-card rounded-2xl p-5 space-y-2">
+          <div class="font-mono text-xs font-bold c-emerald">Головна магія Фейстеля</div>
+          <p class="text-xs sm:text-sm c-secondary leading-relaxed">
+            Сітка <strong class="c-emerald">завжди зворотна</strong>, навіть якщо функція <strong class="font-mono c-rose">F</strong> є абсолютно незворотною (<span class="font-mono">F⁻¹</span> не існує)! Для розшифрування береться той самий алгоритм, лише ключі подаються у <strong class="c-primary">зворотному порядку</strong>.
+          </p>
+        </div>
+      </div>
+
+      <!-- INTERACTIVE LAB #2 (FLAGSHIP): LIVE 4-ROUND FEISTEL NETWORK SIMULATOR -->
+      <div id="lab-2" class="cb-card rounded-3xl p-6 sm:p-8" style="border-color: var(--border-strong);">
+        <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4 mb-6">
+          <div>
+            <span class="font-mono text-xs uppercase tracking-wider c-cyan font-bold">Інтерактив №2 (Флагман) · Рис. 3.5 у дії</span>
+            <h3 class="text-xl sm:text-2xl font-extrabold c-primary mt-0.5">Живий симулятор Сітки Х. Фейстеля (4 раунди)</h3>
+            <p class="text-xs sm:text-sm c-secondary mt-1">Зашифруйте 32-бітний блок із незворотною функцією <strong>F</strong>, а потім розшифруйте його <strong class="c-emerald">тим самим блоком</strong> у зворотному порядку ключів!</p>
+          </div>
+          <span class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-mono font-bold b-rose shrink-0">
+            ⚠️ F незворотна! F⁻¹ не існує!
+          </span>
+        </div>
+
+        <!-- Input & Function Controls -->
+        <div class="grid md:grid-cols-12 gap-4 mb-6">
+          <div class="md:col-span-4 cb-inset rounded-2xl p-4 space-y-1.5">
+            <label for="feistelInput" class="block font-mono text-xs font-bold c-cyan">Вхідний 32-бітний блок (4 символи):</label>
+            <input id="feistelInput" type="text" maxlength="4" value="TEST"
+              class="w-full rounded-xl px-3.5 py-2 font-mono text-base font-bold tracking-widest border outline-none"
+              style="background: var(--bg-card-solid); color: var(--text-primary); border-color: var(--border-strong);" />
+            <div id="feistelInitHex" class="text-[11px] font-mono c-muted">L₀ = 0x5445 · R₀ = 0x5354</div>
+          </div>
+
+          <div class="md:col-span-4 cb-inset rounded-2xl p-4 space-y-1.5">
+            <label for="feistelFunc" class="block font-mono text-xs font-bold c-amber">Незворотна раундова функція F:</label>
+            <select id="feistelFunc" class="w-full rounded-xl px-3 py-2 font-mono text-xs font-bold border cursor-pointer" style="background: var(--bg-card-solid); color: var(--text-primary); border-color: var(--border-subtle);">
+              <option value="hash">Hash-mix: ((R &amp; K) ^ ((R*R) &gt;&gt; 5)) mod 2¹⁶</option>
+              <option value="square">Квадратування: ((R * R) + K) mod 65536</option>
+            </select>
+            <div class="text-[11px] font-mono c-rose">Обидві функції втрачають біти — обернити F неможливо!</div>
+          </div>
+
+          <div class="md:col-span-4 cb-inset rounded-2xl p-4 flex flex-col justify-between">
+            <div class="flex justify-between font-mono text-xs">
+              <span class="font-bold c-primary">Недолік Фейстеля (1 раунд):</span>
+              <span class="font-extrabold c-amber">50% блоку</span>
+            </div>
+            <div class="grid grid-cols-2 gap-1.5 mt-2 font-mono text-[10px] text-center font-bold">
+              <div class="py-1.5 rounded-lg b-cyan">Lᵢ → змінено (⊕ F)</div>
+              <div class="py-1.5 rounded-lg b-amber">Rᵢ → без змін (копія)</div>
+            </div>
+            <div class="text-[10.5px] c-muted mt-1">Тому оптимально потрібно 8–32 раунди!</div>
+          </div>
+        </div>
+
+        <!-- Action Buttons -->
+        <div class="flex flex-wrap gap-2.5 mb-6">
+          <button id="fStepEncBtn" type="button" class="px-4 py-2.5 rounded-xl text-xs font-mono font-bold text-white cursor-pointer transition hover:opacity-90" style="background: var(--sapphire);">
+            ▶ Наступний раунд (Шифрування K₁→K₄)
+          </button>
+          <button id="fAutoEncBtn" type="button" class="px-4 py-2.5 rounded-xl text-xs font-mono font-bold b-cyan cursor-pointer transition">
+            ⚡ Авто-шифрування (4 раунди)
+          </button>
+          <button id="fDecryptBtn" type="button" disabled class="px-4 py-2.5 rounded-xl text-xs font-mono font-bold text-white cursor-pointer transition disabled:opacity-40 disabled:cursor-not-allowed" style="background: linear-gradient(90deg, var(--emerald), var(--cyan));">
+            🔓 Розшифрувати тим самим блоком (K₄→K₁)
+          </button>
+          <button id="fResetBtn" type="button" class="px-3.5 py-2.5 rounded-xl text-xs font-mono font-bold cb-inset c-secondary cursor-pointer transition">
+            ↺ Скинути
+          </button>
+        </div>
+
+        <!-- Animated SVG Circuit (Fig 3.5) + Live State Trace -->
+        <div class="grid lg:grid-cols-12 gap-6 items-start">
+          <!-- Interactive SVG Circuit -->
+          <div class="lg:col-span-7 cb-inset rounded-2xl p-4">
+            <div class="flex items-center justify-between text-[11px] font-mono c-muted mb-2">
+              <span id="fSvgModeLabel" class="font-bold c-cyan">РЕЖИМ: ШИФРУВАННЯ (K₁ → K₄)</span>
+              <span id="fSvgRoundBadge" class="px-2 py-0.5 rounded b-sapphire font-bold">Раунд 0 / 4</span>
+            </div>
+
+            <svg viewBox="0 0 520 330" class="w-full h-auto" role="img" aria-label="Інтерактивна схема раунду сітки Х. Фейстеля (Рис. 3.5)">
+              <!-- Input L_in & R_in -->
+              <rect x="34" y="12" width="146" height="46" rx="10" fill="var(--svg-surface)" stroke="var(--cyan)" stroke-width="2.2" />
+              <text x="107" y="31" text-anchor="middle" fill="var(--text-muted)" font-family="JetBrains Mono" font-size="10">Ліва множина L</text>
+              <text id="svgLin" x="107" y="50" text-anchor="middle" fill="var(--cyan-bright)" font-family="JetBrains Mono" font-size="15" font-weight="800">0x5445</text>
+
+              <rect x="340" y="12" width="146" height="46" rx="10" fill="var(--svg-surface)" stroke="var(--sapphire-bright)" stroke-width="2.2" />
+              <text x="413" y="31" text-anchor="middle" fill="var(--text-muted)" font-family="JetBrains Mono" font-size="10">Права множина R</text>
+              <text id="svgRin" x="413" y="50" text-anchor="middle" fill="var(--sapphire-bright)" font-family="JetBrains Mono" font-size="15" font-weight="800">0x5354</text>
+
+              <!-- Vertical rails down to XOR & Tap -->
+              <line x1="107" y1="58" x2="107" y2="122" stroke="var(--cyan)" stroke-width="2.6" class="stream-fast" />
+              <line x1="413" y1="58" x2="413" y2="195" stroke="var(--sapphire-bright)" stroke-width="2.6" class="stream-fast" />
+
+              <!-- Tap from R to Function F -->
+              <circle cx="413" cy="140" r="5" fill="var(--amber)" />
+              <line x1="413" y1="140" x2="328" y2="140" stroke="var(--amber)" stroke-width="2.6" class="stream-fast" />
+
+              <!-- Round Function F Box -->
+              <rect x="192" y="110" width="136" height="60" rx="12" fill="var(--amber-bg)" stroke="var(--amber)" stroke-width="2.2" />
+              <text id="svgFTitle" x="260" y="133" text-anchor="middle" fill="var(--amber)" font-family="JetBrains Mono" font-size="11.5" font-weight="800">F(R, K₁)</text>
+              <text id="svgFVal" x="260" y="155" text-anchor="middle" fill="var(--text-primary)" font-family="JetBrains Mono" font-size="13" font-weight="800">—</text>
+
+              <!-- Key K_i input into F -->
+              <line x1="260" y1="84" x2="260" y2="110" stroke="var(--rose)" stroke-width="2" />
+              <rect x="208" y="62" width="104" height="22" rx="6" fill="var(--rose-bg)" stroke="var(--rose)" stroke-width="1.4" />
+              <text id="svgKeyBox" x="260" y="77" text-anchor="middle" fill="var(--rose)" font-family="JetBrains Mono" font-size="10" font-weight="800">K₁ = 0xA31F</text>
+
+              <!-- Output from F to XOR -->
+              <line x1="192" y1="140" x2="127" y2="140" stroke="var(--amber)" stroke-width="2.6" class="stream-fast" />
+
+              <!-- XOR Circle -->
+              <circle cx="107" cy="140" r="20" fill="var(--svg-surface-2)" stroke="var(--emerald)" stroke-width="2.6" />
+              <text x="107" y="147" text-anchor="middle" fill="var(--emerald)" font-family="JetBrains Mono" font-size="22" font-weight="800">⊕</text>
+
+              <!-- Output from XOR down to Swap -->
+              <line x1="107" y1="160" x2="107" y2="195" stroke="var(--emerald)" stroke-width="2.6" class="stream-fast" />
+              <text id="svgXorVal" x="54" y="182" text-anchor="middle" fill="var(--emerald)" font-family="JetBrains Mono" font-size="10.5" font-weight="700">L⊕F</text>
+
+              <!-- Criss-Cross SWAP -->
+              <path d="M 107 195 L 413 266" fill="none" stroke="var(--emerald)" stroke-width="2.8" class="stream-fast" />
+              <path d="M 413 195 L 107 266" fill="none" stroke="var(--sapphire-bright)" stroke-width="2.8" class="stream-med" />
+              <rect x="218" y="218" width="84" height="22" rx="11" fill="var(--svg-surface)" stroke="var(--svg-stroke)" stroke-width="1.4" />
+              <text x="260" y="233" text-anchor="middle" fill="var(--text-secondary)" font-family="JetBrains Mono" font-size="9.5" font-weight="700">SWAP ⇄</text>
+
+              <!-- Output L_out & R_out -->
+              <rect x="34" y="268" width="146" height="48" rx="10" fill="var(--svg-surface)" stroke="var(--sapphire-bright)" stroke-width="2.2" />
+              <text x="107" y="287" text-anchor="middle" fill="var(--text-muted)" font-family="JetBrains Mono" font-size="10">Нова L (була R)</text>
+              <text id="svgLout" x="107" y="307" text-anchor="middle" fill="var(--sapphire-bright)" font-family="JetBrains Mono" font-size="15" font-weight="800">—</text>
+
+              <rect x="340" y="268" width="146" height="48" rx="10" fill="var(--emerald-bg)" stroke="var(--emerald)" stroke-width="2.2" />
+              <text x="413" y="287" text-anchor="middle" fill="var(--text-muted)" font-family="JetBrains Mono" font-size="10">Нова R (L ⊕ F)</text>
+              <text id="svgRout" x="413" y="307" text-anchor="middle" fill="var(--emerald)" font-family="JetBrains Mono" font-size="15" font-weight="800">—</text>
+            </svg>
+          </div>
+
+          <!-- Round History & Bit-for-bit Recovery Proof -->
+          <div class="lg:col-span-5 space-y-4">
+            <div class="cb-inset rounded-2xl p-4 space-y-2.5">
+              <div class="flex items-center justify-between font-mono text-xs">
+                <span class="font-bold c-primary">ЖУРНАЛ РАУНДІВ (ТРАСУВАННЯ)</span>
+                <span class="c-muted text-[10px]">K₁..K₄ фіксовані</span>
+              </div>
+              <div id="feistelLog" class="space-y-1.5 font-mono text-[11px] max-h-60 overflow-y-auto">
+                <div class="p-2 rounded-lg cb-card c-secondary">Натисніть «Наступний раунд» або «Авто-шифрування», щоб запустити сітку Фейстеля.</div>
+              </div>
+            </div>
+
+            <div id="feistelProofBox" class="hidden rounded-2xl p-4 b-emerald text-xs sm:text-sm leading-relaxed space-y-1.5"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Pros vs Cons of Feistel Network -->
+      <div class="grid md:grid-cols-2 gap-5">
+        <div class="cb-card rounded-2xl p-6 space-y-3 border-t-4" style="border-top-color: var(--emerald);">
+          <div class="font-mono text-xs font-bold c-emerald uppercase">✓ Переваги сітки Х. Фейстеля</div>
+          <ul class="text-xs sm:text-sm c-secondary space-y-2 list-disc list-inside">
+            <li><strong class="c-primary">Однаковий алгоритм</strong> шифрування та розшифрування — змінюється лише порядок раундових підключів (<span class="font-mono">Kₙ → K₁</span>).</li>
+            <li><strong class="c-primary">Економія ресурсів:</strong> для розшифрування використовуються ті самі апаратні/програмні блоки, що зменшує вартість реалізації.</li>
+            <li><strong class="c-primary">Не потрібна F⁻¹:</strong> раундова функція може бути максимально складною й незворотною.</li>
+          </ul>
+        </div>
+        <div class="cb-card rounded-2xl p-6 space-y-3 border-t-4" style="border-top-color: var(--rose);">
+          <div class="font-mono text-xs font-bold c-rose uppercase">✕ Головний недолік сітки Х. Фейстеля</div>
+          <p class="text-xs sm:text-sm c-secondary leading-relaxed">
+            У кожному циклі (раунді) змінюється <strong class="c-rose">лише половина блоку вхідного тексту</strong> (друга половина просто переноситься без змін). Через це для досягнення високої криптостійкості доводиться збільшувати кількість раундів (типово <strong class="c-primary font-mono">8–32 раунди</strong>).
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== 4. РОЗДІЛ 3: КЛАСИФІКАЦІЯ ТА АТАКА ПІДМІНИ КЛЮЧА ==================== -->
+    <section id="sec-03" class="pt-16 space-y-8 reveal">
+      <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-3 pb-4 border-b" style="border-color: var(--border-subtle);">
+        <div>
+          <span class="font-mono text-xs uppercase tracking-widest c-amber font-bold">Розділ 03</span>
+          <h2 class="text-2xl sm:text-3xl font-extrabold c-primary mt-1">Класифікація сучасних криптосистем та атака підміни ключа</h2>
+        </div>
+        <span class="font-mono text-xs c-muted">Рис. 3.6 (Симетрія) · Рис. 3.7 (Асиметрія) · PKI</span>
+      </div>
+
+      <!-- Mini SVG Diagrams: Fig 3.6 & Fig 3.7 -->
+      <div class="grid lg:grid-cols-2 gap-6">
+        <!-- Fig 3.6: Symmetric -->
+        <div class="cb-card rounded-3xl p-5 space-y-4">
+          <div class="flex items-center justify-between">
+            <span class="font-mono text-xs font-bold c-cyan uppercase">Рис. 3.6 · Симетрична криптосистема</span>
+            <span class="font-mono text-xs px-2.5 py-0.5 rounded b-cyan font-bold">Dₖ = Eₖ⁻¹</span>
+          </div>
+          <svg viewBox="0 0 460 118" class="w-full h-auto" role="img" aria-label="Рис. 3.6 Схема роботи симетричної криптосистеми">
+            <line x1="130" y1="16" x2="130" y2="44" stroke="var(--amber)" stroke-width="2" class="stream-fast" />
+            <text x="130" y="11" text-anchor="middle" fill="var(--amber)" font-family="JetBrains Mono" font-size="11" font-weight="800">K</text>
+            <line x1="330" y1="16" x2="330" y2="44" stroke="var(--amber)" stroke-width="2" class="stream-fast" />
+            <text x="330" y="11" text-anchor="middle" fill="var(--amber)" font-family="JetBrains Mono" font-size="11" font-weight="800">K</text>
+
+            <line x1="18" y1="74" x2="66" y2="74" stroke="var(--cyan)" stroke-width="2.2" class="stream-fast" />
+            <line x1="194" y1="74" x2="266" y2="74" stroke="var(--sapphire-bright)" stroke-width="2.4" class="stream-fast" />
+            <line x1="394" y1="74" x2="442" y2="74" stroke="var(--emerald)" stroke-width="2.2" class="stream-fast" />
+
+            <text x="34" y="64" fill="var(--cyan)" font-family="JetBrains Mono" font-size="11" font-weight="800">M</text>
+            <text x="230" y="64" text-anchor="middle" fill="var(--sapphire-bright)" font-family="JetBrains Mono" font-size="11" font-weight="800">C (Канал)</text>
+            <text x="424" y="64" fill="var(--emerald)" font-family="JetBrains Mono" font-size="11" font-weight="800">M</text>
+
+            <rect x="66" y="46" width="128" height="54" rx="11" fill="var(--svg-surface-2)" stroke="var(--cyan)" stroke-width="2" />
+            <text x="130" y="78" text-anchor="middle" fill="var(--cyan-bright)" font-family="JetBrains Mono" font-size="13" font-weight="800">C = Eₖ(M)</text>
+
+            <rect x="266" y="46" width="128" height="54" rx="11" fill="var(--svg-surface-2)" stroke="var(--emerald)" stroke-width="2" />
+            <text x="330" y="78" text-anchor="middle" fill="var(--emerald)" font-family="JetBrains Mono" font-size="13" font-weight="800">M = Dₖ(C)</text>
+          </svg>
+          <div class="grid grid-cols-2 gap-3 text-xs">
+            <div class="cb-inset rounded-xl p-3">
+              <div class="font-bold c-emerald mb-1">✓ Переваги</div>
+              <p class="c-secondary">Висока швидкість, висока секретність, однакові апаратні блоки, комбінація замін і перестановок.</p>
+            </div>
+            <div class="cb-inset rounded-xl p-3">
+              <div class="font-bold c-rose mb-1">✕ Недоліки</div>
+              <p class="c-secondary">Проблема передачі й зберігання K; вибухове зростання кількості ключів у мережі.</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Fig 3.7: Asymmetric -->
+        <div class="cb-card rounded-3xl p-5 space-y-4">
+          <div class="flex items-center justify-between">
+            <span class="font-mono text-xs font-bold c-sapphire uppercase">Рис. 3.7 · Асиметрична криптосистема</span>
+            <span class="font-mono text-xs px-2.5 py-0.5 rounded b-sapphire font-bold">K_pub ≠ K_pr</span>
+          </div>
+          <svg viewBox="0 0 460 118" class="w-full h-auto" role="img" aria-label="Рис. 3.7 Схема роботи асиметричної криптосистеми">
+            <line x1="130" y1="16" x2="130" y2="44" stroke="var(--cyan-bright)" stroke-width="2" class="stream-fast" />
+            <text x="130" y="11" text-anchor="middle" fill="var(--cyan-bright)" font-family="JetBrains Mono" font-size="11" font-weight="800">K_pub</text>
+            <line x1="330" y1="16" x2="330" y2="44" stroke="var(--amber)" stroke-width="2" class="stream-fast" />
+            <text x="330" y="11" text-anchor="middle" fill="var(--amber)" font-family="JetBrains Mono" font-size="11" font-weight="800">K_pr</text>
+
+            <line x1="18" y1="74" x2="60" y2="74" stroke="var(--cyan)" stroke-width="2.2" class="stream-fast" />
+            <line x1="200" y1="74" x2="260" y2="74" stroke="var(--sapphire-bright)" stroke-width="2.4" class="stream-fast" />
+            <line x1="400" y1="74" x2="442" y2="74" stroke="var(--emerald)" stroke-width="2.2" class="stream-fast" />
+
+            <text x="32" y="64" fill="var(--cyan)" font-family="JetBrains Mono" font-size="11" font-weight="800">M</text>
+            <text x="230" y="64" text-anchor="middle" fill="var(--sapphire-bright)" font-family="JetBrains Mono" font-size="11" font-weight="800">C</text>
+            <text x="424" y="64" fill="var(--emerald)" font-family="JetBrains Mono" font-size="11" font-weight="800">M</text>
+
+            <rect x="60" y="46" width="140" height="54" rx="11" fill="var(--svg-surface-2)" stroke="var(--sapphire-bright)" stroke-width="2" />
+            <text x="130" y="78" text-anchor="middle" fill="var(--cyan-bright)" font-family="JetBrains Mono" font-size="12" font-weight="800">C = E_Kpub(M)</text>
+
+            <rect x="260" y="46" width="140" height="54" rx="11" fill="var(--svg-surface-2)" stroke="var(--emerald)" stroke-width="2" />
+            <text x="330" y="78" text-anchor="middle" fill="var(--emerald)" font-family="JetBrains Mono" font-size="12" font-weight="800">M = D_Kpr(C)</text>
+          </svg>
+          <div class="grid grid-cols-2 gap-3 text-xs">
+            <div class="cb-inset rounded-xl p-3">
+              <div class="font-bold c-emerald mb-1">✓ Переваги</div>
+              <p class="c-secondary">Немає проблеми передачі секретних ключів; мало ключів у мережі; уможливила ЕЦП.</p>
+            </div>
+            <div class="cb-inset rounded-xl p-3">
+              <div class="font-bold c-rose mb-1">✕ 3 головні недоліки</div>
+              <p class="c-secondary">1) Повільніша в ~1000×; 2) Атака підміни K_pub; 3) Немає строгого доведення незворотності K_pub→K_pr.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- INTERACTIVE LAB #3A: NETWORK KEY SCALING CALCULATOR -->
+      <div id="lab-3a" class="cb-card rounded-3xl p-6 sm:p-8" style="border-color: var(--border-strong);">
+        <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-6">
+          <div>
+            <span class="font-mono text-xs uppercase tracking-wider c-sapphire font-bold">Інтерактив №3А · Проблема масштабування</span>
+            <h3 class="text-xl sm:text-2xl font-extrabold c-primary mt-0.5">Калькулятор кількості ключів у мережі (N учасників)</h3>
+          </div>
+          <div class="cb-inset rounded-2xl px-4 py-2.5 flex items-center gap-4 min-w-[240px]">
+            <span class="font-mono text-xs font-bold c-primary shrink-0">N = <strong id="meshNVal" class="c-cyan text-base">8</strong></span>
+            <input id="meshNSlider" type="range" min="2" max="200" value="8" class="w-full accent-blue-500 cursor-pointer" />
+          </div>
+        </div>
+
+        <div class="grid lg:grid-cols-12 gap-6 items-center">
+          <!-- Live SVG Mesh Graph -->
+          <div class="lg:col-span-5 cb-inset rounded-2xl p-4 flex flex-col items-center">
+            <svg id="meshSvg" viewBox="0 0 320 240" class="w-full max-w-[300px] h-auto" role="img" aria-label="Живий граф зв'язків ключів у мережі"></svg>
+            <div id="meshGraphCaption" class="text-[11px] font-mono c-muted mt-1 text-center">Повнозв'язна сітка симетричних пар ключів</div>
+          </div>
+
+          <!-- Counters -->
+          <div class="lg:col-span-7 grid sm:grid-cols-2 gap-4">
+            <div class="cb-inset rounded-2xl p-5 space-y-2 border-t-4" style="border-top-color: var(--rose);">
+              <div class="font-mono text-xs font-bold c-rose uppercase">Симетрична: N(N − 1) / 2</div>
+              <div id="meshSymCount" class="font-mono text-4xl font-black c-rose">28</div>
+              <p class="text-xs c-secondary">Окремих секретних ключів (квадратичне зростання O(N²) — кожна пара має свій ключ).</p>
+            </div>
+            <div class="cb-inset rounded-2xl p-5 space-y-2 border-t-4" style="border-top-color: var(--emerald);">
+              <div class="font-mono text-xs font-bold c-emerald uppercase">Асиметрична: 2N</div>
+              <div id="meshAsymCount" class="font-mono text-4xl font-black c-emerald">16</div>
+              <p class="text-xs c-secondary">Усього ключів у системі (лінійне зростання O(N) — по 1 парі на учасника).</p>
+            </div>
+            <div id="meshRatioBox" class="sm:col-span-2 rounded-2xl p-4 b-sapphire text-xs sm:text-sm font-medium leading-relaxed"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- INTERACTIVE LAB #3B: PUBLIC KEY SUBSTITUTION ATTACK (MITM vs PKI) -->
+      <div id="lab-3b" class="cb-card rounded-3xl p-6 sm:p-8" style="border-color: var(--border-strong);">
+        <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4 mb-6">
+          <div>
+            <span class="font-mono text-xs uppercase tracking-wider c-rose font-bold">Інтерактив №3Б · Атака підміни публічного ключа</span>
+            <h3 class="text-xl sm:text-2xl font-extrabold c-primary mt-0.5">Симулятор MITM-підміни K_pub vs Захист PKI</h3>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <div class="inline-flex rounded-xl p-1 cb-inset font-mono text-xs">
+              <button id="mitmModeOpen" type="button" class="px-3.5 py-2 rounded-lg font-bold text-white cursor-pointer transition" style="background: var(--rose);">Без PKI (Відкритий ресурс)</button>
+              <button id="mitmModePki" type="button" class="px-3.5 py-2 rounded-lg font-bold c-secondary cursor-pointer transition">З PKI (Сертифікат CA)</button>
+            </div>
+            <button id="mitmRunBtn" type="button" class="px-4 py-2.5 rounded-xl text-xs font-mono font-bold text-white cursor-pointer transition hover:opacity-90" style="background: var(--sapphire);">
+              ▶ Запустити передачу
+            </button>
+          </div>
+        </div>
+
+        <!-- Animated SVG Channel: A -> Eve -> B -->
+        <div class="cb-inset rounded-2xl p-4 overflow-x-auto mb-5">
+          <svg viewBox="0 0 880 190" class="w-full min-w-[660px] h-auto" role="img" aria-label="Анімований симулятор атаки підміни публічного ключа MITM проти PKI">
+            <!-- Channel Rails -->
+            <line x1="190" y1="108" x2="365" y2="108" stroke="var(--svg-stroke)" stroke-width="3" stroke-dasharray="6 6" />
+            <line x1="515" y1="108" x2="690" y2="108" stroke="var(--svg-stroke)" stroke-width="3" stroke-dasharray="6 6" />
+
+            <!-- Moving Packet -->
+            <g id="mitmPacket" transform="translate(190, 108)" style="transition: transform 0.65s cubic-bezier(0.22, 1, 0.36, 1);">
+              <rect x="-24" y="-14" width="48" height="28" rx="7" fill="var(--svg-surface-2)" stroke="var(--cyan-bright)" stroke-width="2" />
+              <text id="mitmPktTxt" x="0" y="4" text-anchor="middle" fill="var(--cyan-bright)" font-family="JetBrains Mono" font-size="9" font-weight="800">MSG</text>
+            </g>
+
+            <!-- CA Badge (visible in PKI mode) -->
+            <g id="mitmCaBadge" opacity="0.22" style="transition: opacity 0.3s ease;">
+              <rect x="360" y="8" width="160" height="32" rx="16" fill="var(--emerald-bg)" stroke="var(--emerald)" stroke-width="1.8" />
+              <text x="440" y="28" text-anchor="middle" fill="var(--emerald)" font-family="JetBrains Mono" font-size="10" font-weight="800">🏛️ PKI / ЦЕНТР CA</text>
+            </g>
+
+            <!-- Sender A -->
+            <rect x="16" y="54" width="174" height="108" rx="14" fill="var(--svg-surface)" stroke="var(--cyan)" stroke-width="2.2" />
+            <text x="103" y="82" text-anchor="middle" fill="var(--cyan-bright)" font-family="JetBrains Mono" font-size="12" font-weight="800">ВІДПРАВНИК A</text>
+            <text id="mitmASt" x="103" y="108" text-anchor="middle" fill="var(--text-secondary)" font-family="JetBrains Mono" font-size="9.5">Готовий відправити M</text>
+            <text id="mitmAKey" x="103" y="132" text-anchor="middle" fill="var(--amber)" font-family="JetBrains Mono" font-size="9">Ключ: очікування</text>
+
+            <!-- Attacker Eve -->
+            <rect id="mitmEveBox" x="365" y="54" width="150" height="108" rx="14" fill="var(--rose-bg)" stroke="var(--rose)" stroke-width="2.2" />
+            <text x="440" y="82" text-anchor="middle" fill="var(--rose)" font-family="JetBrains Mono" font-size="12" font-weight="800">👁️ ЗЛОВМИСНИК</text>
+            <text id="mitmEveSt" x="440" y="108" text-anchor="middle" fill="var(--text-primary)" font-family="JetBrains Mono" font-size="9.5">Eve (MITM)</text>
+            <text id="mitmEveSub" x="440" y="132" text-anchor="middle" fill="var(--rose)" font-family="JetBrains Mono" font-size="9">Має пару K_Eve</text>
+
+            <!-- Receiver B -->
+            <rect x="690" y="54" width="174" height="108" rx="14" fill="var(--svg-surface)" stroke="var(--emerald)" stroke-width="2.2" />
+            <text x="777" y="82" text-anchor="middle" fill="var(--emerald)" font-family="JetBrains Mono" font-size="12" font-weight="800">ОДЕРЖУВАЧ B</text>
+            <text id="mitmBSt" x="777" y="108" text-anchor="middle" fill="var(--text-secondary)" font-family="JetBrains Mono" font-size="9.5">Чекає повідомлення</text>
+            <text id="mitmBKey" x="777" y="132" text-anchor="middle" fill="var(--emerald)" font-family="JetBrains Mono" font-size="9">Має K_B_pub / K_B_pr</text>
+          </svg>
+        </div>
+
+        <div id="mitmLogBox" class="rounded-2xl p-4 b-sapphire text-xs sm:text-sm leading-relaxed">
+          Натисніть <strong>«Запустити передачу»</strong>, щоб побачити атаку підміни публічного ключа без PKI та її миттєве блокування з PKI.
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== 5. РОЗДІЛ 4: КОМБІНОВАНІ КРИПТОСИСТЕМИ ==================== -->
+    <section id="sec-04" class="pt-16 space-y-8 reveal">
+      <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-3 pb-4 border-b" style="border-color: var(--border-subtle);">
+        <div>
+          <span class="font-mono text-xs uppercase tracking-widest c-emerald font-bold">Розділ 04</span>
+          <h2 class="text-2xl sm:text-3xl font-extrabold c-primary mt-1">Комбіновані (гібридні) криптосистеми</h2>
+        </div>
+        <span class="font-mono text-xs c-muted">Рис. 3.8 · SET · SSL · TLS · ~1000× прискорення</span>
+      </div>
+
+      <p class="c-secondary leading-relaxed max-w-4xl">
+        Оскільки асиметричні системи через дуже довгі ключі працюють <strong class="c-rose">приблизно у 1 000 разів повільніше</strong> за симетричні, їх доцільно використовувати лише для короткого обміну сеансовим ключем <strong class="font-mono c-amber">K</strong>. Основний потік даних <strong class="font-mono c-cyan">M</strong> шифрується швидким симетричним алгоритмом.
+      </p>
+
+      <!-- INTERACTIVE LAB #4: COMBINED SYSTEM PIPELINE (FIG 3.8) -->
+      <div id="lab-4" class="cb-card rounded-3xl p-6 sm:p-8" style="border-color: var(--border-strong);">
+        <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4 mb-6">
+          <div>
+            <span class="font-mono text-xs uppercase tracking-wider c-emerald font-bold">Інтерактив №4 · Рис. 3.8 лекції</span>
+            <h3 class="text-xl sm:text-2xl font-extrabold c-primary mt-0.5">Анімований конвеєр комбінованої криптосистеми</h3>
+          </div>
+          <div class="flex flex-wrap gap-2">
+            <button id="hybPrev" type="button" class="px-3 py-2 rounded-xl text-xs font-mono font-bold cb-inset c-primary cursor-pointer">← Крок</button>
+            <button id="hybNext" type="button" class="px-3.5 py-2 rounded-xl text-xs font-mono font-bold text-white cursor-pointer transition" style="background: var(--sapphire);">Наступний крок →</button>
+            <button id="hybAuto" type="button" class="px-3.5 py-2 rounded-xl text-xs font-mono font-bold b-emerald cursor-pointer">▶ Авто</button>
+          </div>
+        </div>
+
+        <!-- Animated SVG Fig 3.8 -->
+        <div class="cb-inset rounded-2xl p-4 overflow-x-auto mb-5">
+          <svg viewBox="0 0 880 230" class="w-full min-w-[660px] h-auto" role="img" aria-label="Рис. 3.8 Схема роботи комбінованої криптосистеми">
+            <!-- Top K_pub routing line -->
+            <path d="M 710 24 H 260 V 48" fill="none" stroke="var(--cyan-bright)" stroke-width="2" stroke-dasharray="5 5" />
+            <rect x="665" y="10" width="90" height="28" rx="8" fill="var(--cyan-bg)" stroke="var(--cyan-bright)" stroke-width="1.6" />
+            <text x="710" y="28" text-anchor="middle" fill="var(--cyan-bright)" font-family="JetBrains Mono" font-size="11" font-weight="800">K_pub</text>
+
+            <!-- Top Row: Key Exchange -->
+            <rect id="hybBox2" x="150" y="50" width="220" height="54" rx="12" fill="var(--svg-surface-2)" stroke="var(--sapphire)" stroke-width="2" />
+            <text x="260" y="81" text-anchor="middle" fill="var(--cyan-bright)" font-family="JetBrains Mono" font-size="13" font-weight="800">K' = E_Kpub(K)</text>
+
+            <line x1="370" y1="77" x2="520" y2="77" stroke="var(--amber)" stroke-width="2.5" class="stream-fast" />
+            <text x="445" y="68" text-anchor="middle" fill="var(--amber)" font-family="JetBrains Mono" font-size="11" font-weight="800">K' (Зашифр. ключ)</text>
+
+            <rect id="hybBox4" x="520" y="50" width="220" height="54" rx="12" fill="var(--svg-surface-2)" stroke="var(--sapphire)" stroke-width="2" />
+            <text x="630" y="81" text-anchor="middle" fill="var(--emerald)" font-family="JetBrains Mono" font-size="13" font-weight="800">K = D_Kpr(K')</text>
+
+            <!-- Vertical Key K Links -->
+            <line id="hybKeyLeft" x1="260" y1="104" x2="260" y2="152" stroke="var(--amber)" stroke-width="2.4" class="stream-med" />
+            <text x="276" y="133" fill="var(--amber)" font-family="JetBrains Mono" font-size="12" font-weight="800">K</text>
+
+            <line id="hybKeyRight" x1="630" y1="104" x2="630" y2="152" stroke="var(--amber)" stroke-width="2.4" class="stream-med" />
+            <text x="646" y="133" fill="var(--amber)" font-family="JetBrains Mono" font-size="12" font-weight="800">K</text>
+
+            <!-- Bottom Row: Bulk Symmetric Channel -->
+            <line x1="34" y1="180" x2="150" y2="180" stroke="var(--cyan)" stroke-width="2.5" class="stream-fast" />
+            <text x="86" y="170" text-anchor="middle" fill="var(--cyan-bright)" font-family="JetBrains Mono" font-size="12" font-weight="800">M (Дані)</text>
+
+            <rect id="hybBox3" x="150" y="152" width="220" height="56" rx="12" fill="var(--svg-surface-2)" stroke="var(--cyan)" stroke-width="2" />
+            <text x="260" y="185" text-anchor="middle" fill="var(--cyan-bright)" font-family="JetBrains Mono" font-size="13" font-weight="800">C = Eₖ(M)</text>
+
+            <line x1="370" y1="180" x2="520" y2="180" stroke="var(--sapphire-bright)" stroke-width="2.8" class="stream-fast" />
+            <text x="445" y="170" text-anchor="middle" fill="var(--text-secondary)" font-family="Inter" font-size="10.5" font-weight="600">Канал зв'язку</text>
+            <text x="445" y="198" text-anchor="middle" fill="var(--sapphire-bright)" font-family="JetBrains Mono" font-size="12" font-weight="800">C</text>
+
+            <rect id="hybBox5" x="520" y="152" width="220" height="56" rx="12" fill="var(--svg-surface-2)" stroke="var(--emerald)" stroke-width="2" />
+            <text x="630" y="185" text-anchor="middle" fill="var(--emerald)" font-family="JetBrains Mono" font-size="13" font-weight="800">M = Dₖ(C)</text>
+
+            <line x1="740" y1="180" x2="852" y2="180" stroke="var(--emerald)" stroke-width="2.5" class="stream-fast" />
+            <text x="796" y="170" text-anchor="middle" fill="var(--emerald)" font-family="JetBrains Mono" font-size="12" font-weight="800">M</text>
+          </svg>
+        </div>
+
+        <!-- 5 Step Pills + Active Description -->
+        <div id="hybPills" class="grid grid-cols-2 sm:grid-cols-5 gap-2 mb-4 font-mono text-[11px]"></div>
+        <div class="cb-inset rounded-2xl p-4 mb-6">
+          <div id="hybStepTitle" class="font-mono text-xs font-bold c-sapphire uppercase mb-1"></div>
+          <p id="hybStepDesc" class="text-xs sm:text-sm c-primary leading-relaxed"></p>
+        </div>
+
+        <!-- Speedup Bar + Real Protocols (SET, SSL, TLS) -->
+        <div class="grid lg:grid-cols-12 gap-5 items-stretch">
+          <div class="lg:col-span-5 cb-inset rounded-2xl p-4 space-y-3 font-mono text-xs flex flex-col justify-center">
+            <div class="font-bold c-primary">Порівняння швидкодії потоку 500 МБ:</div>
+            <div class="space-y-1">
+              <div class="flex justify-between"><span class="c-emerald font-bold">Комбінована (Hybrid)</span><span class="c-emerald font-extrabold">~1.0 сек (~1000×)</span></div>
+              <div class="h-2.5 rounded-full overflow-hidden" style="background: var(--border-subtle);"><div class="h-full rounded-full" style="width: 4%; background: var(--emerald);"></div></div>
+            </div>
+            <div class="space-y-1">
+              <div class="flex justify-between"><span class="c-rose font-bold">Чиста асиметрична</span><span class="c-rose font-extrabold">~16.7 хв</span></div>
+              <div class="h-2.5 rounded-full overflow-hidden" style="background: var(--border-subtle);"><div class="h-full rounded-full" style="width: 100%; background: var(--rose);"></div></div>
+            </div>
+          </div>
+
+          <div class="lg:col-span-7 grid sm:grid-cols-3 gap-3" id="protoCards"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== АНІМОВАНИЙ РОЗБІР ==================== -->
+    <section id="sec-anim" class="tzs-section reveal">
+      <div class="tzs-head">
+        <span class="tzs-kicker">Анімований розбір</span>
+        <h2 class="tzs-title">Скільки ключів потрібно мережі?</h2>
+        <p class="tzs-lead">Мережа зростає від 2 до 8 учасників: симетрична схема вимагає окремий ключ для кожної пари — N(N−1)/2, асиметрична — лише по парі ключів на учасника.</p>
+      </div>
+      <div class="tzs-root" data-tzs="6"><p class="tzs-lead">Завантаження анімації…</p></div>
+    </section>
+
+    <!-- ==================== 6. СЛОВНИК «ПРОСТОЮ МОВОЮ» (8 CARDS) ==================== -->
+    <section id="sec-glossary" class="pt-16 space-y-6 reveal">
+      <div class="pb-4 border-b" style="border-color: var(--border-subtle);">
+        <span class="font-mono text-xs uppercase tracking-widest c-cyan font-bold">Шпаргалка на зрозумілість</span>
+        <h2 class="text-2xl sm:text-3xl font-extrabold c-primary mt-1">Словник «Простою мовою» (8 ключових понять)</h2>
+        <p class="text-xs c-muted mt-1">Натисніть на будь-яку картку, щоб відкрити зрозумілу аналогію.</p>
+      </div>
+      <div id="glossaryGrid" class="grid sm:grid-cols-2 lg:grid-cols-4 gap-4"></div>
+    </section>
+
+    <!-- ==================== 7. ПІДСУМКОВИЙ КВІЗ (6 QUESTIONS) ==================== -->
+    <section id="sec-quiz" class="pt-16 reveal">
+      <div class="cb-card rounded-3xl p-6 sm:p-8" style="border-color: var(--border-strong);">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 mb-5 border-b" style="border-color: var(--border-subtle);">
+          <div>
+            <span class="font-mono text-xs uppercase tracking-widest c-sapphire font-bold">Самоперевірка</span>
+            <h2 class="text-2xl font-extrabold c-primary mt-1">Підсумковий інтерактивний квіз (6 питань)</h2>
+          </div>
+          <div class="flex items-center gap-3">
+            <span id="quizScore" class="font-mono text-xs font-bold px-3 py-1.5 rounded-lg b-sapphire">Бали: 0 / 6</span>
+            <button id="quizReset" type="button" class="px-3.5 py-1.5 rounded-lg text-xs font-mono font-bold cb-inset c-primary cursor-pointer hover:border-blue-500 transition">↺ Пройти ще раз</button>
+          </div>
+        </div>
+
+        <div class="w-full h-2 rounded-full overflow-hidden mb-6" style="background: var(--border-subtle);">
+          <div id="quizProgress" class="h-full w-0 transition-all duration-300" style="background: linear-gradient(90deg, var(--sapphire), var(--cyan), var(--emerald));"></div>
+        </div>
+
+        <div id="quizList" class="space-y-5"></div>
+      </div>
+    </section>
+  </main>
+
+  <!-- FOOTER -->
+  <footer class="border-t py-8" style="border-color: var(--border-subtle); background: var(--bg-elevated);">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs font-mono c-muted">
+      <div>Дисципліна: <strong class="c-primary">Технології захисту інформації</strong> · Лекція №6 (Пара №8)</div>
+      <div>Викладач: <strong class="c-sapphire">Микола Пошивак</strong></div>
+    </div>
+  </footer>
+
+  <!-- ==================== VANILLA JAVASCRIPT ==================== -->
+  <script>
+    document.addEventListener('DOMContentLoaded', () => {
+      try {
+        /* 1. DARK / LIGHT THEME TOGGLE (localStorage) */
+        const htmlEl = document.documentElement;
+        const themeToggle = document.getElementById('themeToggle');
+        const themeKnob = document.getElementById('themeKnob');
+
+        function applyTheme(mode) {
+          if (mode === 'light') {
+            htmlEl.classList.add('light');
+            themeKnob.style.transform = 'translateX(24px)';
+            themeKnob.textContent = '☀';
+          } else {
+            htmlEl.classList.remove('light');
+            themeKnob.style.transform = 'translateX(0px)';
+            themeKnob.textContent = '☾';
+          }
+          try { localStorage.setItem('tzi_lec06_theme', mode); } catch (_) {}
+        }
+
+        let savedTheme = 'dark';
+        try { savedTheme = localStorage.getItem('tzi_lec06_theme') || 'dark'; } catch (_) {}
+        applyTheme(savedTheme);
+
+        themeToggle.addEventListener('click', () => {
+          applyTheme(htmlEl.classList.contains('light') ? 'dark' : 'light');
+        });
+
+        /* 2. READING PROGRESS & MOBILE MENU */
+        const progressEl = document.getElementById('readingProgress');
+        window.addEventListener('scroll', () => {
+          const st = window.scrollY;
+          const dh = document.documentElement.scrollHeight - window.innerHeight;
+          progressEl.style.width = (dh > 0 ? Math.min(100, (st / dh) * 100) : 0) + '%';
+        }, { passive: true });
+
+        const mobileBtn = document.getElementById('mobileMenuBtn');
+        const mobileMenu = document.getElementById('mobileMenu');
+        mobileBtn.addEventListener('click', () => mobileMenu.classList.toggle('hidden'));
+        document.querySelectorAll('.mobile-nav-item').forEach(a => {
+          a.addEventListener('click', () => mobileMenu.classList.add('hidden'));
+        });
+
+        /* 3. SCROLL REVEAL & SCROLLSPY */
+        const revealObs = new IntersectionObserver(entries => {
+          entries.forEach(e => { if (e.isIntersecting) e.target.classList.add('visible'); });
+        }, { threshold: 0.07 });
+        document.querySelectorAll('.reveal').forEach(el => revealObs.observe(el));
+
+        const navLinks = document.querySelectorAll('.nav-link');
+        const spyIds = ['sec-01', 'sec-02', 'sec-03', 'sec-04', 'sec-glossary', 'sec-quiz'];
+        const spyObs = new IntersectionObserver(entries => {
+          entries.forEach(e => {
+            if (e.isIntersecting) {
+              navLinks.forEach(l => l.classList.remove('active'));
+              const active = document.querySelector(`.nav-link[href="#${e.target.id}"]`);
+              if (active) active.classList.add('active');
+            }
+          });
+        }, { rootMargin: '-28% 0px -58% 0px' });
+        spyIds.forEach(id => { const el = document.getElementById(id); if (el) spyObs.observe(el); });
+
+        /* 4. INTERACTIVE LAB #1: ERROR PROPAGATION SIMULATOR */
+        const ORIG_MSG = 'SAFEDATA'; // 8 chars (2 blocks of 4)
+        const BASE_CIPHER_BYTES = [0xA9, 0x3C, 0x7E, 0xD2]; // 4 bytes representing Block 1 ("SAFE")
+        let curErrBytes = [...BASE_CIPHER_BYTES];
+        let errMode = 'indep'; // indep | chain
+
+        const errModeIndep = document.getElementById('errModeIndep');
+        const errModeChain = document.getElementById('errModeChain');
+
+        function renderErrorLab() {
+          const grid = document.getElementById('errBitGrid');
+          grid.innerHTML = '';
+          let flippedBits = 0;
+          const flippedByteIdx = [];
+
+          curErrBytes.forEach((bVal, bi) => {
+            const diff = bVal ^ BASE_CIPHER_BYTES[bi];
+            if (diff !== 0) flippedByteIdx.push(bi);
+            for (let k = 0; k < 8; k++) if ((diff >> k) & 1) flippedBits++;
+
+            const card = document.createElement('div');
+            card.className = 'rounded-xl p-2.5 border text-center';
+            card.style.background = diff ? 'var(--rose-bg)' : 'var(--bg-card-solid)';
+            card.style.borderColor = diff ? 'var(--rose)' : 'var(--border-subtle)';
+
+            let bitsHtml = '<div class="grid grid-cols-4 gap-1 mt-1.5">';
+            const bin = bVal.toString(2).padStart(8, '0');
+            for (let bit = 0; bit < 8; bit++) {
+              const isFlip = ((diff >> (7 - bit)) & 1) !== 0;
+              bitsHtml += `<button type="button" data-bi="${bi}" data-bit="${bit}" class="ebit py-0.5 rounded text-[10px] font-bold cursor-pointer transition" style="background:${isFlip ? 'var(--rose)' : 'var(--bg-inset)'}; color:${isFlip ? '#fff' : 'var(--text-primary)'};">${bin[bit]}</button>`;
+            }
+            bitsHtml += '</div>';
+
+            card.innerHTML = `
+              <div class="text-[10px] c-muted">Байт ${bi + 1} (${ORIG_MSG[bi]})</div>
+              <div class="text-xs font-extrabold ${diff ? 'c-rose' : 'c-cyan'}">0x${bVal.toString(16).toUpperCase().padStart(2, '0')}</div>
+              ${bitsHtml}
+            `;
+            grid.appendChild(card);
+          });
+
+          grid.querySelectorAll('.ebit').forEach(btn => {
+            btn.addEventListener('click', () => {
+              const bi = parseInt(btn.dataset.bi, 10);
+              const bit = parseInt(btn.dataset.bit, 10);
+              curErrBytes[bi] ^= (1 << (7 - bit));
+              renderErrorLab();
+            });
+          });
+
+          const cntBadge = document.getElementById('errFlipCount');
+          cntBadge.textContent = `Помилок у каналі: ${flippedBits} біт`;
+          cntBadge.className = `px-2 py-0.5 rounded font-bold ${flippedBits ? 'b-rose' : 'b-emerald'}`;
+
+          const decRow = document.getElementById('errDecryptedRow');
+          decRow.innerHTML = '';
+          const garbageChars = ['#', '§', '?', '¤', '%', 'Ж', '!', '¥'];
+          let corruptedChars = 0;
+
+          for (let i = 0; i < 8; i++) {
+            let isBad = false;
+            let ch = ORIG_MSG[i];
+            if (flippedBits > 0) {
+              if (errMode === 'indep') {
+                if (i < 4 && flippedByteIdx.includes(i)) {
+                  isBad = true;
+                  ch = garbageChars[(curErrBytes[i] + i) % garbageChars.length];
+                }
+              } else {
+                // Block/chained mode: whole block 1 (0..3) becomes avalanche garbage + matching byte in block 2 (4..7) also corrupted!
+                if (i < 4) {
+                  isBad = true;
+                  ch = garbageChars[(curErrBytes[0] + curErrBytes[1] + i * 3) % garbageChars.length];
+                } else if (flippedByteIdx.includes(i - 4)) {
+                  isBad = true;
+                  ch = garbageChars[(curErrBytes[i - 4] + 5) % garbageChars.length];
+                }
+              }
+            }
+            if (isBad) corruptedChars++;
+            const sp = document.createElement('span');
+            sp.className = `py-1.5 rounded-lg font-extrabold ${isBad ? 'b-rose' : 'b-emerald'}`;
+            sp.textContent = ch;
+            decRow.appendChild(sp);
+          }
+
+          const exp = document.getElementById('errExplainBox');
+          if (flippedBits === 0) {
+            exp.className = 'rounded-2xl p-4 b-emerald text-xs sm:text-sm leading-relaxed';
+            exp.innerHTML = '<strong>✓ Канал без перешкод:</strong> повідомлення <code>SAFEDATA</code> розшифровано без жодної помилки. Клікніть по 1 біту ліворуч, щоб змоделювати заваду в каналі!';
+          } else if (errMode === 'indep') {
+            exp.className = 'rounded-2xl p-4 b-cyan text-xs sm:text-sm leading-relaxed';
+            exp.innerHTML = `<strong>Незалежний (потоковий) режим:</strong> 1 пошкоджений біт зіпсував лише <strong>${corruptedChars} символ(и)</strong> у тій самій позиції. Решта тексту залишилася цілою — розростання помилок мінімальне.`;
+          } else {
+            exp.className = 'rounded-2xl p-4 b-rose text-xs sm:text-sm leading-relaxed';
+            exp.innerHTML = `<strong>⚠️ Блоковий / ланцюговий режим (CBC):</strong> зміна <strong>${flippedBits} біт(ів)</strong> у каналі спричинила лавинне спотворення <strong>всього 1-го блоку + каскадну помилку в 2-му блоці</strong> (${corruptedChars} із 8 символів втрачено!). Потрібна повторна передача.`;
+          }
+        }
+
+        errModeIndep.addEventListener('click', () => {
+          errMode = 'indep';
+          errModeIndep.style.background = 'var(--emerald)'; errModeIndep.style.color = '#fff';
+          errModeChain.style.background = 'transparent'; errModeChain.style.color = 'var(--text-secondary)';
+          renderErrorLab();
+        });
+        errModeChain.addEventListener('click', () => {
+          errMode = 'chain';
+          errModeChain.style.background = 'var(--rose)'; errModeChain.style.color = '#fff';
+          errModeIndep.style.background = 'transparent'; errModeIndep.style.color = 'var(--text-secondary)';
+          renderErrorLab();
+        });
+        document.getElementById('errResetBtn').addEventListener('click', () => {
+          curErrBytes = [...BASE_CIPHER_BYTES];
+          renderErrorLab();
+        });
+        renderErrorLab();
+
+        /* 5. 11 UNIVERSAL REQUIREMENTS (FILTERABLE) */
+        const req11 = [
+          { cat: 'sec', tag: 'Стійкість', text: '1. Зашифрований текст можна прочитати лише за умови знання ключа розшифрування.' },
+          { cat: 'sec', tag: 'Стійкість', text: '2. Обчислення ключа за відомими парами (фрагмент відкритого тексту + криптограма) має бути практично неможливим.' },
+          { cat: 'sec', tag: 'Стійкість', text: '3. Кількість операцій підбору ключа має чітку нижню оцінку за межами сучасних компʼютерів із запасом на майбутнє.' },
+          { cat: 'sec', tag: 'Стійкість', text: '4. Знання зловмисником алгоритму шифрування не повинно знижувати надійність захисту (принцип Керкгоффса).' },
+          { cat: 'sec', tag: 'Стійкість', text: '5. Незначна зміна ключа або відкритого тексту призводить до суттєвої зміни шифротексту (лавинний ефект).' },
+          { cat: 'key', tag: 'Ключі', text: '6. У процесі шифрування забезпечується постійний контроль за ключем та даними, що шифруються.' },
+          { cat: 'perf', tag: 'Формат', text: '7. Довжина зашифрованого тексту не повинна бути набагато більшою за довжину відкритого тексту.' },
+          { cat: 'key', tag: 'Ключі', text: '8. Не повинно бути простих або легко встановлюваних залежностей між послідовно використовуваними ключами.' },
+          { cat: 'key', tag: 'Ключі', text: '9. Будь-який ключ із множини можливих забезпечує однаково надійний захист (відсутність слабких ключів).' },
+          { cat: 'perf', tag: 'Формат', text: '10. Додаткові службові біти (padding), що додаються при шифруванні, надійно приховані в шифротексті.' },
+          { cat: 'perf', tag: 'Продуктивність', text: '11. Гарантована швидкість шифрування за довільних параметрів відкритого тексту та ключів.' }
+        ];
+
+        function renderReq11(filter) {
+          const grid = document.getElementById('req11Grid');
+          grid.innerHTML = '';
+          const items = filter === 'all' ? req11 : req11.filter(r => r.cat === filter);
+          items.forEach(item => {
+            const cls = item.cat === 'sec' ? 'b-sapphire' : (item.cat === 'key' ? 'b-amber' : 'b-emerald');
+            const box = document.createElement('div');
+            box.className = 'cb-inset rounded-2xl p-4 space-y-2';
+            box.innerHTML = `
+              <span class="inline-block px-2 py-0.5 rounded font-mono text-[10px] font-bold ${cls}">${item.tag}</span>
+              <p class="text-xs sm:text-sm c-primary leading-relaxed">${item.text}</p>
+            `;
+            grid.appendChild(box);
+          });
+        }
+        document.querySelectorAll('.req-fbtn').forEach(btn => {
+          btn.addEventListener('click', () => {
+            document.querySelectorAll('.req-fbtn').forEach(b => {
+              b.style.background = 'var(--bg-inset)'; b.style.color = 'var(--text-secondary)';
+            });
+            btn.style.background = 'var(--sapphire)'; btn.style.color = '#fff';
+            renderReq11(btn.dataset.cat);
+          });
+        });
+        renderReq11('all');
+
+        /* 6. INTERACTIVE LAB #2 (FLAGSHIP): LIVE 4-ROUND FEISTEL NETWORK SIMULATOR */
+        const FEISTEL_KEYS = [0xA31F, 0x5C84, 0xD92B, 0x1E76];
+        const fInput = document.getElementById('feistelInput');
+        const fFuncSel = document.getElementById('feistelFunc');
+        const fLog = document.getElementById('feistelLog');
+        const fProof = document.getElementById('feistelProofBox');
+        const fDecryptBtn = document.getElementById('fDecryptBtn');
+
+        let fState = {
+          origL: 0x5445, origR: 0x5354,
+          L: 0x5445, R: 0x5354,
+          cipherL: null, cipherR: null,
+          round: 0, // 0..4
+          mode: 'enc', // enc | dec
+          timer: null
+        };
+
+        function toHex16(n) { return '0x' + (n & 0xFFFF).toString(16).toUpperCase().padStart(4, '0'); }
+        function strToLR(str) {
+          const s = (str || 'TEST').padEnd(4, ' ').slice(0, 4);
+          const L = ((s.charCodeAt(0) & 0xFF) << 8) | (s.charCodeAt(1) & 0xFF);
+          const R = ((s.charCodeAt(2) & 0xFF) << 8) | (s.charCodeAt(3) & 0xFF);
+          return { L, R, clean: s };
+        }
+        function lrToStr(L, R) {
+          return String.fromCharCode((L >> 8) & 0xFF, L & 0xFF, (R >> 8) & 0xFF, R & 0xFF);
+        }
+
+        // Deliberately NON-INVERTIBLE one-way round functions!
+        function feistelF(R, K) {
+          if (fFuncSel.value === 'square') {
+            return ((R * R) + K) & 0xFFFF;
+          }
+          return ((R & K) ^ ((R * R) >>> 5) ^ (K >>> 3)) & 0xFFFF;
+        }
+
+        function resetFeistel() {
+          if (fState.timer) { clearInterval(fState.timer); fState.timer = null; }
+          const parsed = strToLR(fInput.value);
+          fState = {
+            origL: parsed.L, origR: parsed.R,
+            L: parsed.L, R: parsed.R,
+            cipherL: null, cipherR: null,
+            round: 0, mode: 'enc', timer: null
+          };
+          document.getElementById('feistelInitHex').textContent = `L₀ = ${toHex16(parsed.L)} · R₀ = ${toHex16(parsed.R)} («${parsed.clean}»)`;
+          document.getElementById('fSvgModeLabel').textContent = 'РЕЖИМ: ШИФРУВАННЯ (K₁ → K₄)';
+          document.getElementById('fSvgModeLabel').className = 'font-bold c-cyan';
+          document.getElementById('fSvgRoundBadge').textContent = 'Раунд 0 / 4';
+          document.getElementById('svgLin').textContent = toHex16(parsed.L);
+          document.getElementById('svgRin').textContent = toHex16(parsed.R);
+          document.getElementById('svgFTitle').textContent = 'F(R, K₁)';
+          document.getElementById('svgFVal').textContent = '—';
+          document.getElementById('svgKeyBox').textContent = `K₁ = ${toHex16(FEISTEL_KEYS[0])}`;
+          document.getElementById('svgXorVal').textContent = 'L⊕F';
+          document.getElementById('svgLout').textContent = '—';
+          document.getElementById('svgRout').textContent = '—';
+          fDecryptBtn.disabled = true;
+          fProof.classList.add('hidden');
+          fLog.innerHTML = `<div class="p-2 rounded-lg cb-card c-secondary">Старт: L₀=${toHex16(parsed.L)}, R₀=${toHex16(parsed.R)}. Готово до шифрування!</div>`;
+        }
+
+        function stepFeistelEncrypt() {
+          if (fState.mode !== 'enc' || fState.round >= 4) return;
+          const idx = fState.round; // 0..3
+          const K = FEISTEL_KEYS[idx];
+          const Lin = fState.L;
+          const Rin = fState.R;
+          const fOut = feistelF(Rin, K);
+          const xorOut = (Lin ^ fOut) & 0xFFFF;
+          const Lout = Rin;
+          const Rout = xorOut;
+
+          fState.L = Lout;
+          fState.R = Rout;
+          fState.round++;
+
+          // Update SVG
+          document.getElementById('fSvgRoundBadge').textContent = `Раунд ${fState.round} / 4`;
+          document.getElementById('svgLin').textContent = toHex16(Lin);
+          document.getElementById('svgRin').textContent = toHex16(Rin);
+          document.getElementById('svgFTitle').textContent = `F(R, K${fState.round})`;
+          document.getElementById('svgKeyBox').textContent = `K${fState.round} = ${toHex16(K)}`;
+          document.getElementById('svgFVal').textContent = toHex16(fOut);
+          document.getElementById('svgXorVal').textContent = toHex16(xorOut);
+          document.getElementById('svgLout').textContent = toHex16(Lout);
+          document.getElementById('svgRout').textContent = toHex16(Rout);
+
+          const entry = document.createElement('div');
+          entry.className = 'p-2 rounded-lg cb-card border-l-2';
+          entry.style.borderLeftColor = 'var(--cyan)';
+          entry.innerHTML = `<strong class="c-cyan">[Шифр R${fState.round} · K${fState.round}]</strong> F=${toHex16(fOut)} ➔ (L=${toHex16(Lout)}, R=${toHex16(Rout)})`;
+          fLog.appendChild(entry);
+          fLog.scrollTop = fLog.scrollHeight;
+
+          if (fState.round === 4) {
+            fState.cipherL = fState.L;
+            fState.cipherR = fState.R;
+            fDecryptBtn.disabled = false;
+            const done = document.createElement('div');
+            done.className = 'p-2 rounded-lg b-amber font-bold';
+            done.textContent = `🔒 ШИФРОТЕКСТ ГОТОВИЙ: (${toHex16(fState.cipherL)}, ${toHex16(fState.cipherR)}). Тепер натисніть «Розшифрувати тим самим блоком»!`;
+            fLog.appendChild(done);
+            fLog.scrollTop = fLog.scrollHeight;
+          }
+        }
+
+        function runFeistelDecrypt() {
+          if (fState.cipherL === null) return;
+          if (fState.timer) { clearInterval(fState.timer); fState.timer = null; }
+
+          fState.mode = 'dec';
+          // Standard Feistel decryption: feed swapped final halves (R4, L4) into the EXACT SAME round with reversed keys K4 -> K1!
+          let DL = fState.cipherR;
+          let DR = fState.cipherL;
+          let step = 0;
+
+          document.getElementById('fSvgModeLabel').textContent = 'РЕЖИМ: РОЗШИФРУВАННЯ ТИМ САМИМ БЛОКОМ (K₄ → K₁)';
+          document.getElementById('fSvgModeLabel').className = 'font-bold c-emerald';
+
+          const sep = document.createElement('div');
+          sep.className = 'p-2 rounded-lg b-emerald font-bold';
+          sep.textContent = '🔓 СТАРТ РОЗШИФРУВАННЯ: вхід (R₄, L₄), ключі K₄ → K₃ → K₂ → K₁ (без F⁻¹!)';
+          fLog.appendChild(sep);
+
+          fState.timer = setInterval(() => {
+            const keyIdx = 3 - step; // 3, 2, 1, 0 -> K4, K3, K2, K1
+            const K = FEISTEL_KEYS[keyIdx];
+            const fOut = feistelF(DR, K);
+            const xorOut = (DL ^ fOut) & 0xFFFF;
+            const nextL = DR;
+            const nextR = xorOut;
+
+            document.getElementById('fSvgRoundBadge').textContent = `Дешифр ${step + 1} / 4 (K${keyIdx + 1})`;
+            document.getElementById('svgLin').textContent = toHex16(DL);
+            document.getElementById('svgRin').textContent = toHex16(DR);
+            document.getElementById('svgFTitle').textContent = `F(R, K${keyIdx + 1})`;
+            document.getElementById('svgKeyBox').textContent = `K${keyIdx + 1} = ${toHex16(K)}`;
+            document.getElementById('svgFVal').textContent = toHex16(fOut);
+            document.getElementById('svgXorVal').textContent = toHex16(xorOut);
+            document.getElementById('svgLout').textContent = toHex16(nextL);
+            document.getElementById('svgRout').textContent = toHex16(nextR);
+
+            const entry = document.createElement('div');
+            entry.className = 'p-2 rounded-lg cb-card border-l-2';
+            entry.style.borderLeftColor = 'var(--emerald)';
+            entry.innerHTML = `<strong class="c-emerald">[Дешифр ${step + 1} · K${keyIdx + 1}]</strong> F=${toHex16(fOut)} ➔ (${toHex16(nextL)}, ${toHex16(nextR)})`;
+            fLog.appendChild(entry);
+            fLog.scrollTop = fLog.scrollHeight;
+
+            DL = nextL;
+            DR = nextR;
+            step++;
+
+            if (step === 4) {
+              clearInterval(fState.timer);
+              fState.timer = null;
+              // Final swap gives back (L0, R0)
+              const recL = DR;
+              const recR = DL;
+              const recText = lrToStr(recL, recR);
+              const exact = (recL === fState.origL && recR === fState.origR);
+
+              fProof.classList.remove('hidden');
+              fProof.innerHTML = `
+                <div class="font-mono font-extrabold">✅ ${exact ? '100% ПОБІТОВИЙ ЗБІГ!' : 'ВІДНОВЛЕНО'}</div>
+                <div>Оригінал: <strong class="font-mono">${toHex16(fState.origL)} ${toHex16(fState.origR)}</strong> → Відновлено: <strong class="font-mono">${toHex16(recL)} ${toHex16(recR)} («${recText}»)</strong></div>
+                <div class="text-xs c-primary">Жодного обчислення F⁻¹! Ті самі апаратні/програмні блоки, лише обернений порядок ключів K₄→K₁.</div>
+              `;
+            }
+          }, 650);
+        }
+
+        document.getElementById('fStepEncBtn').addEventListener('click', () => {
+          if (fState.mode !== 'enc' || fState.round >= 4) resetFeistel();
+          stepFeistelEncrypt();
+        });
+        document.getElementById('fAutoEncBtn').addEventListener('click', () => {
+          resetFeistel();
+          fState.timer = setInterval(() => {
+            stepFeistelEncrypt();
+            if (fState.round >= 4) { clearInterval(fState.timer); fState.timer = null; }
+          }, 550);
+        });
+        fDecryptBtn.addEventListener('click', runFeistelDecrypt);
+        document.getElementById('fResetBtn').addEventListener('click', resetFeistel);
+        fInput.addEventListener('input', resetFeistel);
+        fFuncSel.addEventListener('change', resetFeistel);
+        resetFeistel();
+
+        /* 7. INTERACTIVE LAB #3A: NETWORK KEY SCALING CALCULATOR */
+        const meshSlider = document.getElementById('meshNSlider');
+        const meshSvg = document.getElementById('meshSvg');
+
+        function renderMesh() {
+          const N = parseInt(meshSlider.value, 10);
+          const sym = (N * (N - 1)) / 2;
+          const asym = 2 * N;
+
+          document.getElementById('meshNVal').textContent = N;
+          document.getElementById('meshSymCount').textContent = sym.toLocaleString('uk-UA');
+          document.getElementById('meshAsymCount').textContent = asym.toLocaleString('uk-UA');
+
+          const ratioBox = document.getElementById('meshRatioBox');
+          if (sym > asym) {
+            const mult = (sym / asym).toFixed(1);
+            ratioBox.innerHTML = `Для мережі з <strong>${N} учасників</strong> симетрична криптосистема вимагає у <strong class="font-mono c-rose">${mult}× більше ключів</strong> (${sym.toLocaleString('uk-UA')} проти ${asym.toLocaleString('uk-UA')})!`;
+          } else {
+            ratioBox.innerHTML = `При малій кількості учасників (N=${N}) ключів небагато, але спробуйте потягнути повзунок до <strong>100–200</strong> — побачите квадратичний вибух!`;
+          }
+
+          // Draw SVG mesh (cap visual nodes at 14 for elegance)
+          const visN = Math.min(N, 14);
+          const cx = 160, cy = 120, r = 88;
+          const pts = [];
+          for (let i = 0; i < visN; i++) {
+            const ang = (i * 2 * Math.PI) / visN - Math.PI / 2;
+            pts.push({ x: cx + r * Math.cos(ang), y: cy + r * Math.sin(ang) });
+          }
+
+          let svgHtml = '';
+          for (let i = 0; i < visN; i++) {
+            for (let j = i + 1; j < visN; j++) {
+              svgHtml += `<line x1="${pts[i].x.toFixed(1)}" y1="${pts[i].y.toFixed(1)}" x2="${pts[j].x.toFixed(1)}" y2="${pts[j].y.toFixed(1)}" stroke="var(--sapphire)" stroke-opacity="${visN > 10 ? 0.28 : 0.5}" stroke-width="1.2" />`;
+            }
+          }
+          pts.forEach((p, idx) => {
+            svgHtml += `<circle cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="7" fill="var(--svg-surface-2)" stroke="var(--cyan-bright)" stroke-width="2" />`;
+          });
+          if (N > 14) {
+            svgHtml += `<rect x="106" y="106" width="108" height="28" rx="14" fill="var(--bg-card-solid)" stroke="var(--rose)" stroke-width="1.8" />
+                        <text x="160" y="124" text-anchor="middle" fill="var(--rose)" font-family="JetBrains Mono" font-size="11" font-weight="800">+${N - 14} вузлів</text>`;
+          }
+          meshSvg.innerHTML = svgHtml;
+          document.getElementById('meshGraphCaption').textContent = N <= 14
+            ? `Повнозв'язна сітка: ${visN} вузлів · ${sym} симетричних зв'язків`
+            : `Спрощений граф (14 із ${N} вузлів) · Реальних зв'язків: ${sym.toLocaleString('uk-UA')}`;
+        }
+        meshSlider.addEventListener('input', renderMesh);
+        renderMesh();
+
+        /* 8. INTERACTIVE LAB #3B: PUBLIC KEY SUBSTITUTION ATTACK (MITM vs PKI) */
+        let mitmPki = false;
+        let mitmTimers = [];
+
+        const mitmModeOpen = document.getElementById('mitmModeOpen');
+        const mitmModePki = document.getElementById('mitmModePki');
+        const mitmCaBadge = document.getElementById('mitmCaBadge');
+
+        function setMitmMode(isPki) {
+          mitmPki = isPki;
+          mitmTimers.forEach(clearTimeout);
+          mitmTimers = [];
+          mitmCaBadge.setAttribute('opacity', isPki ? '1' : '0.2');
+          if (isPki) {
+            mitmModePki.style.background = 'var(--emerald)'; mitmModePki.style.color = '#fff';
+            mitmModeOpen.style.background = 'transparent'; mitmModeOpen.style.color = 'var(--text-secondary)';
+          } else {
+            mitmModeOpen.style.background = 'var(--rose)'; mitmModeOpen.style.color = '#fff';
+            mitmModePki.style.background = 'transparent'; mitmModePki.style.color = 'var(--text-secondary)';
+          }
+          document.getElementById('mitmPacket').setAttribute('transform', 'translate(190, 108)');
+          document.getElementById('mitmPktTxt').textContent = 'MSG';
+          document.getElementById('mitmASt').textContent = 'Готовий відправити M';
+          document.getElementById('mitmAKey').textContent = isPki ? 'Перевіряє сертифікат CA' : 'Бере ключ із ресурсу';
+          document.getElementById('mitmEveSt').textContent = 'Eve (MITM)';
+          document.getElementById('mitmBSt').textContent = 'Чекає повідомлення';
+        }
+
+        mitmModeOpen.addEventListener('click', () => setMitmMode(false));
+        mitmModePki.addEventListener('click', () => setMitmMode(true));
+
+        document.getElementById('mitmRunBtn').addEventListener('click', () => {
+          mitmTimers.forEach(clearTimeout);
+          mitmTimers = [];
+          const pkt = document.getElementById('mitmPacket');
+          const pktTxt = document.getElementById('mitmPktTxt');
+          const aSt = document.getElementById('mitmASt');
+          const aKey = document.getElementById('mitmAKey');
+          const eveSt = document.getElementById('mitmEveSt');
+          const bSt = document.getElementById('mitmBSt');
+          const log = document.getElementById('mitmLogBox');
+
+          pkt.setAttribute('transform', 'translate(190, 108)');
+
+          if (!mitmPki) {
+            // Attack succeeds silently!
+            aSt.textContent = 'Шифрує на K_Eve!';
+            aKey.textContent = '⚠️ Підмінений ключ!';
+            eveSt.textContent = 'Підмінила K_B → K_Eve';
+            pktTxt.textContent = 'E_Eve(M)';
+            log.className = 'rounded-2xl p-4 b-amber text-xs sm:text-sm leading-relaxed';
+            log.innerHTML = '<strong>Крок 1:</strong> Eve підмінила публічний ключ Боба на відкритому ресурсі своїм (<code>K_Eve_pub</code>). Відправник A шифрує повідомлення ключем Eve...';
+
+            mitmTimers.push(setTimeout(() => {
+              pkt.setAttribute('transform', 'translate(440, 108)');
+              eveSt.textContent = '🔓 Прочитала M! Перешифр...';
+              pktTxt.textContent = 'E_B(M)';
+              log.className = 'rounded-2xl p-4 b-rose text-xs sm:text-sm leading-relaxed';
+              log.innerHTML = '<strong>Крок 2 (ЗЛАМ!):</strong> Eve розшифрувала пакет своїм <code>K_Eve_pr</code>, прочитала секретне повідомлення <strong>M</strong> і непомітно перешифрувала його справжнім ключем <code>K_B_pub</code>!';
+            }, 900));
+
+            mitmTimers.push(setTimeout(() => {
+              pkt.setAttribute('transform', 'translate(690, 108)');
+              bSt.textContent = 'Розшифрував M (нічого не знає!)';
+              log.innerHTML = '<strong>⛔ Крок 3 (АТАКА УСПІШНА І НЕПОМІТНА):</strong> Боб успішно розшифрував M своїм <code>K_B_pr</code> і навіть не підозрює, що Eve прочитала всю переписку! Перемкніть на <strong>«З PKI»</strong>, щоб захиститися.';
+            }, 2000));
+          } else {
+            // PKI blocks attack immediately!
+            aSt.textContent = 'Перевіряє підпис CA...';
+            aKey.textContent = '🏛️ Верифікація PKI';
+            eveSt.textContent = 'Намагається підсунути K_Eve';
+            pktTxt.textContent = 'CERT?';
+            log.className = 'rounded-2xl p-4 b-cyan text-xs sm:text-sm leading-relaxed';
+            log.innerHTML = '<strong>Крок 1 (PKI):</strong> Відправник A запитує цифровий сертифікат ключа Боба, підписаний довіреним Центром сертифікації (CA)...';
+
+            mitmTimers.push(setTimeout(() => {
+              pkt.setAttribute('transform', 'translate(310, 108)');
+              pktTxt.textContent = 'FAKE!';
+              aSt.textContent = '⛔ Підпис CA НЕВІРНИЙ!';
+              eveSt.textContent = '❌ Атаку заблоковано!';
+              bSt.textContent = 'Секрет у безпеці ✓';
+              log.className = 'rounded-2xl p-4 b-emerald text-xs sm:text-sm leading-relaxed';
+              log.innerHTML = '<strong>🛡️ АТАКУ ПІДМІНИ ЗАБЛОКОВАНО (PKI):</strong> У Eve немає справжнього сертифіката від CA на імʼя Боба. Відправник A миттєво виявив фальшивий <code>K_Eve</code> і скасував передачу до шифрування!';
+            }, 1000));
+          }
+        });
+        setMitmMode(false);
+
+        /* 9. INTERACTIVE LAB #4: COMBINED SYSTEM PIPELINE (FIG 3.8) + PROTOCOLS */
+        const hybSteps = [
+          { pill: '1. Ген. K', title: 'КРОК 1 З 5 · Генерація сеансового ключа K', desc: 'Передавальна сторона генерує випадковий симетричний сеансовий ключ K для поточного сеансу звʼязку.', activeBox: null },
+          { pill: '2. E_Kpub(K)', title: 'КРОК 2 З 5 · Асиметричне шифрування ключа K', desc: 'Короткий сеансовий ключ K шифрується публічним ключем отримувача: K\' = E_Kpub(K). Швидкодія тут не критична, бо ключ має малий розмір.', activeBox: 'hybBox2' },
+          { pill: '3. E_K(M)', title: 'КРОК 3 З 5 · Симетричне шифрування потоку M', desc: 'Основний великий обсяг даних M швидко шифрується симетричним алгоритмом на ключі K: C = E_K(M). У канал ідуть K\' та C.', activeBox: 'hybBox3' },
+          { pill: '4. D_Kpr(K\')', title: 'КРОК 4 З 5 · Асиметричне розшифрування ключа', desc: 'Отримувач розшифровує K\' своїм приватним ключем K_pr і отримує спільний сеансовий ключ K = D_Kpr(K\').', activeBox: 'hybBox4' },
+          { pill: '5. D_K(C)', title: 'КРОК 5 З 5 · Симетричне розшифрування даних', desc: 'Отримувач швидко розшифровує весь потік даних C за допомогою отриманого сеансового ключа K: M = D_K(C).', activeBox: 'hybBox5' }
+        ];
+
+        const hybPillsEl = document.getElementById('hybPills');
+        let curHyb = 0;
+        let hybTimer = null;
+
+        hybSteps.forEach((st, i) => {
+          const b = document.createElement('button');
+          b.type = 'button';
+          b.className = 'hyb-pill px-2 py-2 rounded-xl border font-bold transition cursor-pointer';
+          b.textContent = st.pill;
+          b.addEventListener('click', () => { curHyb = i; renderHyb(); });
+          hybPillsEl.appendChild(b);
+        });
+
+        function renderHyb() {
+          const st = hybSteps[curHyb];
+          document.getElementById('hybStepTitle').textContent = st.title;
+          document.getElementById('hybStepDesc').textContent = st.desc;
+
+          ['hybBox2', 'hybBox3', 'hybBox4', 'hybBox5'].forEach(id => {
+            const box = document.getElementById(id);
+            if (id === st.activeBox) {
+              box.setAttribute('stroke', 'var(--amber)');
+              box.setAttribute('stroke-width', '3.6');
+            } else {
+              box.setAttribute('stroke', id === 'hybBox3' ? 'var(--cyan)' : (id === 'hybBox5' ? 'var(--emerald)' : 'var(--sapphire)'));
+              box.setAttribute('stroke-width', '2');
+            }
+          });
+
+          hybPillsEl.querySelectorAll('.hyb-pill').forEach((p, idx) => {
+            if (idx === curHyb) {
+              p.style.background = 'var(--sapphire)'; p.style.color = '#fff'; p.style.borderColor = 'var(--sapphire)';
+            } else if (idx < curHyb) {
+              p.style.background = 'var(--emerald-bg)'; p.style.color = 'var(--emerald)'; p.style.borderColor = 'var(--emerald)';
+            } else {
+              p.style.background = 'var(--bg-inset)'; p.style.color = 'var(--text-muted)'; p.style.borderColor = 'var(--border-subtle)';
+            }
+          });
+        }
+        document.getElementById('hybPrev').addEventListener('click', () => { curHyb = (curHyb + 4) % 5; renderHyb(); });
+        document.getElementById('hybNext').addEventListener('click', () => { curHyb = (curHyb + 1) % 5; renderHyb(); });
+        document.getElementById('hybAuto').addEventListener('click', e => {
+          if (hybTimer) { clearInterval(hybTimer); hybTimer = null; e.target.textContent = '▶ Авто'; }
+          else {
+            e.target.textContent = '⏸ Пауза';
+            hybTimer = setInterval(() => { curHyb = (curHyb + 1) % 5; renderHyb(); }, 2000);
+          }
+        });
+        renderHyb();
+
+        // Protocol Cards (SET, SSL, TLS)
+        const protos = [
+          { name: 'SET', full: 'Secure Electronic Transaction', desc: 'Спеціалізований гібридний протокол захисту банківських карткових платежів із подвійним підписом.' },
+          { name: 'SSL', full: 'Secure Sockets Layer', desc: 'Історичний протокол захищеного зʼєднання між браузером і сервером (попередник TLS).' },
+          { name: 'TLS', full: 'Transport Layer Security', desc: 'Сучасний глобальний стандарт HTTPS: асиметричний обмін ключами + швидке симетричне шифрування трафіку.' }
+        ];
+        const protoCardsEl = document.getElementById('protoCards');
+        protos.forEach(p => {
+          const card = document.createElement('div');
+          card.className = 'cb-inset rounded-2xl p-4 space-y-1.5 border hover:border-blue-500 transition';
+          card.innerHTML = `
+            <div class="font-mono text-sm font-extrabold c-cyan">${p.name}</div>
+            <div class="text-[11px] font-bold c-primary">${p.full}</div>
+            <p class="text-xs c-secondary leading-relaxed">${p.desc}</p>
+          `;
+          protoCardsEl.appendChild(card);
+        });
+
+        /* 10. GLOSSARY (8 INTERACTIVE EXPANDABLE CARDS) */
+        const glossary = [
+          { icon: '🗺️', term: 'Секретна система', text: 'Математична модель, де кожному повідомленню M із множини можливих ставиться у відповідність криптограма E за допомогою ключа K.' },
+          { icon: '🕸️', term: 'Сітка Х. Фейстеля', text: 'Конструкція блокового шифру, де блок ділиться на дві половини, які по черзі перемішуються через функцію F і XOR. Шифрування і розшифрування ідентичні!' },
+          { icon: '🔒', term: 'Незворотна функція F', text: '«Одностороння мʼясорубка»: з фаршу мʼясо не відновиш (F⁻¹ не існує), але в сітці Фейстеля це не заважає точному розшифруванню завдяки XOR.' },
+          { icon: '💥', term: 'Розростання помилок', text: 'Ефект доміно в каналі звʼязку: 1 випадково спотворений біт шифротексту може зіпсувати цілий блок або сусідній блок при розшифруванні.' },
+          { icon: '🎈', term: 'Подрібнювальний шифр', text: 'Небажаний тип криптосистеми, у якому зашифроване повідомлення «роздувається» і стає значно більшим за обсягом, ніж відкритий текст.' },
+          { icon: '📈', term: 'Масштабування N(N−1)/2', text: 'Квадратичний вибух ключів у симетричних мережах: для 100 друзів потрібно 4 950 окремих секретних ключів, тоді як для асиметрії — лише 200 (2N).' },
+          { icon: '🎭', term: 'Атака підміни K_pub', text: 'Зловмисник непомітно підміняє відкритий ключ отримувача своїм, читає повідомлення і перешифровує його справжнім ключем отримувача.' },
+          { icon: '🏛️', term: 'PKI (Інфраструктура ключів)', text: '«Паспортний стіл» Інтернету: довірені центри (CA) видають цифрові сертифікати, що підтверджують, кому саме належить публічний ключ.' }
+        ];
+
+        const glossGrid = document.getElementById('glossaryGrid');
+        glossary.forEach(item => {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'cb-card rounded-2xl p-5 text-left cursor-pointer flex flex-col justify-between';
+          btn.innerHTML = `
+            <div class="flex items-center justify-between gap-2 w-full">
+              <span class="font-bold text-sm c-primary">${item.icon} ${item.term}</span>
+              <span class="g-arr font-mono text-xs c-sapphire transition-transform">▼</span>
+            </div>
+            <p class="g-body hidden mt-3 pt-3 border-t text-xs c-secondary leading-relaxed" style="border-color: var(--border-subtle);">${item.text}</p>
+          `;
+          btn.addEventListener('click', () => {
+            const body = btn.querySelector('.g-body');
+            const arr = btn.querySelector('.g-arr');
+            body.classList.toggle('hidden');
+            arr.style.transform = body.classList.contains('hidden') ? 'rotate(0deg)' : 'rotate(180deg)';
+          });
+          glossGrid.appendChild(btn);
+        });
+
+        /* 11. FINAL INTERACTIVE QUIZ (6 QUESTIONS) */
+        const quizData = [
+          {
+            q: '1. Чому сітка Х. Фейстеля залишається зворотною, навіть якщо її раундова функція F є незворотною?',
+            opts: [
+              'Тому що для розшифрування не потрібно обчислювати F⁻¹ — використовується той самий алгоритм із ключами у зворотному порядку, а F скорочується через XOR',
+              'Тому що функція F автоматично замінюється на просте додавання при розшифруванні',
+              'Тому що сітка Фейстеля працює лише зі зворотними функціями'
+            ],
+            ok: 0,
+            exp: 'Завдяки властивості XOR ((L ⊕ F) ⊕ F = L) обчислювати F⁻¹ не потрібно — ті самі апаратні/програмні блоки виконують і шифрування, і розшифрування.'
+          },
+          {
+            q: '2. У чому полягає головний недолік мережі Х. Фейстеля?',
+            opts: [
+              'Її неможливо реалізувати апаратно',
+              'У кожному раунді змінюється лише половина вхідного блоку, що вимагає більшої кількості циклів (8–32 раунди)',
+              'Вона завжди збільшує обсяг повідомлення вдвічі'
+            ],
+            ok: 1,
+            exp: 'За один раунд модифікується тільки одна половина (множина) блоку, тому для високої стійкості потрібно більше раундів.'
+          },
+          {
+            q: '3. Що означає показник ефективності «розростання кількості помилок»?',
+            opts: [
+              'Ситуацію, коли помилка в одній літері/біті при передаванні призводить до великої кількості помилок при розшифруванні тексту',
+              'Збільшення довжини ключа при кожному новому сеансі',
+              'Помилку програміста під час компіляції алгоритму'
+            ],
+            ok: 0,
+            exp: 'У певних режимах 1 пошкоджений біт у каналі викликає лавину помилок при розшифруванні, що призводить до втрати даних або повторної передачі.'
+          },
+          {
+            q: '4. Який механізм створено для подолання атаки підміни публічного ключа в асиметричних криптосистемах?',
+            opts: [
+              'Збільшення кількості раундів Фейстеля до 64',
+              'Інфраструктура публічних ключів (PKI), що ґрунтується на системі цифрових сертифікатів',
+              'Використання однакового пароля для всіх користувачів'
+            ],
+            ok: 1,
+            exp: 'PKI та цифрові сертифікати від довірених центрів (CA) однозначно засвідчують належність публічного ключа конкретному власнику.'
+          },
+          {
+            q: '5. Чому комбіновані криптосистеми поєднують асиметричний і симетричний алгоритми?',
+            opts: [
+              'Асиметричні системи в ~1000 разів повільніші, тому ними шифрують лише короткий сеансовий ключ K, а основний потік M — швидким симетричним шифром',
+              'Симетричні алгоритми не вміють шифрувати текст українською мовою',
+              'Щоб подвоїти розмір зашифрованого файлу'
+            ],
+            ok: 0,
+            exp: 'Гібридна схема дає водночас зручність розподілу ключів асиметрії та найвищу швидкодію симетричного шифрування.'
+          },
+          {
+            q: '6. Які популярні захищені протоколи, згадані в лекції, використовують комбіновані криптосистеми?',
+            opts: [
+              'HTTP, FTP, Telnet',
+              'SET, SSL, TLS',
+              'DNS, ARP, ICMP'
+            ],
+            ok: 1,
+            exp: 'Універсальність комбінованих криптосистем зробила їх основою захищених протоколів SET, SSL та TLS.'
+          }
+        ];
+
+        let qScore = 0, qAnswered = 0, qDone = {};
+        function renderQuiz() {
+          qScore = 0; qAnswered = 0; qDone = {};
+          document.getElementById('quizScore').textContent = 'Бали: 0 / 6';
+          document.getElementById('quizProgress').style.width = '0%';
+          const list = document.getElementById('quizList');
+          list.innerHTML = '';
+
+          quizData.forEach((item, qi) => {
+            const box = document.createElement('div');
+            box.className = 'cb-inset rounded-2xl p-5 space-y-3';
+            let optsHtml = '';
+            item.opts.forEach((opt, oi) => {
+              optsHtml += `<button type="button" data-q="${qi}" data-o="${oi}" class="q-opt w-full text-left px-4 py-3 rounded-xl border text-xs sm:text-sm c-primary transition cursor-pointer" style="background: var(--bg-card-solid); border-color: var(--border-subtle);">${opt}</button>`;
+            });
+            box.innerHTML = `
+              <div class="font-bold c-primary text-sm sm:text-base">${item.q}</div>
+              <div class="space-y-2">${optsHtml}</div>
+              <div id="qExp${qi}" class="hidden rounded-xl px-4 py-2.5 text-xs leading-relaxed"></div>
+            `;
+            list.appendChild(box);
+          });
+
+          list.querySelectorAll('.q-opt').forEach(btn => {
+            btn.addEventListener('click', () => {
+              const qi = parseInt(btn.dataset.q, 10);
+              const oi = parseInt(btn.dataset.o, 10);
+              if (qDone[qi]) return;
+              qDone[qi] = true;
+              qAnswered++;
+
+              const qObj = quizData[qi];
+              const isOk = oi === qObj.ok;
+              if (isOk) qScore++;
+
+              list.querySelectorAll(`.q-opt[data-q="${qi}"]`).forEach((sb, idx) => {
+                sb.disabled = true;
+                sb.style.cursor = 'default';
+                if (idx === qObj.ok) {
+                  sb.style.background = 'var(--emerald-bg)';
+                  sb.style.borderColor = 'var(--emerald)';
+                  sb.style.color = 'var(--emerald)';
+                  sb.style.fontWeight = '700';
+                } else if (idx === oi && !isOk) {
+                  sb.style.background = 'var(--rose-bg)';
+                  sb.style.borderColor = 'var(--rose)';
+                  sb.style.color = 'var(--rose)';
+                } else {
+                  sb.style.opacity = '0.45';
+                }
+              });
+
+              const exp = document.getElementById(`qExp${qi}`);
+              exp.classList.remove('hidden');
+              exp.className = `rounded-xl px-4 py-2.5 text-xs leading-relaxed ${isOk ? 'b-emerald' : 'b-rose'}`;
+              exp.innerHTML = `<strong>${isOk ? '✓ Правильно!' : '✗ Не зовсім.'}</strong> ${qObj.exp}`;
+              document.getElementById('quizScore').textContent = `Бали: ${qScore} / 6`;
+              document.getElementById('quizProgress').style.width = `${Math.round((qAnswered / quizData.length) * 100)}%`;
+            });
+          });
+        }
+        document.getElementById('quizReset').addEventListener('click', renderQuiz);
+        renderQuiz();
+
+      } catch (err) {
+        console.error('Lecture 6 init error:', err);
+      }
+    });
+  </script>
+  <!-- Спільний помічник курсу: прогрес, зміст, тест, навігація -->
+  <script src="../../assets/js/lecture-kit.min.js" defer></script>
+</body>
+</html>

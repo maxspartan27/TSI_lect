@@ -1,0 +1,1733 @@
+<!DOCTYPE html>
+<html lang="uk" class="scroll-smooth">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Лекція №4 (Пара №5): Шифрування даних. Загальні поняття | ТЗІ</title>
+  <!-- seo:start -->
+  <meta name="description" content="Криптологія, теорія Шеннона, безумовна та обчислювальна стійкість, інтервал єдиності.">
+  <meta property="og:type" content="article">
+  <meta property="og:title" content="Лекція №4. Шифрування даних. Загальні поняття">
+  <meta property="og:description" content="Криптологія, теорія Шеннона, безумовна та обчислювальна стійкість, інтервал єдиності.">
+  <meta property="og:locale" content="uk_UA">
+  <!-- seo:end -->
+  <link rel="icon" href="../../assets/img/icon.svg" type="image/svg+xml">
+  <link rel="preload" href="../../assets/fonts/inter-cyrillic-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="../../assets/fonts/fonts.css">
+  <style>
+    /* ================= THEME DESIGN TOKENS ================= */
+    :root {
+      --bg-main: #060b14;
+      --bg-elevated: #0b1320;
+      --bg-card: rgba(11, 19, 32, 0.86);
+      --bg-card-solid: #0d1626;
+      --bg-inset: #08101c;
+      --border-subtle: rgba(34, 211, 238, 0.14);
+      --border-strong: rgba(6, 182, 212, 0.48);
+
+      --text-primary: #f1f5f9;
+      --text-secondary: #94a3b8;
+      --text-muted: #64748b;
+
+      --cyan: #06b6d4;
+      --cyan-bright: #22d3ee;
+      --cyan-bg: rgba(6, 182, 212, 0.15);
+      --cyan-glow: rgba(34, 211, 238, 0.28);
+
+      --blue: #3b82f6;
+      --blue-bg: rgba(59, 130, 246, 0.15);
+
+      --emerald: #10b981;
+      --emerald-bg: rgba(16, 185, 129, 0.15);
+
+      --amber: #f59e0b;
+      --amber-bg: rgba(245, 158, 11, 0.16);
+
+      --rose: #f43f5e;
+      --rose-bg: rgba(244, 63, 94, 0.16);
+
+      --grid-line: rgba(34, 211, 238, 0.04);
+      --grid-major: rgba(59, 130, 246, 0.06);
+      --shadow-card: 0 16px 40px -14px rgba(0, 0, 0, 0.78);
+
+      --svg-surface: #0a1220;
+      --svg-surface-2: #112036;
+      --svg-stroke: #1e3a5f;
+      --svg-metal-1: #334155;
+      --svg-metal-2: #1e293b;
+      --code-bg: #040810;
+    }
+
+    html.light {
+      --bg-main: #f8fafc;
+      --bg-elevated: #ffffff;
+      --bg-card: rgba(255, 255, 255, 0.94);
+      --bg-card-solid: #ffffff;
+      --bg-inset: #f1f5f9;
+      --border-subtle: rgba(15, 23, 42, 0.1);
+      --border-strong: rgba(8, 145, 178, 0.45);
+
+      --text-primary: #0f172a;
+      --text-secondary: #475569;
+      --text-muted: #64748b;
+
+      --cyan: #0891b2;
+      --cyan-bright: #0e7490;
+      --cyan-bg: rgba(8, 145, 178, 0.1);
+      --cyan-glow: rgba(8, 145, 178, 0.16);
+
+      --blue: #2563eb;
+      --blue-bg: rgba(37, 99, 235, 0.1);
+
+      --emerald: #059669;
+      --emerald-bg: rgba(5, 150, 105, 0.11);
+
+      --amber: #d97706;
+      --amber-bg: rgba(217, 119, 6, 0.12);
+
+      --rose: #e11d48;
+      --rose-bg: rgba(225, 29, 72, 0.11);
+
+      --grid-line: rgba(15, 23, 42, 0.035);
+      --grid-major: rgba(8, 145, 178, 0.05);
+      --shadow-card: 0 12px 28px -10px rgba(15, 23, 42, 0.09);
+
+      --svg-surface: #f1f5f9;
+      --svg-surface-2: #e2e8f0;
+      --svg-stroke: #94a3b8;
+      --svg-metal-1: #cbd5e1;
+      --svg-metal-2: #94a3b8;
+      --code-bg: #0f172a;
+    }
+
+    /* ================= BASE & SURFACES ================= */
+    body {
+      background-color: var(--bg-main);
+      color: var(--text-primary);
+      background-image:
+        linear-gradient(var(--grid-major) 1px, transparent 1px),
+        linear-gradient(90deg, var(--grid-major) 1px, transparent 1px),
+        linear-gradient(var(--grid-line) 1px, transparent 1px),
+        linear-gradient(90deg, var(--grid-line) 1px, transparent 1px);
+      background-size: 120px 120px, 120px 120px, 24px 24px, 24px 24px;
+      transition: background-color 0.35s ease, color 0.35s ease;
+      overflow-x: hidden;
+    }
+
+    .q-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border-subtle);
+      box-shadow: var(--shadow-card);
+      backdrop-filter: blur(14px);
+      transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.25s ease, box-shadow 0.25s ease, background-color 0.35s ease;
+    }
+    .q-card:hover {
+      border-color: var(--border-strong);
+      box-shadow: 0 18px 42px -14px var(--cyan-glow), var(--shadow-card);
+    }
+
+    .q-inset {
+      background: var(--bg-inset);
+      border: 1px solid var(--border-subtle);
+      transition: background-color 0.35s ease, border-color 0.35s ease;
+    }
+
+    .c-primary { color: var(--text-primary); }
+    .c-secondary { color: var(--text-secondary); }
+    .c-muted { color: var(--text-muted); }
+    .c-cyan { color: var(--cyan-bright); }
+    .c-blue { color: var(--blue); }
+    .c-emerald { color: var(--emerald); }
+    .c-amber { color: var(--amber); }
+    .c-rose { color: var(--rose); }
+
+    .b-cyan { background: var(--cyan-bg); border: 1px solid color-mix(in srgb, var(--cyan) 42%, transparent); color: var(--cyan-bright); }
+    .b-blue { background: var(--blue-bg); border: 1px solid color-mix(in srgb, var(--blue) 42%, transparent); color: var(--blue); }
+    .b-emerald { background: var(--emerald-bg); border: 1px solid color-mix(in srgb, var(--emerald) 40%, transparent); color: var(--emerald); }
+    .b-amber { background: var(--amber-bg); border: 1px solid color-mix(in srgb, var(--amber) 42%, transparent); color: var(--amber); }
+    .b-rose { background: var(--rose-bg); border: 1px solid color-mix(in srgb, var(--rose) 42%, transparent); color: var(--rose); }
+
+    /* Nav Links */
+    .nav-link {
+      color: var(--text-secondary);
+      border: 1px solid transparent;
+      transition: all 0.22s ease;
+    }
+    .nav-link:hover { color: var(--text-primary); }
+    .nav-link.active {
+      color: var(--cyan-bright);
+      background: var(--cyan-bg);
+      border-color: var(--border-strong);
+    }
+
+    /* Scroll Reveal */
+    .reveal {
+      opacity: 0;
+      transform: translateY(24px);
+      transition: opacity 0.65s cubic-bezier(0.22, 1, 0.36, 1), transform 0.65s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .reveal.visible {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    /* Formula Block */
+    .formula-box {
+      background: var(--bg-inset);
+      border: 1px solid var(--border-strong);
+      box-shadow: inset 0 0 24px -10px var(--cyan-glow);
+    }
+
+    /* ================= SVG ANIMATIONS ================= */
+    @keyframes spinCW { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+    @keyframes spinCCW { from { transform: rotate(360deg); } to { transform: rotate(0deg); } }
+    @keyframes dashFlow { to { stroke-dashoffset: -48; } }
+    @keyframes crystalPulse {
+      0%, 100% { filter: drop-shadow(0 0 10px rgba(34, 211, 238, 0.45)); opacity: 0.92; }
+      50% { filter: drop-shadow(0 0 26px rgba(6, 182, 212, 0.95)); opacity: 1; }
+    }
+    @keyframes tapeSlide {
+      from { transform: translateX(0px); }
+      to { transform: translateX(-48px); }
+    }
+    @keyframes floatY {
+      0%, 100% { transform: translateY(0px); }
+      50% { transform: translateY(-5px); }
+    }
+
+    .orbit-cw { transform-box: fill-box; transform-origin: center; animation: spinCW 22s linear infinite; }
+    .orbit-ccw { transform-box: fill-box; transform-origin: center; animation: spinCCW 15s linear infinite; }
+    .reel-spin { transform-box: fill-box; transform-origin: center; animation: spinCW 9s linear infinite; }
+    .stream-fast { stroke-dasharray: 8 8; animation: dashFlow 1.05s linear infinite; }
+    .stream-med { stroke-dasharray: 6 10; animation: dashFlow 1.9s linear infinite; }
+    .crystal-glow { animation: crystalPulse 3s ease-in-out infinite; }
+    .tape-move { animation: tapeSlide 2.2s linear infinite; }
+    .float-slow { animation: floatY 4.4s ease-in-out infinite; }
+
+    /* Custom Scrollbar */
+    ::-webkit-scrollbar { width: 8px; height: 8px; }
+    ::-webkit-scrollbar-track { background: var(--bg-main); }
+    ::-webkit-scrollbar-thumb { background: var(--svg-stroke); border-radius: 999px; }
+    ::-webkit-scrollbar-thumb:hover { background: var(--cyan); }
+  </style>
+  <link rel="stylesheet" href="../../assets/lecture/tw/lecture-04.css">
+  <link rel="stylesheet" href="../../assets/lecture/fx.min.css">
+  <link rel="stylesheet" href="../../assets/lecture/scenes.min.css">
+  <link rel="stylesheet" href="../../assets/lecture/reader.min.css">
+</head>
+<body class="font-sans antialiased">
+
+  <!-- TOP READING PROGRESS BAR -->
+  <div class="fixed top-0 left-0 w-full h-1 z-50" style="background: var(--border-subtle);">
+    <div id="readingProgress" class="h-full w-0 transition-all duration-100" style="background: linear-gradient(90deg, var(--cyan), var(--blue), var(--emerald));"></div>
+  </div>
+
+  <!-- STICKY NAVIGATION -->
+  <header class="sticky top-1 z-40 max-w-7xl mx-auto px-4 sm:px-6 pt-3">
+    <nav class="q-card rounded-2xl px-4 py-2.5 flex items-center justify-between gap-3">
+      <a href="#hero" class="flex items-center gap-2.5 shrink-0 group">
+        <span class="w-9 h-9 rounded-xl flex items-center justify-center font-mono font-extrabold text-sm text-white shadow-lg transition-transform group-hover:scale-105" style="background: linear-gradient(135deg, var(--cyan), var(--blue));">
+          04
+        </span>
+        <div class="leading-tight">
+          <div class="text-[11px] font-mono uppercase tracking-wider c-cyan font-bold">ТЗІ · Пара №5</div>
+          <div class="text-sm font-extrabold c-primary">Шифрування даних</div>
+        </div>
+      </a>
+
+      <!-- Desktop Links -->
+      <div class="hidden xl:flex items-center gap-1 text-xs font-semibold">
+        <a href="#sec-01" class="nav-link px-2.5 py-1.5 rounded-xl">1. Криптологія</a>
+        <a href="#sec-02" class="nav-link px-2.5 py-1.5 rounded-xl">2. Теорія Шеннона</a>
+        <a href="#sec-03" class="nav-link px-2.5 py-1.5 rounded-xl">3. One-Time Pad</a>
+        <a href="#sec-04" class="nav-link px-2.5 py-1.5 rounded-xl">4. n₀ та W(n)</a>
+        <a href="#sec-05" class="nav-link px-2.5 py-1.5 rounded-xl">5. Словник</a>
+        <a href="#sec-06" class="nav-link px-2.5 py-1.5 rounded-xl">6. Квіз</a>
+      </div>
+
+      <!-- Right Controls -->
+      <div class="flex items-center gap-2">
+        <span class="hidden md:inline-block text-[11px] font-mono px-2.5 py-1 rounded-lg b-cyan font-semibold">Микола Пошивак</span>
+
+        <!-- Theme Switcher -->
+        <button id="themeToggle" type="button" aria-label="Перемкнути темну або світлу тему" title="Перемкнути тему"
+          class="relative w-14 h-8 rounded-full p-1 flex items-center justify-between border transition-all duration-300 cursor-pointer"
+          style="background: var(--bg-inset); border-color: var(--border-strong);">
+          <span class="text-xs pl-1 select-none" aria-hidden="true">🌙</span>
+          <span class="text-xs pr-1 select-none" aria-hidden="true">☀️</span>
+          <span id="themeKnob" class="absolute left-1 top-1 w-6 h-6 rounded-full shadow-md transition-transform duration-300 flex items-center justify-center text-[11px] text-white"
+            style="background: var(--cyan);">☾</span>
+        </button>
+
+        <button id="mobileMenuBtn" type="button" class="xl:hidden p-2 rounded-xl border c-primary cursor-pointer" style="border-color: var(--border-subtle);" aria-label="Меню">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16"/></svg>
+        </button>
+      </div>
+    </nav>
+
+    <!-- Mobile Dropdown -->
+    <div id="mobileMenu" class="hidden xl:hidden mt-2 q-card rounded-2xl p-3 grid grid-cols-2 gap-2 text-xs font-semibold">
+      <a href="#sec-01" class="mobile-nav-item px-3 py-2 rounded-xl q-inset c-primary">1. Криптологія & HW/SW</a>
+      <a href="#sec-02" class="mobile-nav-item px-3 py-2 rounded-xl q-inset c-primary">2. Теорія К. Шеннона</a>
+      <a href="#sec-03" class="mobile-nav-item px-3 py-2 rounded-xl q-inset c-primary">3. Безумовна стійкість (OTP)</a>
+      <a href="#sec-04" class="mobile-nav-item px-3 py-2 rounded-xl q-inset c-primary">4. Інтервал n₀ & W(n)</a>
+      <a href="#sec-05" class="mobile-nav-item px-3 py-2 rounded-xl q-inset c-primary">5. Словник понять</a>
+      <a href="#sec-06" class="mobile-nav-item px-3 py-2 rounded-xl b-cyan text-center">6. Квіз (6 питань)</a>
+    </div>
+  </header>
+
+  <main class="max-w-7xl mx-auto px-4 sm:px-6 pb-24">
+
+    <!-- ==================== HERO SECTION ==================== -->
+    <section id="hero" class="pt-10 sm:pt-14 pb-12">
+      <div class="grid lg:grid-cols-12 gap-8 items-center">
+        <!-- Left Content -->
+        <div class="lg:col-span-7 space-y-6">
+          <div class="flex flex-wrap gap-2">
+            <span class="inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-mono font-bold b-cyan">
+              <span class="w-2 h-2 rounded-full animate-ping" style="background: var(--cyan-bright);"></span>
+              Технології захисту інформації • Лекція №4 (Пара №5)
+            </span>
+          </div>
+
+          <h1 class="text-3xl sm:text-5xl font-extrabold tracking-tight leading-[1.12] c-primary">
+            Шифрування даних.
+            <span class="block mt-1.5 bg-clip-text text-transparent" style="background-image: linear-gradient(90deg, var(--cyan-bright), var(--blue), var(--emerald));">
+              Загальні поняття
+            </span>
+          </h1>
+
+          <p class="c-secondary text-base sm:text-lg leading-relaxed max-w-2xl">
+            Від тайнопису до математичної теорії Клода Шеннона: криптологія, безумовна та обчислювальна стійкість, інтервал єдиності та робоча характеристика шифру.
+          </p>
+
+          <!-- Meta Bar -->
+          <div class="flex flex-wrap items-center gap-2 text-xs font-mono">
+            <span class="px-3 py-1.5 rounded-xl q-inset c-primary font-semibold">👨‍🏫 Викладач: <strong class="c-cyan">Микола Пошивак</strong></span>
+            <span class="px-3 py-1.5 rounded-xl b-blue font-bold">4 інтерактивні лабораторії</span>
+            <a href="#sec-05" class="px-3 py-1.5 rounded-xl b-emerald font-bold hover:opacity-85 transition">Словник «Простою мовою»</a>
+            <a href="#sec-06" class="px-3 py-1.5 rounded-xl b-amber font-bold hover:opacity-85 transition">🎯 Квіз (6)</a>
+          </div>
+
+          <!-- Quick Lab Jumps -->
+          <div class="grid sm:grid-cols-2 gap-2.5 pt-1 text-xs">
+            <a href="#lab-1" class="q-card rounded-xl p-3 flex items-center gap-2.5 group">
+              <span class="font-mono font-bold px-2 py-1 rounded-lg b-cyan">01</span>
+              <span class="font-semibold c-primary group-hover:c-cyan transition">Апаратна vs Програмна реалізація</span>
+            </a>
+            <a href="#lab-2" class="q-card rounded-xl p-3 flex items-center gap-2.5 group">
+              <span class="font-mono font-bold px-2 py-1 rounded-lg b-emerald">02</span>
+              <span class="font-semibold c-primary group-hover:c-emerald transition">Жива лабораторія One-Time Pad (mod 33)</span>
+            </a>
+            <a href="#lab-3" class="q-card rounded-xl p-3 flex items-center gap-2.5 group">
+              <span class="font-mono font-bold px-2 py-1 rounded-lg b-amber">03</span>
+              <span class="font-semibold c-primary group-hover:c-amber transition">Калькулятор інтервалу єдиності n₀</span>
+            </a>
+            <a href="#lab-4" class="q-card rounded-xl p-3 flex items-center gap-2.5 group">
+              <span class="font-mono font-bold px-2 py-1 rounded-lg b-blue">04</span>
+              <span class="font-semibold c-primary group-hover:c-blue transition">Графік робочої характеристики W(n)</span>
+            </a>
+          </div>
+        </div>
+
+        <!-- Right Animated SVG: Shannon Cyber-Crystal -->
+        <div class="lg:col-span-5">
+          <div class="q-card rounded-3xl p-5 sm:p-6 relative overflow-hidden">
+            <div class="flex items-center justify-between text-[11px] font-mono c-muted mb-2">
+              <span>SHANNON CRYSTAL // 1949</span>
+              <span class="c-cyan font-bold">C = Fᵢ(M) · H(K)</span>
+            </div>
+
+            <svg viewBox="0 0 420 390" class="w-full h-auto" role="img" aria-label="Анімований криптографічний кристал Шеннона">
+              <defs>
+                <radialGradient id="shannonGlow" cx="50%" cy="50%" r="50%">
+                  <stop offset="0%" stop-color="#22d3ee" stop-opacity="0.45" />
+                  <stop offset="55%" stop-color="#3b82f6" stop-opacity="0.14" />
+                  <stop offset="100%" stop-color="#060b14" stop-opacity="0" />
+                </radialGradient>
+                <linearGradient id="metalRing" x1="0%" y1="0%" x2="100%" y2="100%">
+                  <stop offset="0%" style="stop-color: var(--cyan-bright);" />
+                  <stop offset="50%" style="stop-color: var(--svg-metal-1);" />
+                  <stop offset="100%" style="stop-color: var(--blue);" />
+                </linearGradient>
+              </defs>
+
+              <!-- Background Radial Energy -->
+              <circle cx="210" cy="195" r="162" fill="url(#shannonGlow)" />
+
+              <!-- Outer Bit-Stream Axes -->
+              <line x1="18" y1="195" x2="402" y2="195" stroke="var(--svg-stroke)" stroke-opacity="0.35" stroke-dasharray="4 6" />
+              <line x1="210" y1="18" x2="210" y2="372" stroke="var(--svg-stroke)" stroke-opacity="0.35" stroke-dasharray="4 6" />
+
+              <!-- Outer Rotating Metallic Ring (CW) -->
+              <g class="orbit-cw">
+                <circle cx="210" cy="195" r="148" fill="none" stroke="url(#metalRing)" stroke-width="5" stroke-opacity="0.7" stroke-dasharray="42 14 12 14" />
+                <circle cx="210" cy="195" r="134" fill="none" stroke="var(--cyan)" stroke-opacity="0.35" stroke-width="1.5" stroke-dasharray="6 8" />
+                <!-- Bit Pulses on Orbit -->
+                <circle cx="210" cy="47" r="6" fill="var(--cyan-bright)" />
+                <circle cx="358" cy="195" r="6" fill="var(--emerald)" />
+                <circle cx="210" cy="343" r="6" fill="var(--blue)" />
+                <circle cx="62" cy="195" r="6" fill="var(--amber)" />
+              </g>
+
+              <!-- Elliptical Gyroscope Rings (CCW) -->
+              <g class="orbit-ccw">
+                <ellipse cx="210" cy="195" rx="122" ry="62" fill="none" stroke="var(--cyan-bright)" stroke-width="2" stroke-opacity="0.65" transform="rotate(30 210 195)" />
+                <ellipse cx="210" cy="195" rx="122" ry="62" fill="none" stroke="var(--blue)" stroke-width="2" stroke-opacity="0.65" transform="rotate(-30 210 195)" />
+                <circle cx="316" cy="256" r="5" fill="var(--cyan-bright)" />
+                <circle cx="104" cy="134" r="5" fill="var(--amber)" />
+              </g>
+
+              <!-- Central Faceted Shannon Crystal -->
+              <g class="float-slow crystal-glow">
+                <!-- Outer Hexagon -->
+                <polygon points="210,104 286,149 286,241 210,286 134,241 134,149"
+                         fill="var(--svg-surface-2)" fill-opacity="0.92" stroke="var(--cyan-bright)" stroke-width="2.6" />
+                <!-- Crystal Facets -->
+                <polygon points="210,104 286,149 210,195" fill="var(--cyan-bg)" stroke="var(--cyan)" stroke-width="1.2" />
+                <polygon points="210,104 134,149 210,195" fill="var(--blue-bg)" stroke="var(--cyan)" stroke-width="1.2" />
+                <polygon points="134,149 134,241 210,195" fill="var(--cyan-bg)" stroke="var(--blue)" stroke-width="1.2" />
+                <polygon points="286,149 286,241 210,195" fill="var(--blue-bg)" stroke="var(--blue)" stroke-width="1.2" />
+                <polygon points="210,286 134,241 210,195" fill="var(--emerald-bg)" stroke="var(--cyan)" stroke-width="1.2" />
+                <polygon points="210,286 286,241 210,195" fill="var(--cyan-bg)" stroke="var(--cyan)" stroke-width="1.2" />
+                <!-- Inner Pulsing Core -->
+                <polygon points="210,148 250,172 250,218 210,242 170,218 170,172"
+                         fill="var(--svg-surface)" stroke="var(--cyan-bright)" stroke-width="2" />
+                <text x="210" y="191" text-anchor="middle" fill="var(--cyan-bright)" font-family="JetBrains Mono" font-size="13" font-weight="800">C = Fᵢ(M)</text>
+                <text x="210" y="210" text-anchor="middle" fill="var(--text-secondary)" font-family="JetBrains Mono" font-size="9.5" font-weight="700">n₀ = H(K)/D</text>
+              </g>
+
+              <text x="210" y="376" text-anchor="middle" fill="var(--text-muted)" font-family="JetBrains Mono" font-size="10">
+                CRYPTOLOGY · ENTROPY · ONE-TIME PAD · W(n)
+              </text>
+            </svg>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== SECTION 1: CRYPTOLOGY & IMPLEMENTATION ==================== -->
+    <section id="sec-01" class="pt-14 space-y-8 reveal">
+      <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-3 pb-4 border-b" style="border-color: var(--border-subtle);">
+        <div>
+          <span class="font-mono text-xs uppercase tracking-widest c-cyan font-bold">Розділ 01</span>
+          <h2 class="text-2xl sm:text-3xl font-extrabold c-primary mt-1">Криптологія, термінологія та реалізація захисту</h2>
+        </div>
+        <span class="font-mono text-xs c-muted">cryptos (грец.) = «таємниця»</span>
+      </div>
+
+      <!-- Relevance + Historical Dilemma -->
+      <div class="grid lg:grid-cols-12 gap-6">
+        <div class="lg:col-span-6 q-card rounded-2xl p-6 space-y-3">
+          <div class="font-mono text-xs font-bold c-cyan uppercase">Актуальність та етимологія</div>
+          <p class="text-sm c-secondary leading-relaxed">
+            Через поширення комп'ютерних систем, локальних і глобальних мереж передаються величезні обсяги інформації <strong class="c-primary">державного, військового, комерційного та приватного характеру</strong>. Усі завдання її захисту покликана вирішувати <strong class="c-cyan">криптографія</strong> (від грец. <em>cryptos</em> — «таємниця», тобто <em>тайнопис</em>).
+          </p>
+          <p class="text-xs sm:text-sm c-secondary leading-relaxed">
+            Початкове завдання криптографії — приховування змісту переданої або збереженої інформації.
+          </p>
+        </div>
+
+        <div class="lg:col-span-6 q-card rounded-2xl p-6 space-y-3">
+          <div class="font-mono text-xs font-bold c-amber uppercase">Історична дилема шифрів</div>
+          <p class="text-sm c-secondary leading-relaxed">
+            Тривалий час шифрування виконувалося вручну й вважалося радше <strong class="c-primary">мистецтвом</strong>, ніж наукою. Існували два протилежні погляди:
+          </p>
+          <div class="grid sm:grid-cols-2 gap-3 text-xs">
+            <div class="q-inset rounded-xl p-3 border-l-4" style="border-left-color: var(--emerald);">
+              <strong class="c-emerald block mb-1">Погляд 1 (Абсолют)</strong>
+              <span class="c-secondary">Можна створити ідеальний шифр, який неможливо розкрити.</span>
+            </div>
+            <div class="q-inset rounded-xl p-3 border-l-4" style="border-left-color: var(--rose);">
+              <strong class="c-rose block mb-1">Погляд 2 (Скепсис)</strong>
+              <span class="c-secondary">Будь-яку «загадку», створену людиною, може розгадати інша людина.</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Animated SVG Diagram: Anatomy of Cryptology -->
+      <div class="q-card rounded-3xl p-5 sm:p-6">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+          <span class="font-mono text-xs font-bold c-cyan uppercase">Схема 01 · Анатомія Криптології</span>
+          <span class="font-mono text-[11px] c-muted">Дві взаємодоповнюючі частини однієї науки про шифри</span>
+        </div>
+        <div class="overflow-x-auto">
+          <svg viewBox="0 0 820 185" class="w-full min-w-[600px] h-auto" role="img" aria-label="Анімована діаграма Анатомія Криптології">
+            <!-- Root Node -->
+            <rect x="285" y="10" width="250" height="46" rx="12" fill="var(--svg-surface-2)" stroke="var(--cyan-bright)" stroke-width="2.2" />
+            <text x="410" y="38" text-anchor="middle" fill="var(--cyan-bright)" font-family="JetBrains Mono" font-size="14" font-weight="800">КРИПТОЛОГІЯ (Наука про шифри)</text>
+
+            <!-- Animated Branches -->
+            <path d="M 360 56 V 82 H 195 V 104" fill="none" stroke="var(--emerald)" stroke-width="2.4" class="stream-fast" />
+            <path d="M 460 56 V 82 H 625 V 104" fill="none" stroke="var(--rose)" stroke-width="2.4" class="stream-fast" />
+            <!-- Mutual Interaction Line -->
+            <line x1="365" y1="140" x2="455" y2="140" stroke="var(--amber)" stroke-width="2" class="stream-med" />
+            <text x="410" y="132" text-anchor="middle" fill="var(--amber)" font-family="JetBrains Mono" font-size="9.5" font-weight="700">⇄ Доповнюють</text>
+
+            <!-- Left: Cryptography -->
+            <rect x="30" y="104" width="335" height="72" rx="14" fill="var(--svg-surface)" stroke="var(--emerald)" stroke-width="2.2" />
+            <text x="197" y="131" text-anchor="middle" fill="var(--emerald)" font-family="JetBrains Mono" font-size="13" font-weight="800">КРИПТОГРАФІЯ (Щит)</text>
+            <text x="197" y="153" text-anchor="middle" fill="var(--text-secondary)" font-family="Inter" font-size="11">Перетворення інформації у незрозумілу для сторонніх форму</text>
+
+            <!-- Right: Cryptanalysis -->
+            <rect x="455" y="104" width="335" height="72" rx="14" fill="var(--svg-surface)" stroke="var(--rose)" stroke-width="2.2" />
+            <text x="622" y="131" text-anchor="middle" fill="var(--rose)" font-family="JetBrains Mono" font-size="13" font-weight="800">КРИПТОАНАЛІЗ (Меч)</text>
+            <text x="622" y="153" text-anchor="middle" fill="var(--text-secondary)" font-family="Inter" font-size="11">Наука пошуку «розгадки» та подолання криптозахисту</text>
+          </svg>
+        </div>
+      </div>
+
+      <!-- 3 Core Terms Comparison -->
+      <div class="grid md:grid-cols-3 gap-5">
+        <div class="q-card rounded-2xl p-6 space-y-2.5 border-t-4" style="border-top-color: var(--cyan);">
+          <div class="flex items-center justify-between">
+            <span class="font-mono text-xs font-bold px-2.5 py-1 rounded-lg b-cyan">Шифрування</span>
+            <span class="text-xl">🔒</span>
+          </div>
+          <h3 class="text-lg font-extrabold c-primary">Encryption</h3>
+          <p class="text-sm c-secondary leading-relaxed">Процес криптографічного перетворення відкритого тексту у незрозумілу для сторонніх осіб форму (шифрограму).</p>
+        </div>
+
+        <div class="q-card rounded-2xl p-6 space-y-2.5 border-t-4" style="border-top-color: var(--emerald);">
+          <div class="flex items-center justify-between">
+            <span class="font-mono text-xs font-bold px-2.5 py-1 rounded-lg b-emerald">Розшифрування</span>
+            <span class="text-xl">🔑</span>
+          </div>
+          <h3 class="text-lg font-extrabold c-primary">Decryption (З ключем)</h3>
+          <p class="text-sm c-secondary leading-relaxed">Зворотне перетворення шифрограми у зрозумілу форму для отримувача <strong class="c-emerald">зі знанням секретного ключа</strong>.</p>
+        </div>
+
+        <div class="q-card rounded-2xl p-6 space-y-2.5 border-t-4" style="border-top-color: var(--rose);">
+          <div class="flex items-center justify-between">
+            <span class="font-mono text-xs font-bold px-2.5 py-1 rounded-lg b-rose">Дешифрування</span>
+            <span class="text-xl">🕵️</span>
+          </div>
+          <h3 class="text-lg font-extrabold c-primary">Deciphering (Без ключа!)</h3>
+          <p class="text-sm c-secondary leading-relaxed">Розкриття зашифрованого повідомлення <strong class="c-rose">БЕЗ знання секретного ключа</strong> — головна задача криптоаналітика.</p>
+        </div>
+      </div>
+
+      <!-- INTERACTIVE #1: HARDWARE VS SOFTWARE COMPARATOR -->
+      <div id="lab-1" class="q-card rounded-3xl p-6 sm:p-8" style="border-color: var(--border-strong);">
+        <div class="mb-6">
+          <span class="font-mono text-xs uppercase tracking-wider c-cyan font-bold">Інтерактив №1 · Реалізація криптозахисту</span>
+          <h3 class="text-xl sm:text-2xl font-extrabold c-primary mt-0.5">Порівнятор: Апаратна vs Програмна реалізація</h3>
+          <p class="text-xs sm:text-sm c-secondary mt-1">Оберіть загальний режим або реальний інженерний кейс, щоб побачити оптимальний баланс характеристик.</p>
+        </div>
+
+        <div id="hwCases" class="flex flex-wrap gap-2 mb-6 font-mono text-xs"></div>
+
+        <div class="grid lg:grid-cols-12 gap-6 items-center">
+          <!-- 4 Animated Dual Bars -->
+          <div class="lg:col-span-7 q-inset rounded-2xl p-5 space-y-4 font-mono text-xs" id="hwBarsContainer"></div>
+
+          <!-- Verdict Card -->
+          <div class="lg:col-span-5 space-y-4">
+            <div class="q-inset rounded-2xl p-5 space-y-2.5">
+              <div class="flex items-center justify-between gap-2">
+                <span class="font-mono text-[11px] c-muted uppercase">Рекомендація</span>
+                <span id="hwRecBadge" class="px-2.5 py-1 rounded-lg font-mono text-xs font-bold b-cyan">АПАРАТНА</span>
+              </div>
+              <h4 id="hwCaseTitle" class="text-lg font-extrabold c-primary">Загальне порівняння</h4>
+              <p id="hwCaseDesc" class="text-xs sm:text-sm c-secondary leading-relaxed"></p>
+            </div>
+            <div class="rounded-2xl p-4 b-blue text-xs leading-relaxed">
+              <strong>Головне правило:</strong> апаратна реалізація суттєво дорожча, але дає максимальну <strong class="c-primary">продуктивність і захищеність</strong>; програмна — <strong class="c-primary">практичніша, дешевша та гнучкіша</strong> в оновленні.
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== SECTION 2: SHANNON'S THEORY (1945/1949) ==================== -->
+    <section id="sec-02" class="pt-16 space-y-8 reveal">
+      <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-3 pb-4 border-b" style="border-color: var(--border-subtle);">
+        <div>
+          <span class="font-mono text-xs uppercase tracking-widest c-blue font-bold">Розділ 02</span>
+          <h2 class="text-2xl sm:text-3xl font-extrabold c-primary mt-1">Теорія зв'язку в секретних системах Клода Шеннона</h2>
+        </div>
+        <span class="font-mono text-xs c-muted">1945 (секретна доповідь) → 1949 (публікація)</span>
+      </div>
+
+      <!-- History + Entropy & Bit -->
+      <div class="grid lg:grid-cols-3 gap-5">
+        <div class="q-card rounded-2xl p-6 space-y-2.5">
+          <span class="font-mono text-xs font-bold px-2.5 py-1 rounded-lg b-cyan inline-block">1945 / 1949</span>
+          <h3 class="text-base font-extrabold c-primary">Початок наукової криптографії</h3>
+          <p class="text-xs sm:text-sm c-secondary leading-relaxed">
+            Клод Елвуд Шеннон у секретній доповіді <em>«Математична теорія криптографії»</em> (1945, розсекречена у 1949 як <em>«Теорія зв'язку в секретних системах»</em>) перетворив тайнопис на точну науку. Початкова мета — оптимізація телефонних і телеграфних ліній.
+          </p>
+        </div>
+
+        <div class="q-card rounded-2xl p-6 space-y-2.5">
+          <span class="font-mono text-xs font-bold px-2.5 py-1 rounded-lg b-amber inline-block">Ентропія H</span>
+          <h3 class="text-base font-extrabold c-primary">Міра невизначеності</h3>
+          <p class="text-xs sm:text-sm c-secondary leading-relaxed">
+            У роботах 1948–1949 рр. Шеннон визначив кількість інформації через <strong class="c-primary">ентропію</strong> — величину з термодинаміки та статистичної фізики, яка вимірює ступінь розупорядкованості системи.
+          </p>
+        </div>
+
+        <div class="q-card rounded-2xl p-6 space-y-2.5">
+          <span class="font-mono text-xs font-bold px-2.5 py-1 rounded-lg b-emerald inline-block">Біт (Bit)</span>
+          <h3 class="text-base font-extrabold c-primary">Одиниця інформації</h3>
+          <p class="text-xs sm:text-sm c-secondary leading-relaxed">
+            Одиниця інформації — <strong class="c-emerald">біт</strong> — це кількість інформації, необхідна для однозначного вибору з <strong class="c-primary">двох рівноймовірних варіантів</strong> (наприклад, «0» або «1», «орел» або «решка»).
+          </p>
+        </div>
+      </div>
+
+      <!-- Mathematical Model + Interactive Flow SVG -->
+      <div class="q-card rounded-3xl p-6 sm:p-8 space-y-6">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <span class="font-mono text-xs font-bold c-cyan uppercase">Математична модель шифрування за Шенноном</span>
+            <h3 class="text-xl font-extrabold c-primary mt-0.5">Оборотне відображення M → C → M</h3>
+          </div>
+          <span class="font-mono text-xs px-3 py-1 rounded-lg b-emerald font-bold">Fᵢ · Fᵢ⁻¹ = I</span>
+        </div>
+
+        <!-- Animated Flow SVG -->
+        <div class="q-inset rounded-2xl p-4 overflow-x-auto">
+          <svg viewBox="0 0 860 155" class="w-full min-w-[660px] h-auto" role="img" aria-label="Схема відображення M -> Fi -> C -> Fi^-1 -> M">
+            <!-- Main flow lines -->
+            <line x1="130" y1="68" x2="215" y2="68" stroke="var(--cyan-bright)" stroke-width="2.5" class="stream-fast" />
+            <line x1="345" y1="68" x2="395" y2="68" stroke="var(--blue)" stroke-width="2.5" class="stream-fast" />
+            <line x1="515" y1="68" x2="565" y2="68" stroke="var(--blue)" stroke-width="2.5" class="stream-fast" />
+            <line x1="695" y1="68" x2="735" y2="68" stroke="var(--emerald)" stroke-width="2.5" class="stream-fast" />
+
+            <!-- Key Source arrows -->
+            <path d="M 455 128 H 280 V 104" fill="none" stroke="var(--amber)" stroke-width="2" stroke-dasharray="5 5" />
+            <path d="M 455 128 H 630 V 104" fill="none" stroke="var(--amber)" stroke-width="2" stroke-dasharray="5 5" />
+            <rect x="345" y="114" width="220" height="28" rx="8" fill="var(--amber-bg)" stroke="var(--amber)" stroke-width="1.6" />
+            <text x="455" y="132" text-anchor="middle" fill="var(--amber)" font-family="JetBrains Mono" font-size="10.5" font-weight="800">Джерело ключів: F₁…Fₙ (p₁…pₙ)</text>
+
+            <!-- M -->
+            <rect x="18" y="36" width="112" height="64" rx="12" fill="var(--svg-surface)" stroke="var(--cyan)" stroke-width="2" />
+            <text x="74" y="64" text-anchor="middle" fill="var(--cyan-bright)" font-family="JetBrains Mono" font-size="16" font-weight="800">M</text>
+            <text x="74" y="84" text-anchor="middle" fill="var(--text-secondary)" font-family="Inter" font-size="10">Відкритий текст</text>
+
+            <!-- Fi -->
+            <rect x="215" y="32" width="130" height="72" rx="14" fill="var(--svg-surface-2)" stroke="var(--cyan-bright)" stroke-width="2.2" />
+            <text x="280" y="62" text-anchor="middle" fill="var(--cyan-bright)" font-family="JetBrains Mono" font-size="15" font-weight="800">Fᵢ(M)</text>
+            <text x="280" y="84" text-anchor="middle" fill="var(--text-secondary)" font-family="Inter" font-size="10">Шифрування</text>
+
+            <!-- C -->
+            <rect x="395" y="36" width="120" height="64" rx="12" fill="var(--blue-bg)" stroke="var(--blue)" stroke-width="2.2" />
+            <text x="455" y="64" text-anchor="middle" fill="var(--blue)" font-family="JetBrains Mono" font-size="16" font-weight="800">C</text>
+            <text x="455" y="84" text-anchor="middle" fill="var(--text-primary)" font-family="Inter" font-size="10">Шифрограма</text>
+
+            <!-- Fi^-1 -->
+            <rect x="565" y="32" width="130" height="72" rx="14" fill="var(--svg-surface-2)" stroke="var(--emerald)" stroke-width="2.2" />
+            <text x="630" y="62" text-anchor="middle" fill="var(--emerald)" font-family="JetBrains Mono" font-size="15" font-weight="800">Fᵢ⁻¹(C)</text>
+            <text x="630" y="84" text-anchor="middle" fill="var(--text-secondary)" font-family="Inter" font-size="10">Розшифрування</text>
+
+            <!-- M out -->
+            <rect x="735" y="36" width="112" height="64" rx="12" fill="var(--emerald-bg)" stroke="var(--emerald)" stroke-width="2" />
+            <text x="791" y="64" text-anchor="middle" fill="var(--emerald)" font-family="JetBrains Mono" font-size="16" font-weight="800">M</text>
+            <text x="791" y="84" text-anchor="middle" fill="var(--text-primary)" font-family="Inter" font-size="10">Точний оригінал</text>
+          </svg>
+        </div>
+
+        <!-- Formulas Grid -->
+        <div class="grid md:grid-cols-3 gap-4 font-mono">
+          <div class="formula-box rounded-2xl p-4 space-y-1.5">
+            <div class="text-[11px] c-muted uppercase">Шифрування</div>
+            <div class="text-lg font-extrabold c-cyan">C = Fᵢ(M)</div>
+            <p class="text-xs font-sans c-secondary">Індекс <em>i</em> відповідає конкретному ключу, обраному джерелом ключів.</p>
+          </div>
+          <div class="formula-box rounded-2xl p-4 space-y-1.5">
+            <div class="text-[11px] c-muted uppercase">Умова однозначності</div>
+            <div class="text-lg font-extrabold c-emerald">M = Fᵢ⁻¹(C), Fᵢ·Fᵢ⁻¹ = I</div>
+            <p class="text-xs font-sans c-secondary">Для кожного Fᵢ існує єдине обернене відображення; <strong>I</strong> — тотожне перетворення.</p>
+          </div>
+          <div class="formula-box rounded-2xl p-4 space-y-1.5">
+            <div class="text-[11px] c-muted uppercase">Посимвольна модель (алфавіт L)</div>
+            <div class="text-base sm:text-lg font-extrabold c-amber">cᵢ = (mᵢ + kᵢ) mod L</div>
+            <p class="text-xs font-sans c-secondary">M=(m₁…mₙ), K=(k₁…kₙ), C=(c₁…cₙ) — послідовності індексів літер.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== SECTION 3: UNCONDITIONAL SECURITY & OTP ==================== -->
+    <section id="sec-03" class="pt-16 space-y-8 reveal">
+      <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-3 pb-4 border-b" style="border-color: var(--border-subtle);">
+        <div>
+          <span class="font-mono text-xs uppercase tracking-widest c-emerald font-bold">Розділ 03</span>
+          <h2 class="text-2xl sm:text-3xl font-extrabold c-primary mt-1">Безумовна стійкість та Одноразова стрічка (One-Time Pad)</h2>
+        </div>
+        <span class="font-mono text-xs c-muted">P(M = Mᵢ | C = Cᵢ) = L⁻ⁿ</span>
+      </div>
+
+      <!-- Theory + Animated Perforated Tape SVG -->
+      <div class="grid lg:grid-cols-12 gap-6 items-center">
+        <div class="lg:col-span-7 space-y-4">
+          <div class="q-card rounded-2xl p-6 space-y-3">
+            <div class="font-mono text-xs font-bold c-emerald uppercase">Що таке безумовна (абсолютна) стійкість?</div>
+            <p class="text-sm c-secondary leading-relaxed">
+              Шифр є <strong class="c-primary">безумовно стійким</strong>, якщо криптоаналітик, <strong class="c-emerald">навіть маючи безмежні обчислювальні ресурси</strong>, не може покращити оцінку відкритого тексту <strong>M</strong>, знаючи шифрограму <strong>C</strong>. Це можливо лише тоді, коли <strong>M і C статистично незалежні</strong>.
+            </p>
+          </div>
+
+          <div class="grid sm:grid-cols-3 gap-3 text-xs">
+            <div class="q-card rounded-2xl p-4 space-y-1.5">
+              <div class="font-mono font-bold c-cyan">Умова 01</div>
+              <div class="font-bold c-primary">Фізичний ГВЧ</div>
+              <p class="c-secondary">Справді випадковий ключ із рівною ймовірністю кожного символу.</p>
+            </div>
+            <div class="q-card rounded-2xl p-4 space-y-1.5">
+              <div class="font-mono font-bold c-blue">Умова 02</div>
+              <div class="font-bold c-primary">Довжина |K| = |M|</div>
+              <p class="c-secondary">Ключова гама не коротша за саме повідомлення (n символів).</p>
+            </div>
+            <div class="q-card rounded-2xl p-4 space-y-1.5">
+              <div class="font-mono font-bold c-emerald">Умова 03</div>
+              <div class="font-bold c-primary">Одноразовість</div>
+              <p class="c-secondary">Для кожного нового повідомлення генерується абсолютно новий ключ.</p>
+            </div>
+          </div>
+
+          <div class="grid sm:grid-cols-2 gap-3 font-mono text-center">
+            <div class="formula-box rounded-xl p-3.5">
+              <div class="text-[10px] c-muted uppercase">Ймовірність вибору ключа</div>
+              <div class="text-base font-extrabold c-cyan mt-0.5">P(K = Kᵢ) = L⁻ⁿ</div>
+            </div>
+            <div class="formula-box rounded-xl p-3.5">
+              <div class="text-[10px] c-muted uppercase">Апостеріорна ймовірність тексту</div>
+              <div class="text-base font-extrabold c-emerald mt-0.5">P(M = Mᵢ | C = Cᵢ) = L⁻ⁿ</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Animated SVG: One-Time Pad Perforated Tape Reel -->
+        <div class="lg:col-span-5">
+          <div class="q-card rounded-3xl p-5">
+            <div class="flex items-center justify-between text-[11px] font-mono c-muted mb-2">
+              <span>ONE-TIME PAD // PERFORATED TAPE</span>
+              <span class="c-emerald font-bold">n₀ → ∞</span>
+            </div>
+            <svg viewBox="0 0 380 260" class="w-full h-auto" role="img" aria-label="Анімована котушка перфострічки одноразового використання">
+              <defs>
+                <clipPath id="tapeClip">
+                  <rect x="135" y="156" width="230" height="58" rx="6" />
+                </clipPath>
+              </defs>
+
+              <!-- Moving Perforated Tape -->
+              <g clip-path="url(#tapeClip)">
+                <rect x="135" y="158" width="230" height="54" fill="var(--svg-surface-2)" stroke="var(--cyan)" stroke-width="1.6" />
+                <g class="tape-move">
+                  <!-- Repeating random punch holes -->
+                  <g fill="var(--cyan-bright)">
+                    <circle cx="155" cy="172" r="3.5" /><circle cx="155" cy="198" r="3.5" />
+                    <circle cx="179" cy="185" r="3.5" /><circle cx="179" cy="198" r="3.5" />
+                    <circle cx="203" cy="172" r="3.5" /><circle cx="203" cy="185" r="3.5" />
+                    <circle cx="227" cy="172" r="3.5" /><circle cx="227" cy="198" r="3.5" />
+                    <circle cx="251" cy="185" r="3.5" />
+                    <circle cx="275" cy="172" r="3.5" /><circle cx="275" cy="185" r="3.5" /><circle cx="275" cy="198" r="3.5" />
+                    <circle cx="299" cy="198" r="3.5" />
+                    <circle cx="323" cy="172" r="3.5" /><circle cx="323" cy="185" r="3.5" />
+                    <circle cx="347" cy="185" r="3.5" /><circle cx="347" cy="198" r="3.5" />
+                    <circle cx="371" cy="172" r="3.5" /><circle cx="371" cy="198" r="3.5" />
+                    <circle cx="395" cy="185" r="3.5" />
+                  </g>
+                  <!-- Sprocket track -->
+                  <g fill="var(--amber)">
+                    <circle cx="167" cy="185" r="1.8" /><circle cx="191" cy="185" r="1.8" /><circle cx="215" cy="185" r="1.8" />
+                    <circle cx="239" cy="185" r="1.8" /><circle cx="263" cy="185" r="1.8" /><circle cx="287" cy="185" r="1.8" />
+                    <circle cx="311" cy="185" r="1.8" /><circle cx="335" cy="185" r="1.8" /><circle cx="359" cy="185" r="1.8" />
+                    <circle cx="383" cy="185" r="1.8" /><circle cx="407" cy="185" r="1.8" />
+                  </g>
+                </g>
+              </g>
+
+              <!-- Spinning Metallic Reel -->
+              <g class="reel-spin">
+                <circle cx="120" cy="126" r="88" fill="var(--svg-surface)" stroke="var(--svg-metal-1)" stroke-width="6" />
+                <circle cx="120" cy="126" r="76" fill="none" stroke="var(--cyan)" stroke-opacity="0.45" stroke-width="2" stroke-dasharray="10 6" />
+                <!-- 4 Reel Cutouts -->
+                <circle cx="120" cy="74" r="17" fill="var(--bg-main)" stroke="var(--svg-stroke)" stroke-width="2" />
+                <circle cx="120" cy="178" r="17" fill="var(--bg-main)" stroke="var(--svg-stroke)" stroke-width="2" />
+                <circle cx="68" cy="126" r="17" fill="var(--bg-main)" stroke="var(--svg-stroke)" stroke-width="2" />
+                <circle cx="172" cy="126" r="17" fill="var(--bg-main)" stroke="var(--svg-stroke)" stroke-width="2" />
+                <!-- Center Hub -->
+                <circle cx="120" cy="126" r="24" fill="var(--svg-surface-2)" stroke="var(--cyan-bright)" stroke-width="2.5" />
+                <circle cx="120" cy="126" r="8" fill="var(--cyan-bright)" />
+              </g>
+
+              <!-- Labels -->
+              <text x="255" y="138" text-anchor="middle" fill="var(--cyan-bright)" font-family="JetBrains Mono" font-size="11" font-weight="800">ВИПАДКОВА ГАМА K</text>
+              <text x="255" y="236" text-anchor="middle" fill="var(--text-muted)" font-family="JetBrains Mono" font-size="9.5">Використано 1 раз ➔ ЗНИЩИТИ</text>
+            </svg>
+          </div>
+        </div>
+      </div>
+
+      <!-- INTERACTIVE #2: LIVE ONE-TIME PAD LAB (mod 33) -->
+      <div id="lab-2" class="q-card rounded-3xl p-6 sm:p-8" style="border-color: var(--border-strong);">
+        <div class="mb-6">
+          <span class="font-mono text-xs uppercase tracking-wider c-emerald font-bold">Інтерактив №2 · cᵢ = (mᵢ + kᵢ) mod 33</span>
+          <h3 class="text-xl sm:text-2xl font-extrabold c-primary mt-0.5">Жива лабораторія One-Time Pad (Український алфавіт, L = 33)</h3>
+          <p class="text-xs sm:text-sm c-secondary mt-1">Зашифруйте слово випадковим ключем, а потім запустіть атаку криптоаналітика, щоб наочно переконатися у безумовній стійкості!</p>
+        </div>
+
+        <!-- Step 1: Input & Encrypt -->
+        <div class="grid md:grid-cols-12 gap-4 mb-5 items-end">
+          <div class="md:col-span-5 space-y-1.5">
+            <label for="otpPlain" class="block font-mono text-xs font-bold c-cyan">Відкритий текст M (укр. літери, до 8 символів):</label>
+            <input id="otpPlain" type="text" maxlength="8" value="ШИФР"
+              class="w-full rounded-xl px-4 py-2.5 font-mono text-base font-bold uppercase tracking-widest border outline-none focus:ring-2 focus:ring-cyan-500"
+              style="background: var(--bg-inset); color: var(--text-primary); border-color: var(--border-strong);" />
+          </div>
+          <div class="md:col-span-4 flex flex-wrap gap-2">
+            <button id="otpGenBtn" type="button" class="flex-1 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-mono font-bold text-white cursor-pointer transition hover:opacity-90" style="background: linear-gradient(90deg, var(--cyan), var(--blue));">
+              🎲 Згенерувати ключ K
+            </button>
+          </div>
+          <div class="md:col-span-3 q-inset rounded-xl px-4 py-2 text-center font-mono">
+            <div class="text-[10px] c-muted uppercase">Шифрограма C</div>
+            <div id="otpCipherDisplay" class="text-lg font-extrabold c-emerald tracking-widest">—</div>
+          </div>
+        </div>
+
+        <!-- Symbol-by-symbol Table -->
+        <div class="overflow-x-auto rounded-2xl border mb-6" style="border-color: var(--border-subtle);">
+          <table class="w-full text-center font-mono text-xs border-collapse">
+            <thead>
+              <tr class="q-inset border-b" style="border-color: var(--border-subtle);">
+                <th class="p-2.5 c-muted">Позиція i</th>
+                <th class="p-2.5 c-cyan">Текст mᵢ (індекс)</th>
+                <th class="p-2.5 c-amber">Ключ kᵢ (індекс)</th>
+                <th class="p-2.5 c-secondary">(mᵢ + kᵢ) mod 33</th>
+                <th class="p-2.5 c-emerald">Шифрограма cᵢ</th>
+              </tr>
+            </thead>
+            <tbody id="otpTableBody" class="divide-y" style="border-color: var(--border-subtle);"></tbody>
+          </table>
+        </div>
+
+        <!-- Step 2: Cryptanalyst Attack Proof -->
+        <div class="rounded-2xl p-5 border space-y-4" style="background: var(--bg-inset); border-color: var(--border-strong);">
+          <div class="flex flex-col lg:flex-row lg:items-end justify-between gap-4">
+            <div class="space-y-1.5 flex-1">
+              <div class="font-mono text-xs font-bold c-rose uppercase">⚡ Доказ безумовної стійкості (Атака криптоаналітика)</div>
+              <p class="text-xs c-secondary">Введіть <strong class="c-primary">будь-яке інше «фальшиве» слово M'</strong> тієї ж довжини — лабораторія знайде ключ <strong>K'</strong>, який розшифрує вашу шифрограму <strong id="otpRefC" class="c-emerald font-mono"></strong> саме у це слово!</p>
+            </div>
+            <div class="flex flex-wrap items-center gap-2 shrink-0">
+              <input id="otpFakeInput" type="text" maxlength="8" value="ЛІТО"
+                class="w-36 rounded-xl px-3 py-2 font-mono text-sm font-bold uppercase tracking-widest border outline-none"
+                style="background: var(--bg-card-solid); color: var(--text-primary); border-color: var(--border-subtle);" />
+              <button id="otpProveBtn" type="button" class="px-4 py-2.5 rounded-xl text-xs font-mono font-bold text-white cursor-pointer transition hover:opacity-90" style="background: var(--rose);">
+                🕵️ Довести безумовну стійкість!
+              </button>
+            </div>
+          </div>
+
+          <div id="otpProofResult" class="hidden rounded-xl p-4 b-emerald text-xs sm:text-sm space-y-2"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== SECTION 4: UNICITY DISTANCE n0 & WORK CHARACTERISTIC W(n) ==================== -->
+    <section id="sec-04" class="pt-16 space-y-10 reveal">
+      <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-3 pb-4 border-b" style="border-color: var(--border-subtle);">
+        <div>
+          <span class="font-mono text-xs uppercase tracking-widest c-amber font-bold">Розділ 04</span>
+          <h2 class="text-2xl sm:text-3xl font-extrabold c-primary mt-1">Умовна стійкість, Інтервал єдиності n₀ та Робоча характеристика W(n)</h2>
+        </div>
+        <span class="font-mono text-xs c-muted">n₀ = H(K) / D · W(n)</span>
+      </div>
+
+      <!-- Theory Summary Cards -->
+      <div class="grid lg:grid-cols-3 gap-5">
+        <div class="q-card rounded-2xl p-6 space-y-2.5">
+          <div class="font-mono text-xs font-bold c-amber uppercase">Інтервал єдиності n₀</div>
+          <div class="formula-box rounded-xl p-3 font-mono text-center text-base font-extrabold c-amber">
+            n₀ = H(K) / D &nbsp;⇔&nbsp; H(K) ≤ n·D
+          </div>
+          <p class="text-xs sm:text-sm c-secondary leading-relaxed">
+            Мінімальний об'єм криптограми, при якому існує єдиний розв'язок. <strong class="c-primary">H(K)</strong> — кількість невідомих (ентропія ключа в бітах), <strong class="c-primary">n·D</strong> — кількість рівнянь (D — надмірність мови, біт/знак).
+          </p>
+        </div>
+
+        <div class="q-card rounded-2xl p-6 space-y-2.5">
+          <div class="font-mono text-xs font-bold c-emerald uppercase">Умовна (обчислювальна) стійкість</div>
+          <div class="formula-box rounded-xl p-3 font-mono text-center text-sm font-extrabold c-emerald">
+            P(злом за час T) ≤ 10⁻³⁰
+          </div>
+          <p class="text-xs sm:text-sm c-secondary leading-relaxed">
+            При скінченному ключі (n &gt; n₀) розв'язок існує, але задача є <strong class="c-primary">обчислювально нездійсненною</strong>: ресурси на злом роблять атаку економічно невигідною. Саме ці шифри домінують на практиці.
+          </p>
+        </div>
+
+        <div class="q-card rounded-2xl p-6 space-y-2.5">
+          <div class="font-mono text-xs font-bold c-blue uppercase">Робоча характеристика W(n)</div>
+          <div class="formula-box rounded-xl p-3 font-mono text-center text-sm font-extrabold c-blue">
+            W(n) → W(∞) (досягнута оцінка)
+          </div>
+          <p class="text-xs sm:text-sm c-secondary leading-relaxed">
+            Середня кількість роботи (операцій) для знаходження ключа за відомими <strong>n</strong> знаками криптограми найкращим алгоритмом. Точне <strong>W(∞)</strong> для сучасних шифрів невідоме — використовують оцінку найкращого відомого методу.
+          </p>
+        </div>
+      </div>
+
+      <!-- INTERACTIVE #3: UNICITY DISTANCE CALCULATOR -->
+      <div id="lab-3" class="q-card rounded-3xl p-6 sm:p-8" style="border-color: var(--border-strong);">
+        <div class="mb-6">
+          <span class="font-mono text-xs uppercase tracking-wider c-amber font-bold">Інтерактив №3 · Модель Шеннона</span>
+          <h3 class="text-xl sm:text-2xl font-extrabold c-primary mt-0.5">Калькулятор Інтервалу Єдиності: n₀ = H(K) / D</h3>
+        </div>
+
+        <!-- Language Presets -->
+        <div id="langPresets" class="flex flex-wrap gap-2 mb-6 font-mono text-xs"></div>
+
+        <div class="grid lg:grid-cols-12 gap-6 items-center">
+          <!-- Sliders -->
+          <div class="lg:col-span-6 space-y-4">
+            <div class="q-inset rounded-2xl p-4 space-y-2">
+              <div class="flex justify-between font-mono text-xs">
+                <span class="font-bold c-primary">Ентропія ключа H(K) — «Невідомі»</span>
+                <span id="hkVal" class="font-extrabold c-cyan">128 біт</span>
+              </div>
+              <input id="hkSlider" type="range" min="16" max="256" step="8" value="128" class="w-full accent-cyan-500 cursor-pointer" />
+            </div>
+
+            <div class="q-inset rounded-2xl p-4 space-y-2">
+              <div class="flex justify-between font-mono text-xs">
+                <span class="font-bold c-primary">Довжина перехопленої криптограми n</span>
+                <span id="nVal" class="font-extrabold c-amber">30 знаків</span>
+              </div>
+              <input id="nSlider" type="range" min="1" max="120" step="1" value="30" class="w-full accent-amber-500 cursor-pointer" />
+            </div>
+
+            <!-- Visual Balance: Unknowns vs Equations -->
+            <div class="q-inset rounded-2xl p-4 space-y-3 font-mono text-xs">
+              <div class="space-y-1">
+                <div class="flex justify-between"><span class="c-cyan font-bold">Невідомі: H(K)</span><span id="eqUnknowns" class="c-primary font-bold">128 біт</span></div>
+                <div class="h-2.5 rounded-full overflow-hidden" style="background: var(--border-subtle);">
+                  <div id="barUnknowns" class="h-full rounded-full transition-all duration-300" style="width: 50%; background: var(--cyan);"></div>
+                </div>
+              </div>
+              <div class="space-y-1">
+                <div class="flex justify-between"><span class="c-amber font-bold">Рівняння: n · D</span><span id="eqKnowns" class="c-primary font-bold">96.0 біт</span></div>
+                <div class="h-2.5 rounded-full overflow-hidden" style="background: var(--border-subtle);">
+                  <div id="barKnowns" class="h-full rounded-full transition-all duration-300" style="width: 37%; background: var(--amber);"></div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Big n0 Readout & Status -->
+          <div class="lg:col-span-6 q-inset rounded-2xl p-6 text-center space-y-4">
+            <div class="font-mono text-xs c-muted uppercase">Обчислений інтервал єдиності n₀</div>
+            <div id="n0Big" class="font-mono text-4xl sm:text-5xl font-black c-cyan">40.0 <span class="text-lg font-bold c-muted">знаків</span></div>
+            <div id="n0FormulaSub" class="font-mono text-xs c-secondary">n₀ = 128 / 3.20 = 40.0 знаків</div>
+            <div>
+              <span id="n0StatusBadge" class="inline-block px-4 py-1.5 rounded-full font-mono text-xs font-bold b-emerald"></span>
+            </div>
+            <p id="n0Explain" class="text-xs sm:text-sm c-secondary leading-relaxed"></p>
+          </div>
+        </div>
+      </div>
+
+      <!-- INTERACTIVE #4: WORK CHARACTERISTIC W(n) SVG GRAPH -->
+      <div id="lab-4" class="q-card rounded-3xl p-6 sm:p-8" style="border-color: var(--border-strong);">
+        <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4 mb-6">
+          <div>
+            <span class="font-mono text-xs uppercase tracking-wider c-blue font-bold">Інтерактив №4 · Графік W(n)</span>
+            <h3 class="text-xl sm:text-2xl font-extrabold c-primary mt-0.5">Робоча характеристика шифру W(n)</h3>
+            <p class="text-xs sm:text-sm c-secondary mt-1">Оберіть тип криптосистеми та рухайте повзунок перехоплених символів <strong>n</strong>.</p>
+          </div>
+          <div class="flex flex-wrap gap-2 font-mono text-xs">
+            <button data-curve="classic" class="w-btn px-3 py-2 rounded-xl font-bold q-inset c-secondary cursor-pointer transition">1. Класичний шифр</button>
+            <button data-curve="modern" class="w-btn px-3 py-2 rounded-xl font-bold text-white cursor-pointer transition" style="background: var(--cyan);">2. Сучасний (AES / Калина)</button>
+            <button data-curve="otp" class="w-btn px-3 py-2 rounded-xl font-bold q-inset c-secondary cursor-pointer transition">3. One-Time Pad</button>
+          </div>
+        </div>
+
+        <div class="grid lg:grid-cols-12 gap-6 items-center">
+          <!-- Interactive SVG Chart -->
+          <div class="lg:col-span-8 q-inset rounded-2xl p-4 overflow-x-auto">
+            <svg viewBox="0 0 640 310" class="w-full min-w-[480px] h-auto" role="img" aria-label="Інтерактивний графік робочої характеристики шифру W(n)">
+              <!-- Grid Lines -->
+              <g stroke="var(--svg-stroke)" stroke-opacity="0.3" stroke-width="1">
+                <line x1="70" y1="45" x2="610" y2="45" />
+                <line x1="70" y1="95" x2="610" y2="95" />
+                <line x1="70" y1="145" x2="610" y2="145" />
+                <line x1="70" y1="195" x2="610" y2="195" />
+                <line x1="70" y1="245" x2="610" y2="245" />
+              </g>
+
+              <!-- Axes -->
+              <line x1="70" y1="265" x2="615" y2="265" stroke="var(--text-muted)" stroke-width="2" />
+              <line x1="70" y1="25" x2="70" y2="265" stroke="var(--text-muted)" stroke-width="2" />
+
+              <!-- Axis Labels -->
+              <text x="342" y="298" text-anchor="middle" fill="var(--text-secondary)" font-family="JetBrains Mono" font-size="11" font-weight="700">Довжина перехопленої криптограми (n, символів)</text>
+              <text x="20" y="148" text-anchor="middle" fill="var(--text-secondary)" font-family="JetBrains Mono" font-size="11" font-weight="700" transform="rotate(-90 20 148)">Складність W(n) (лог. шкала)</text>
+
+              <!-- Y Ticks -->
+              <g font-family="JetBrains Mono" font-size="9.5" fill="var(--text-muted)" text-anchor="end">
+                <text x="62" y="49">∞</text>
+                <text x="62" y="99">2¹²⁸</text>
+                <text x="62" y="149">2⁸⁰</text>
+                <text x="62" y="199">2⁴⁰</text>
+                <text x="62" y="249">10³</text>
+              </g>
+
+              <!-- X Ticks -->
+              <g font-family="JetBrains Mono" font-size="9.5" fill="var(--text-muted)" text-anchor="middle">
+                <text x="70" y="280">0</text>
+                <text x="205" y="280">25</text>
+                <text x="340" y="280">50</text>
+                <text x="475" y="280">75</text>
+                <text x="610" y="280">100</text>
+              </g>
+
+              <!-- Red Supercomputer Limit Line -->
+              <line x1="70" y1="158" x2="610" y2="158" stroke="var(--rose)" stroke-width="2" stroke-dasharray="7 5" />
+              <text x="605" y="151" text-anchor="end" fill="var(--rose)" font-family="JetBrains Mono" font-size="9.5" font-weight="700">МЕЖА РЕСУРСІВ СУПЕРКОМПʼЮТЕРІВ (~2⁸⁰ оп.)</text>
+
+              <!-- Vertical n0 Marker -->
+              <line id="wn0Line" x1="286" y1="28" x2="286" y2="265" stroke="var(--amber)" stroke-width="1.8" stroke-dasharray="4 4" />
+              <text id="wn0Label" x="292" y="40" fill="var(--amber)" font-family="JetBrains Mono" font-size="10" font-weight="700">n₀ = 40</text>
+
+              <!-- 3 Curves -->
+              <!-- Modern AES/Kalyna plateau at y=95 (2^128) -->
+              <path id="curveModern" d="M 75 50 C 120 75, 190 93, 286 95 L 610 95" fill="none" stroke="var(--cyan-bright)" stroke-width="3.5" stroke-linecap="round" />
+              <!-- Classic substitution drops sharply after n0=28 (x=221) -->
+              <path id="curveClassic" d="M 75 62 C 130 90, 175 155, 221 215 C 270 246, 360 250, 610 252" fill="none" stroke="var(--amber)" stroke-width="3.5" stroke-linecap="round" opacity="0.22" />
+              <!-- OTP stays at infinity y=45 -->
+              <path id="curveOtp" d="M 75 45 L 610 45" fill="none" stroke="var(--emerald)" stroke-width="3.5" stroke-dasharray="10 6" opacity="0.22" />
+
+              <!-- Active Moving Point -->
+              <line id="wCrossX" x1="340" y1="95" x2="340" y2="265" stroke="var(--cyan-bright)" stroke-opacity="0.45" stroke-width="1.4" stroke-dasharray="3 3" />
+              <circle id="wDot" cx="340" cy="95" r="8" fill="var(--cyan-bright)" stroke="#ffffff" stroke-width="2.5" />
+            </svg>
+          </div>
+
+          <!-- Slider & Status -->
+          <div class="lg:col-span-4 space-y-4">
+            <div class="q-inset rounded-2xl p-4 space-y-2">
+              <div class="flex justify-between font-mono text-xs">
+                <span class="font-bold c-primary">Перехоплено n символів:</span>
+                <span id="wNDisplay" class="font-extrabold c-cyan">50</span>
+              </div>
+              <input id="wNSlider" type="range" min="2" max="100" value="50" class="w-full accent-cyan-500 cursor-pointer" />
+            </div>
+
+            <div class="q-inset rounded-2xl p-5 space-y-2.5">
+              <div class="flex items-center justify-between gap-2">
+                <span class="font-mono text-[11px] c-muted uppercase">Стан криптоаналітика</span>
+                <span id="wStatusTag" class="px-2.5 py-0.5 rounded-lg font-mono text-[11px] font-bold b-emerald">СТІЙКИЙ</span>
+              </div>
+              <div id="wComplexityVal" class="font-mono text-xl font-extrabold c-cyan">W(50) ≈ 2¹²⁸ оп.</div>
+              <p id="wStatusDesc" class="text-xs sm:text-sm c-secondary leading-relaxed"></p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== SECTION 5: GLOSSARY ==================== -->
+    <section id="sec-05" class="pt-16 space-y-6 reveal">
+      <div class="pb-4 border-b" style="border-color: var(--border-subtle);">
+        <span class="font-mono text-xs uppercase tracking-widest c-emerald font-bold">Розділ 05 · На зрозумілість</span>
+        <h2 class="text-2xl sm:text-3xl font-extrabold c-primary mt-1">Словник «Простою мовою» (8 ключових понять)</h2>
+        <p class="text-xs c-muted mt-1">Натисніть на будь-яку картку, щоб відкрити визначення та аналогію з життя.</p>
+      </div>
+      <div id="glossaryGrid" class="grid sm:grid-cols-2 lg:grid-cols-4 gap-4"></div>
+    </section>
+
+    <!-- ==================== SECTION 6: FINAL QUIZ (6 QUESTIONS) ==================== -->
+    <section id="sec-06" class="pt-16 reveal">
+      <div class="q-card rounded-3xl p-6 sm:p-8" style="border-color: var(--border-strong);">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 mb-5 border-b" style="border-color: var(--border-subtle);">
+          <div>
+            <span class="font-mono text-xs uppercase tracking-widest c-cyan font-bold">Розділ 06 · Перевірка знань</span>
+            <h2 class="text-2xl font-extrabold c-primary mt-1">Підсумковий інтерактивний квіз (6 питань)</h2>
+          </div>
+          <div class="flex items-center gap-3">
+            <span id="quizScore" class="font-mono text-xs font-bold px-3 py-1.5 rounded-lg b-cyan">Бали: 0 / 6</span>
+            <button id="quizReset" type="button" class="px-3.5 py-1.5 rounded-lg text-xs font-mono font-bold q-inset c-primary cursor-pointer hover:border-cyan-500 transition">↺ Пройти ще раз</button>
+          </div>
+        </div>
+
+        <div class="w-full h-2 rounded-full overflow-hidden mb-6" style="background: var(--border-subtle);">
+          <div id="quizProgress" class="h-full w-0 transition-all duration-300" style="background: linear-gradient(90deg, var(--cyan), var(--emerald));"></div>
+        </div>
+
+        <div id="quizList" class="space-y-5"></div>
+      </div>
+    </section>
+      <!-- ==================== АНІМОВАНИЙ РОЗБІР ==================== -->
+    <section id="sec-anim" class="tzs-section reveal">
+      <div class="tzs-head">
+        <span class="tzs-kicker">Анімований розбір</span>
+        <h2 class="tzs-title">Чому малий ключовий простір вбиває шифр</h2>
+        <p class="tzs-lead">Шифр Цезаря на українському алфавіті (33 літери) ламається перебором усіх ключів за мить. А одноразовий блокнот з тим самим шифротекстом «пояснює» будь-яке повідомлення — це і є абсолютна стійкість за Шенноном.</p>
+      </div>
+      <div class="tzs-root" data-tzs="4"><p class="tzs-lead">Завантаження анімації…</p></div>
+    </section>
+
+  </main>
+
+  <!-- FOOTER -->
+  <footer class="border-t py-8" style="border-color: var(--border-subtle); background: var(--bg-elevated);">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 space-y-3 text-center sm:text-left">
+      <p class="text-xs sm:text-sm c-secondary leading-relaxed">
+        <strong class="c-cyan">Головний підсумок:</strong> Клод Шеннон започаткував етап <strong class="c-primary">наукової криптографії</strong> — саме його роботи сформулювали математичний фундамент (ентропія, безумовна та обчислювальна стійкість, інтервал єдиності, робоча характеристика), на якому базується вся сучасна криптологія.
+      </p>
+      <div class="flex flex-col sm:flex-row items-center justify-between gap-2 pt-2 border-t text-xs font-mono c-muted" style="border-color: var(--border-subtle);">
+        <div>Дисципліна: <strong class="c-primary">Технології захисту інформації</strong> | Лекція №4 (Пара №5)</div>
+        <div>Викладач: <strong class="c-cyan">Микола Пошивак</strong></div>
+      </div>
+    </div>
+  </footer>
+
+  <!-- ==================== JAVASCRIPT ==================== -->
+  <script>
+    document.addEventListener('DOMContentLoaded', () => {
+      try {
+        /* 1. THEME TOGGLE (Dark / Light + localStorage) */
+        const htmlEl = document.documentElement;
+        const themeToggle = document.getElementById('themeToggle');
+        const themeKnob = document.getElementById('themeKnob');
+
+        function applyTheme(mode) {
+          if (mode === 'light') {
+            htmlEl.classList.add('light');
+            themeKnob.style.transform = 'translateX(24px)';
+            themeKnob.textContent = '☀';
+          } else {
+            htmlEl.classList.remove('light');
+            themeKnob.style.transform = 'translateX(0px)';
+            themeKnob.textContent = '☾';
+          }
+          try { localStorage.setItem('tzi_lec04_theme', mode); } catch (_) {}
+        }
+
+        let savedTheme = 'dark';
+        try { savedTheme = localStorage.getItem('tzi_lec04_theme') || 'dark'; } catch (_) {}
+        applyTheme(savedTheme);
+
+        themeToggle.addEventListener('click', () => {
+          applyTheme(htmlEl.classList.contains('light') ? 'dark' : 'light');
+        });
+
+        /* 2. READING PROGRESS & MOBILE MENU */
+        const progressEl = document.getElementById('readingProgress');
+        window.addEventListener('scroll', () => {
+          const st = window.scrollY;
+          const dh = document.documentElement.scrollHeight - window.innerHeight;
+          progressEl.style.width = (dh > 0 ? Math.min(100, (st / dh) * 100) : 0) + '%';
+        }, { passive: true });
+
+        const mobileBtn = document.getElementById('mobileMenuBtn');
+        const mobileMenu = document.getElementById('mobileMenu');
+        mobileBtn.addEventListener('click', () => mobileMenu.classList.toggle('hidden'));
+        document.querySelectorAll('.mobile-nav-item').forEach(a => {
+          a.addEventListener('click', () => mobileMenu.classList.add('hidden'));
+        });
+
+        /* 3. SCROLL REVEAL & SCROLLSPY */
+        const revealObs = new IntersectionObserver(entries => {
+          entries.forEach(e => { if (e.isIntersecting) e.target.classList.add('visible'); });
+        }, { threshold: 0.07 });
+        document.querySelectorAll('.reveal').forEach(el => revealObs.observe(el));
+
+        const navLinks = document.querySelectorAll('.nav-link');
+        const spyIds = ['sec-01', 'sec-02', 'sec-03', 'sec-04', 'sec-05', 'sec-06'];
+        const spyObs = new IntersectionObserver(entries => {
+          entries.forEach(e => {
+            if (e.isIntersecting) {
+              navLinks.forEach(l => l.classList.remove('active'));
+              const active = document.querySelector(`.nav-link[href="#${e.target.id}"]`);
+              if (active) active.classList.add('active');
+            }
+          });
+        }, { rootMargin: '-28% 0px -58% 0px' });
+        spyIds.forEach(id => { const el = document.getElementById(id); if (el) spyObs.observe(el); });
+
+        /* 4. INTERACTIVE #1: HARDWARE VS SOFTWARE COMPARATOR */
+        const hwData = [
+          {
+            btn: 'Загальне порівняння',
+            rec: 'БАЛАНС ЗАДАЧІ',
+            recCls: 'b-cyan',
+            title: 'Апаратна vs Програмна реалізація',
+            desc: 'Апаратні засоби виграють за швидкістю та фізичним захистом ключів, але коштують дорого й важко оновлюються. Програмні — дешеві, гнучкі та легко масштабуються.',
+            metrics: [
+              { label: 'Вартість (вища = дорожче)', hw: 90, sw: 22 },
+              { label: 'Продуктивність (швидкість)', hw: 96, sw: 62 },
+              { label: 'Захищеність ключів', hw: 98, sw: 64 },
+              { label: 'Гнучкість та оновлення', hw: 28, sw: 96 }
+            ]
+          },
+          {
+            btn: 'Банківський HSM-модуль',
+            rec: 'АПАРАТНА (HSM)',
+            recCls: 'b-emerald',
+            title: 'Банківський HSM-модуль',
+            desc: 'Ключі підпису транзакцій ніколи не залишають захищений криптопроцесор; при спробі фізичного розкриття памʼять миттєво стирається.',
+            metrics: [
+              { label: 'Вартість', hw: 95, sw: 20 },
+              { label: 'Продуктивність (транзакцій/с)', hw: 98, sw: 55 },
+              { label: 'Захищеність', hw: 99, sw: 48 },
+              { label: 'Гнучкість', hw: 30, sw: 92 }
+            ]
+          },
+          {
+            btn: 'Месенджер на смартфоні',
+            rec: 'ПРОГРАМНА',
+            recCls: 'b-blue',
+            title: 'Месенджер на смартфоні (E2EE)',
+            desc: 'Мільярди пристроїв потребують швидких оновлень алгоритмів без заміни заліза — програмна реалізація практичніша, дешевша й гнучкіша.',
+            metrics: [
+              { label: 'Вартість', hw: 85, sw: 15 },
+              { label: 'Продуктивність', hw: 88, sw: 80 },
+              { label: 'Захищеність', hw: 92, sw: 78 },
+              { label: 'Гнучкість', hw: 25, sw: 98 }
+            ]
+          },
+          {
+            btn: 'Військовий супутниковий звʼязок',
+            rec: 'АПАРАТНА',
+            recCls: 'b-emerald',
+            title: 'Військовий супутниковий звʼязок',
+            desc: 'Критична вимога — максимальна стійкість до фізичного перехоплення, мінімальна затримка потоку й робота в реальному часі без вразливостей ОС.',
+            metrics: [
+              { label: 'Вартість', hw: 98, sw: 30 },
+              { label: 'Продуктивність', hw: 99, sw: 52 },
+              { label: 'Захищеність', hw: 99, sw: 45 },
+              { label: 'Гнучкість', hw: 20, sw: 88 }
+            ]
+          },
+          {
+            btn: 'Веб-сервер із TLS',
+            rec: 'ГІБРИД (SW + AES-NI)',
+            recCls: 'b-amber',
+            title: 'Веб-сервер із TLS 1.3',
+            desc: 'Програмні бібліотеки (OpenSSL) дають гнучкість протоколів, а апаратні інструкції процесора (AES-NI) прискорюють симетричне шифрування трафіку.',
+            metrics: [
+              { label: 'Вартість', hw: 70, sw: 25 },
+              { label: 'Продуктивність', hw: 92, sw: 85 },
+              { label: 'Захищеність', hw: 90, sw: 76 },
+              { label: 'Гнучкість', hw: 40, sw: 96 }
+            ]
+          }
+        ];
+
+        const hwCasesEl = document.getElementById('hwCases');
+        function renderHwCase(idx) {
+          const item = hwData[idx];
+          document.getElementById('hwCaseTitle').textContent = item.title;
+          document.getElementById('hwCaseDesc').textContent = item.desc;
+          const rb = document.getElementById('hwRecBadge');
+          rb.textContent = item.rec;
+          rb.className = `px-2.5 py-1 rounded-lg font-mono text-xs font-bold ${item.recCls}`;
+
+          const bars = document.getElementById('hwBarsContainer');
+          bars.innerHTML = `
+            <div class="flex items-center gap-4 text-[11px] pb-2 border-b" style="border-color: var(--border-subtle);">
+              <span class="inline-flex items-center gap-1.5"><span class="w-3 h-3 rounded-sm" style="background: var(--cyan);"></span>Апаратна (HW)</span>
+              <span class="inline-flex items-center gap-1.5"><span class="w-3 h-3 rounded-sm" style="background: var(--amber);"></span>Програмна (SW)</span>
+            </div>
+          `;
+          item.metrics.forEach(m => {
+            const block = document.createElement('div');
+            block.className = 'space-y-1.5';
+            block.innerHTML = `
+              <div class="flex justify-between"><span class="c-primary font-bold">${m.label}</span><span class="c-muted">HW ${m.hw}% / SW ${m.sw}%</span></div>
+              <div class="space-y-1">
+                <div class="h-2 rounded-full overflow-hidden" style="background: var(--border-subtle);">
+                  <div class="h-full rounded-full transition-all duration-500" style="width:${m.hw}%; background: var(--cyan);"></div>
+                </div>
+                <div class="h-2 rounded-full overflow-hidden" style="background: var(--border-subtle);">
+                  <div class="h-full rounded-full transition-all duration-500" style="width:${m.sw}%; background: var(--amber);"></div>
+                </div>
+              </div>
+            `;
+            bars.appendChild(block);
+          });
+
+          hwCasesEl.querySelectorAll('button').forEach((b, bi) => {
+            if (bi === idx) {
+              b.style.background = 'var(--cyan)'; b.style.color = '#ffffff'; b.style.borderColor = 'var(--cyan)';
+            } else {
+              b.style.background = 'var(--bg-inset)'; b.style.color = 'var(--text-secondary)'; b.style.borderColor = 'var(--border-subtle)';
+            }
+          });
+        }
+        hwData.forEach((item, i) => {
+          const b = document.createElement('button');
+          b.type = 'button';
+          b.className = 'px-3 py-2 rounded-xl border font-bold transition cursor-pointer';
+          b.textContent = item.btn;
+          b.addEventListener('click', () => renderHwCase(i));
+          hwCasesEl.appendChild(b);
+        });
+        renderHwCase(0);
+
+        /* 5. INTERACTIVE #2: ONE-TIME PAD LAB (UKRAINIAN ALPHABET L = 33) */
+        const UKR_ALPHA = 'АБВГҐДЕЄЖЗИІЇЙКЛМНОПРСТУФХЦЧШЩЬЮЯ';
+        const L = UKR_ALPHA.length; // 33
+
+        const otpPlainEl = document.getElementById('otpPlain');
+        const otpFakeEl = document.getElementById('otpFakeInput');
+        const otpTableBody = document.getElementById('otpTableBody');
+        const otpCipherDisplay = document.getElementById('otpCipherDisplay');
+        const otpRefC = document.getElementById('otpRefC');
+        const otpProofResult = document.getElementById('otpProofResult');
+
+        let curKeyIndices = [];
+        let curCipherIndices = [];
+        let curPlainIndices = [];
+
+        function sanitizeUkr(str) {
+          return str.toUpperCase().split('').filter(ch => UKR_ALPHA.includes(ch)).join('');
+        }
+
+        function generateRandomKey(len) {
+          const arr = [];
+          for (let i = 0; i < len; i++) {
+            arr.push(Math.floor(Math.random() * L));
+          }
+          return arr;
+        }
+
+        function runOtp(regenKey = true) {
+          let clean = sanitizeUkr(otpPlainEl.value);
+          if (!clean) clean = 'ШИФР';
+          if (clean.length > 8) clean = clean.slice(0, 8);
+          otpPlainEl.value = clean;
+
+          curPlainIndices = clean.split('').map(ch => UKR_ALPHA.indexOf(ch));
+          if (regenKey || curKeyIndices.length !== curPlainIndices.length) {
+            curKeyIndices = generateRandomKey(curPlainIndices.length);
+          }
+
+          curCipherIndices = curPlainIndices.map((m, i) => (m + curKeyIndices[i]) % L);
+          const cipherStr = curCipherIndices.map(c => UKR_ALPHA[c]).join('');
+
+          otpCipherDisplay.textContent = cipherStr;
+          otpRefC.textContent = `«${cipherStr}»`;
+
+          otpTableBody.innerHTML = '';
+          curPlainIndices.forEach((m, i) => {
+            const k = curKeyIndices[i];
+            const c = curCipherIndices[i];
+            const tr = document.createElement('tr');
+            tr.innerHTML = `
+              <td class="p-2.5 c-muted">${i + 1}</td>
+              <td class="p-2.5 font-bold c-cyan">${UKR_ALPHA[m]} <span class="c-muted">(${m})</span></td>
+              <td class="p-2.5 font-bold c-amber">${UKR_ALPHA[k]} <span class="c-muted">(${k})</span></td>
+              <td class="p-2.5 c-secondary">(${m} + ${k}) mod 33 = <strong class="c-primary">${c}</strong></td>
+              <td class="p-2.5 font-extrabold c-emerald text-sm">${UKR_ALPHA[c]}</td>
+            `;
+            otpTableBody.appendChild(tr);
+          });
+
+          // Sync fake word default length
+          let fakeClean = sanitizeUkr(otpFakeEl.value);
+          if (fakeClean.length !== clean.length) {
+            const samples = { 1:'Я', 2:'МИ', 3:'КОД', 4:'ЛІТО', 5:'НАУКА', 6:'ЗАХИСТ', 7:'КРИПТОН', 8:'СТАНДАРТ' };
+            otpFakeEl.value = samples[clean.length] || 'А'.repeat(clean.length);
+          }
+          otpProofResult.classList.add('hidden');
+        }
+
+        document.getElementById('otpGenBtn').addEventListener('click', () => runOtp(true));
+        otpPlainEl.addEventListener('input', () => {
+          const clean = sanitizeUkr(otpPlainEl.value);
+          if (clean.length > 0) runOtp(true);
+        });
+
+        document.getElementById('otpProveBtn').addEventListener('click', () => {
+          const n = curCipherIndices.length;
+          let fake = sanitizeUkr(otpFakeEl.value);
+          if (fake.length < n) {
+            fake = fake.padEnd(n, 'А');
+          } else if (fake.length > n) {
+            fake = fake.slice(0, n);
+          }
+          otpFakeEl.value = fake;
+
+          const fakeIdx = fake.split('').map(ch => UKR_ALPHA.indexOf(ch));
+          const fakeKeyIdx = curCipherIndices.map((c, i) => (c - fakeIdx[i] + L) % L);
+          const fakeKeyStr = fakeKeyIdx.map(k => UKR_ALPHA[k]).join('');
+          const realKeyStr = curKeyIndices.map(k => UKR_ALPHA[k]).join('');
+          const cipherStr = curCipherIndices.map(c => UKR_ALPHA[c]).join('');
+
+          otpProofResult.classList.remove('hidden');
+          otpProofResult.innerHTML = `
+            <div class="font-mono font-bold c-emerald">✓ БЕЗУМОВНУ СТІЙКІСТЬ ДОВЕДЕНО!</div>
+            <p class="c-primary leading-relaxed">
+              Одна й та сама шифрограма <strong class="font-mono c-emerald">«${cipherStr}»</strong>:<br>
+              • на оригінальному ключі <strong class="font-mono c-amber">K = «${realKeyStr}»</strong> дає слово <strong class="font-mono c-cyan">M = «${otpPlainEl.value}»</strong>;<br>
+              • на іншому рівноймовірному ключі <strong class="font-mono c-rose">K' = «${fakeKeyStr}»</strong> дає слово <strong class="font-mono c-rose">M' = «${fake}»</strong>!
+            </p>
+            <p class="text-xs c-secondary">
+              Обидва ключі мають однакову ймовірність <strong class="font-mono c-primary">33⁻${n}</strong>. Навіть перебравши всі ключі світу, криптоаналітик отримає всі можливі слова довжини ${n} і не дізнається, яке з них справжнє.
+            </p>
+          `;
+        });
+        runOtp(true);
+
+        /* 6. INTERACTIVE #3: UNICITY DISTANCE CALCULATOR */
+        const presets = [
+          { label: 'Український текст (D=3.2)', d: 3.2 },
+          { label: 'Англійський текст (D=3.2)', d: 3.2 },
+          { label: 'Програмний код (D=2.0)', d: 2.0 },
+          { label: 'ZIP-архів (D=0.25)', d: 0.25 },
+          { label: 'Випадкові дані (D=0)', d: 0 }
+        ];
+        let curD = 3.2;
+
+        const langPresetsEl = document.getElementById('langPresets');
+        const hkSlider = document.getElementById('hkSlider');
+        const nSlider = document.getElementById('nSlider');
+
+        function updateUnicity() {
+          const hk = parseInt(hkSlider.value, 10);
+          const n = parseInt(nSlider.value, 10);
+          const nD = n * curD;
+
+          document.getElementById('hkVal').textContent = `${hk} біт`;
+          document.getElementById('nVal').textContent = `${n} знаків`;
+          document.getElementById('eqUnknowns').textContent = `${hk} біт`;
+          document.getElementById('eqKnowns').textContent = `${nD.toFixed(1)} біт`;
+
+          const maxScale = Math.max(hk, nD, 128);
+          document.getElementById('barUnknowns').style.width = `${Math.min(100, (hk / maxScale) * 100)}%`;
+          document.getElementById('barKnowns').style.width = `${Math.min(100, (nD / maxScale) * 100)}%`;
+
+          const big = document.getElementById('n0Big');
+          const sub = document.getElementById('n0FormulaSub');
+          const badge = document.getElementById('n0StatusBadge');
+          const exp = document.getElementById('n0Explain');
+
+          if (curD === 0) {
+            big.innerHTML = `∞ <span class="text-lg font-bold c-muted">знаків</span>`;
+            sub.textContent = `n₀ = ${hk} / 0 → ∞ (нескінченність)`;
+            badge.className = 'inline-block px-4 py-1.5 rounded-full font-mono text-xs font-bold b-emerald';
+            badge.textContent = '🛡️ Безумовна стійкість (D = 0)';
+            exp.textContent = 'У даних немає жодної надмірності (D = 0) — криптоаналітик не має рівнянь (n·D = 0 < H(K)) для відсіювання хибних ключів.';
+            return;
+          }
+
+          const n0 = hk / curD;
+          big.innerHTML = `${n0.toFixed(1)} <span class="text-lg font-bold c-muted">знаків</span>`;
+          sub.textContent = `n₀ = ${hk} / ${curD} = ${n0.toFixed(1)} знаків`;
+
+          if (nD < hk) {
+            badge.className = 'inline-block px-4 py-1.5 rounded-full font-mono text-xs font-bold b-emerald';
+            badge.textContent = '🔒 Неоднозначний розвʼязок (n·D < H(K))';
+            exp.textContent = `Рівнянь (${nD.toFixed(1)}) менше, ніж невідомих (${hk}). Існує багато правдоподібних ключів — єдине дешифрування неможливе.`;
+          } else {
+            badge.className = 'inline-block px-4 py-1.5 rounded-full font-mono text-xs font-bold b-amber';
+            badge.textContent = '⚠️ Поріг n₀ пройдено — єдиний розвʼязок існує';
+            exp.textContent = `Рівнянь (${nD.toFixed(1)}) ≥ невідомих (${hk}). Теоретично ключ визначено однозначно, тому безпека тепер тримається на обчислювальній стійкості W(n).`;
+          }
+        }
+
+        presets.forEach((p, idx) => {
+          const b = document.createElement('button');
+          b.type = 'button';
+          b.className = 'px-3 py-1.5 rounded-xl border font-bold transition cursor-pointer';
+          b.textContent = p.label;
+          b.addEventListener('click', () => {
+            curD = p.d;
+            langPresetsEl.querySelectorAll('button').forEach((btn, bi) => {
+              if (bi === idx) {
+                btn.style.background = 'var(--amber)'; btn.style.color = '#ffffff'; btn.style.borderColor = 'var(--amber)';
+              } else {
+                btn.style.background = 'var(--bg-inset)'; btn.style.color = 'var(--text-secondary)'; btn.style.borderColor = 'var(--border-subtle)';
+              }
+            });
+            updateUnicity();
+          });
+          langPresetsEl.appendChild(b);
+        });
+        langPresetsEl.querySelector('button').click();
+        hkSlider.addEventListener('input', updateUnicity);
+        nSlider.addEventListener('input', updateUnicity);
+
+        /* 7. INTERACTIVE #4: WORK CHARACTERISTIC W(n) SVG CHART */
+        let curCurve = 'modern';
+        const wNSlider = document.getElementById('wNSlider');
+
+        function updateWGraph() {
+          const n = parseInt(wNSlider.value, 10);
+          document.getElementById('wNDisplay').textContent = n;
+
+          const x = 70 + (n / 100) * 540;
+          let y = 95;
+          let comp = '';
+          let status = '';
+          let statusCls = '';
+          let desc = '';
+
+          const cMod = document.getElementById('curveModern');
+          const cCls = document.getElementById('curveClassic');
+          const cOtp = document.getElementById('curveOtp');
+          const n0Line = document.getElementById('wn0Line');
+          const n0Label = document.getElementById('wn0Label');
+          const dot = document.getElementById('wDot');
+          const cross = document.getElementById('wCrossX');
+
+          cMod.setAttribute('opacity', curCurve === 'modern' ? '1' : '0.18');
+          cCls.setAttribute('opacity', curCurve === 'classic' ? '1' : '0.18');
+          cOtp.setAttribute('opacity', curCurve === 'otp' ? '1' : '0.18');
+
+          if (curCurve === 'modern') {
+            n0Line.setAttribute('opacity', '1');
+            n0Line.setAttribute('x1', '286'); n0Line.setAttribute('x2', '286');
+            n0Label.setAttribute('opacity', '1');
+            n0Label.setAttribute('x', '292'); n0Label.textContent = 'n₀ = 40';
+
+            y = n < 40 ? 50 + (45 * (1 - Math.exp(-n / 12))) : 95;
+            dot.setAttribute('fill', 'var(--cyan-bright)');
+            comp = n < 40 ? 'W(n) > 2¹²⁸ (багато ключів)' : 'W(∞) ≈ 2¹²⁸ оп.';
+            status = 'ОБЧИСЛЮВАЛЬНО СТІЙКИЙ';
+            statusCls = 'b-emerald';
+            desc = n < 40
+              ? 'Довжина криптограми менша за інтервал єдиності n₀ — розвʼязок навіть теоретично не єдиний.'
+              : 'Навіть при n ≫ n₀ робоча характеристика виходить на плато 2¹²⁸ — значно вище можливостей усіх суперкомпʼютерів світу.';
+          } else if (curCurve === 'classic') {
+            n0Line.setAttribute('opacity', '1');
+            n0Line.setAttribute('x1', '221'); n0Line.setAttribute('x2', '221');
+            n0Label.setAttribute('opacity', '1');
+            n0Label.setAttribute('x', '227'); n0Label.textContent = 'n₀ ≈ 28';
+
+            y = 60 + 192 * (1 / (1 + Math.exp(-(n - 24) / 7)));
+            dot.setAttribute('fill', 'var(--amber)');
+            if (n < 28) {
+              comp = 'W(n) — висока невизначеність';
+              status = 'ЩЕ НЕ ЗЛАМАНО';
+              statusCls = 'b-amber';
+              desc = 'Перехоплено менше ніж n₀ ≈ 28 символів. Частотний аналіз ще не дає однозначної підстановки літер.';
+            } else {
+              comp = 'W(n) ≈ 10³ оп. (< 1 сек)';
+              status = 'ЗЛАМАНО!';
+              statusCls = 'b-rose';
+              desc = 'Поріг n₀ пройдено! Крива W(n) обвалилася нижче лінії ресурсів — частотний аналіз миттєво відновлює текст.';
+            }
+          } else {
+            n0Line.setAttribute('opacity', '0');
+            n0Label.setAttribute('opacity', '0');
+            y = 45;
+            dot.setAttribute('fill', 'var(--emerald)');
+            comp = 'W(n) = ∞ (n₀ → ∞)';
+            status = 'БЕЗУМОВНА СТІЙКІСТЬ';
+            statusCls = 'b-emerald';
+            desc = 'Для стрічки одноразового використання інтервал єдиності нескінченний — жоден обсяг криптограми не наближає криптоаналітика до розгадки.';
+          }
+
+          dot.setAttribute('cx', x.toFixed(1));
+          dot.setAttribute('cy', y.toFixed(1));
+          cross.setAttribute('x1', x.toFixed(1));
+          cross.setAttribute('x2', x.toFixed(1));
+          cross.setAttribute('y1', y.toFixed(1));
+
+          document.getElementById('wComplexityVal').textContent = comp;
+          const tag = document.getElementById('wStatusTag');
+          tag.textContent = status;
+          tag.className = `px-2.5 py-0.5 rounded-lg font-mono text-[11px] font-bold ${statusCls}`;
+          document.getElementById('wStatusDesc').textContent = desc;
+        }
+
+        document.querySelectorAll('.w-btn').forEach(btn => {
+          btn.addEventListener('click', () => {
+            curCurve = btn.dataset.curve;
+            document.querySelectorAll('.w-btn').forEach(b => {
+              b.style.background = 'var(--bg-inset)'; b.style.color = 'var(--text-secondary)';
+            });
+            btn.style.background = curCurve === 'modern' ? 'var(--cyan)' : (curCurve === 'classic' ? 'var(--amber)' : 'var(--emerald)');
+            btn.style.color = '#ffffff';
+            updateWGraph();
+          });
+        });
+        wNSlider.addEventListener('input', updateWGraph);
+        updateWGraph();
+
+        /* 8. GLOSSARY (8 INTERACTIVE CARDS) */
+        const glossaryItems = [
+          { icon: '📚', term: 'Криптологія', def: 'Наука про шифри, що обʼєднує криптографію (створення захисту) та криптоаналіз (подолання захисту).', analogy: 'Як інженерія сейфів і мистецтво їхнього тестування: разом вони роблять замки досконалими.' },
+          { icon: '🔑', term: 'Розшифрування vs Дешифрування', def: 'Розшифрування — читання тексту ЗІ знанням ключа; дешифрування — розкриття БЕЗ ключа.', analogy: 'Відчинити квартиру власним ключем vs зламувати замок відмичкою.' },
+          { icon: '🎲', term: 'Ентропія', def: 'Міра невизначеності або розупорядкованості джерела інформації (вимірюється в бітах).', analogy: 'Чесна монета має 1 біт ентропії (не вгадаєш), а монета з двома орлами — 0 біт.' },
+          { icon: '🔄', term: 'Бієкція (Fᵢ · Fᵢ⁻¹ = I)', def: 'Взаємно однозначне відображення, що гарантує точне відновлення відкритого тексту.', analogy: 'Бездоганний перекладач: слово «КИЇВ» переклав у код і без помилок повернув назад у «КИЇВ».' },
+          { icon: '🎞️', term: 'Одноразова стрічка (OTP)', def: 'Шифр із випадковим рівноймовірним ключем довжини повідомлення, що використовується 1 раз.', analogy: 'Блокнот із випадковими зсувами: написав секрет — вирвав і спалив сторінку назавжди.' },
+          { icon: '📏', term: 'Інтервал єдиності (n₀)', def: 'Мінімальна довжина криптограми, після якої існує єдиний правильний розвʼязок ключа.', analogy: 'Скільки уламків пазлу треба зібрати, щоб картинка склалася лише одним способом.' },
+          { icon: '🗣️', term: 'Надмірність мови (D)', def: '«Зайва» передбачуваність природної мови (часті літери, типові сполучення), біт/знак.', analogy: 'Ти легко прочитаєш «ПРВТ, ЯК СПВ?», бо українська мова має високу надмірність.' },
+          { icon: '📈', term: 'Робоча характеристика W(n)', def: 'Середня кількість операцій для знаходження ключа за n символами криптограми найкращим методом.', analogy: 'Цінник зламу в годинах роботи суперкомпʼютера: якщо коштує дорожче за секрет — шифр надійний.' }
+        ];
+
+        const glossGrid = document.getElementById('glossaryGrid');
+        glossaryItems.forEach(item => {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'q-card rounded-2xl p-5 text-left cursor-pointer flex flex-col justify-between';
+          btn.innerHTML = `
+            <div class="flex items-center justify-between gap-2 w-full">
+              <span class="font-bold text-sm c-primary">${item.icon} ${item.term}</span>
+              <span class="g-arr font-mono text-xs c-cyan transition-transform">▼</span>
+            </div>
+            <div class="g-body hidden mt-3 pt-3 border-t space-y-2 text-xs leading-relaxed" style="border-color: var(--border-subtle);">
+              <p class="c-primary"><strong>Суть:</strong> ${item.def}</p>
+              <p class="c-secondary"><strong>Аналогія з життя:</strong> ${item.analogy}</p>
+            </div>
+          `;
+          btn.addEventListener('click', () => {
+            const body = btn.querySelector('.g-body');
+            const arr = btn.querySelector('.g-arr');
+            body.classList.toggle('hidden');
+            arr.style.transform = body.classList.contains('hidden') ? 'rotate(0deg)' : 'rotate(180deg)';
+          });
+          glossGrid.appendChild(btn);
+        });
+
+        /* 9. FINAL QUIZ (6 QUESTIONS) */
+        const quizData = [
+          {
+            q: '1. У чому полягає принципова різниця між «розшифруванням» і «дешифруванням»?',
+            opts: [
+              'Розшифрування виконується програмно, а дешифрування — апаратно',
+              'Розшифрування виконується ЗІ знанням секретного ключа, а дешифрування — БЕЗ знання ключа',
+              'Це повні синоніми в криптології'
+            ],
+            ok: 1,
+            exp: 'Отримувач розшифровує повідомлення за допомогою ключа (M = Fᵢ⁻¹(C)), тоді як криптоаналітик дешифрує його без знання ключа.'
+          },
+          {
+            q: '2. У якому році було розсекречено й опубліковано фундаментальну працю Клода Шеннона «Теорія звʼязку в секретних системах»?',
+            opts: [
+              'У 1949 році (секретна доповідь була написана у 1945 р.)',
+              'У 1983 році разом із «Оранжевою книгою»',
+              'У 1999 році разом із Common Criteria'
+            ],
+            ok: 0,
+            exp: 'Доповідь «Математична теорія криптографії» створена у 1945 р., а розсекречена та опублікована після війни у 1949 р.'
+          },
+          {
+            q: '3. Яка математична умова забезпечує безумовну (абсолютну) стійкість шифру за К. Шенноном?',
+            opts: [
+              'Використання пароля довжиною не менше 8 символів',
+              'Статистична незалежність відкритого тексту M і шифрограми C (рівноймовірний одноразовий ключ довжини |K| = |M|)',
+              'Приховування алгоритму шифрування від криптоаналітика'
+            ],
+            ok: 1,
+            exp: 'Коли M і C статистично незалежні, P(M = Mᵢ | C = Cᵢ) = L⁻ⁿ, тому навіть безмежні ресурси не дають криптоаналітику переваги.'
+          },
+          {
+            q: '4. За якою формулою К. Шеннона оцінюється інтервал єдиності n₀?',
+            opts: [
+              'n₀ = H(K) · D',
+              'n₀ = H(K) / D',
+              'n₀ = D / H(K)'
+            ],
+            ok: 1,
+            exp: 'Інтервал єдиності n₀ = H(K) / D, де H(K) — ентропія ключа в бітах, а D — надмірність мови в бітах на знак.'
+          },
+          {
+            q: '5. Що показує робоча характеристика шифру W(n)?',
+            opts: [
+              'Швидкість шифрування одного мегабайта тексту в секундах',
+              'Середню кількість роботи (операцій), необхідну для знаходження ключа за відомими n знаками криптограми найкращим алгоритмом криптоаналізу',
+              'Кількість символів в алфавіті шифрограми'
+            ],
+            ok: 1,
+            exp: 'W(n) оцінює складність розвʼязку криптоаналітичної задачі; для практичних шифрів оперують досягнутою оцінкою W(n) для найкращого відомого методу.'
+          },
+          {
+            q: '6. Яка ключова перевага ПРОГРАМНОЇ реалізації криптографічного захисту порівняно з апаратною?',
+            opts: [
+              'Вона практичніша, дешевша та гнучкіша у використанні й оновленні',
+              'Вона завжди має вищу фізичну захищеність ключів, ніж HSM',
+              'Вона забезпечує безумовну стійкість будь-якого алгоритму'
+            ],
+            ok: 0,
+            exp: 'Апаратна реалізація дорожча, але швидша й захищеніша; програмна — практичніша, дешевша та гнучкіша.'
+          }
+        ];
+
+        let qScore = 0;
+        let qAnswered = 0;
+        let qDone = {};
+
+        function renderQuiz() {
+          qScore = 0;
+          qAnswered = 0;
+          qDone = {};
+          document.getElementById('quizScore').textContent = 'Бали: 0 / 6';
+          document.getElementById('quizProgress').style.width = '0%';
+          const list = document.getElementById('quizList');
+          list.innerHTML = '';
+
+          quizData.forEach((item, qi) => {
+            const box = document.createElement('div');
+            box.className = 'q-inset rounded-2xl p-5 space-y-3';
+            let optsHtml = '';
+            item.opts.forEach((opt, oi) => {
+              optsHtml += `<button type="button" data-q="${qi}" data-o="${oi}" class="q-opt w-full text-left px-4 py-3 rounded-xl border text-xs sm:text-sm c-primary transition cursor-pointer" style="background: var(--bg-card-solid); border-color: var(--border-subtle);">${opt}</button>`;
+            });
+            box.innerHTML = `
+              <div class="font-bold c-primary text-sm sm:text-base">${item.q}</div>
+              <div class="space-y-2">${optsHtml}</div>
+              <div id="qExp${qi}" class="hidden rounded-xl px-4 py-2.5 text-xs leading-relaxed"></div>
+            `;
+            list.appendChild(box);
+          });
+
+          list.querySelectorAll('.q-opt').forEach(btn => {
+            btn.addEventListener('click', () => {
+              const qi = parseInt(btn.dataset.q, 10);
+              const oi = parseInt(btn.dataset.o, 10);
+              if (qDone[qi]) return;
+              qDone[qi] = true;
+              qAnswered++;
+
+              const qObj = quizData[qi];
+              const isOk = oi === qObj.ok;
+              if (isOk) qScore++;
+
+              list.querySelectorAll(`.q-opt[data-q="${qi}"]`).forEach((sb, idx) => {
+                sb.disabled = true;
+                sb.style.cursor = 'default';
+                if (idx === qObj.ok) {
+                  sb.style.background = 'var(--emerald-bg)';
+                  sb.style.borderColor = 'var(--emerald)';
+                  sb.style.color = 'var(--emerald)';
+                  sb.style.fontWeight = '700';
+                } else if (idx === oi && !isOk) {
+                  sb.style.background = 'var(--rose-bg)';
+                  sb.style.borderColor = 'var(--rose)';
+                  sb.style.color = 'var(--rose)';
+                } else {
+                  sb.style.opacity = '0.45';
+                }
+              });
+
+              const exp = document.getElementById(`qExp${qi}`);
+              exp.classList.remove('hidden');
+              exp.className = `rounded-xl px-4 py-2.5 text-xs leading-relaxed ${isOk ? 'b-emerald' : 'b-rose'}`;
+              exp.innerHTML = `<strong>${isOk ? '✓ Правильно!' : '✗ Не зовсім.'}</strong> ${qObj.exp}`;
+              document.getElementById('quizScore').textContent = `Бали: ${qScore} / 6`;
+              document.getElementById('quizProgress').style.width = `${Math.round((qAnswered / quizData.length) * 100)}%`;
+            });
+          });
+        }
+
+        document.getElementById('quizReset').addEventListener('click', renderQuiz);
+        renderQuiz();
+
+      } catch (err) {
+        console.error('Lecture 4 init error:', err);
+      }
+    });
+  </script>
+  <!-- Спільний помічник курсу: прогрес, зміст, тест, навігація -->
+  <script src="../../assets/js/lecture-kit.min.js" defer></script>
+</body>
+</html>

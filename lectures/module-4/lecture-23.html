@@ -1,0 +1,1903 @@
+<!DOCTYPE html>
+<html lang="uk" class="scroll-smooth">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Алгоритми ADE та RSB-32 | Лекція №23 · Технології захисту інформації</title>
+  <!-- seo:start -->
+  <meta name="description" content="Кандидати українського криптоконкурсу 2007–2010, Cache-Timing, Bit-Slicing, SIMD та еволюція стандартів ДСТУ.">
+  <meta property="og:type" content="article">
+  <meta property="og:title" content="Лекція №23. Національні криптографічні стандарти: алгоритми ADE та RSB-32">
+  <meta property="og:description" content="Кандидати українського криптоконкурсу 2007–2010, Cache-Timing, Bit-Slicing, SIMD та еволюція стандартів ДСТУ.">
+  <meta property="og:locale" content="uk_UA">
+  <!-- seo:end -->
+  <link rel="icon" href="../../assets/img/icon.svg" type="image/svg+xml">
+  <link rel="preload" href="../../assets/fonts/inter-cyrillic-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="../../assets/fonts/fonts.css">
+  <style>
+    /* ================= THEME TOKENS ================= */
+    :root {
+      --bg-main: #0B0D11;
+      --bg-elevated: #131720;
+      --bg-card: rgba(19, 23, 32, 0.86);
+      --bg-card-solid: #151A24;
+      --bg-inset: #0E121A;
+      --border-subtle: rgba(255, 255, 255, 0.09);
+      --border-strong: rgba(255, 107, 0, 0.38);
+      --text-primary: #F3F5F8;
+      --text-secondary: #9CA6B8;
+      --text-muted: #6C7689;
+      --accent: #FF6B00;
+      --accent-soft: #FF8A2B;
+      --accent-glow: rgba(255, 107, 0, 0.22);
+      --cyan: #00D2FF;
+      --cyan-bg: rgba(0, 210, 255, 0.12);
+      --emerald: #10B981;
+      --emerald-bg: rgba(16, 185, 129, 0.14);
+      --rose: #F43F5E;
+      --rose-bg: rgba(244, 63, 94, 0.14);
+      --grid-line: rgba(255, 255, 255, 0.035);
+      --grid-accent: rgba(255, 107, 0, 0.06);
+      --shadow-card: 0 14px 36px -12px rgba(0, 0, 0, 0.65);
+      --svg-metal-1: #2B3240;
+      --svg-metal-2: #161B24;
+      --svg-stroke: #4B5568;
+      --svg-panel: #0E121A;
+    }
+
+    html.light {
+      --bg-main: #F4F5F7;
+      --bg-elevated: #FFFFFF;
+      --bg-card: rgba(255, 255, 255, 0.92);
+      --bg-card-solid: #FFFFFF;
+      --bg-inset: #ECEFF3;
+      --border-subtle: rgba(17, 20, 26, 0.1);
+      --border-strong: rgba(230, 81, 0, 0.42);
+      --text-primary: #11141A;
+      --text-secondary: #434B59;
+      --text-muted: #687385;
+      --accent: #E65100;
+      --accent-soft: #FF6B00;
+      --accent-glow: rgba(230, 81, 0, 0.15);
+      --cyan: #0284C7;
+      --cyan-bg: rgba(2, 132, 199, 0.1);
+      --emerald: #059669;
+      --emerald-bg: rgba(5, 150, 105, 0.12);
+      --rose: #E11D48;
+      --rose-bg: rgba(225, 29, 72, 0.11);
+      --grid-line: rgba(17, 20, 26, 0.045);
+      --grid-accent: rgba(230, 81, 0, 0.055);
+      --shadow-card: 0 12px 30px -10px rgba(17, 20, 26, 0.1);
+      --svg-metal-1: #D5DBE3;
+      --svg-metal-2: #AEB7C4;
+      --svg-stroke: #64748B;
+      --svg-panel: #F8FAFC;
+    }
+
+    /* ================= BASE & TRANSITIONS ================= */
+    body {
+      background-color: var(--bg-main);
+      color: var(--text-primary);
+      background-image:
+        linear-gradient(var(--grid-accent) 1px, transparent 1px),
+        linear-gradient(90deg, var(--grid-accent) 1px, transparent 1px),
+        linear-gradient(var(--grid-line) 1px, transparent 1px),
+        linear-gradient(90deg, var(--grid-line) 1px, transparent 1px);
+      background-size: 120px 120px, 120px 120px, 24px 24px, 24px 24px;
+      transition: background-color 0.35s ease, color 0.35s ease;
+      overflow-x: hidden;
+    }
+
+    .theme-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border-subtle);
+      box-shadow: var(--shadow-card);
+      backdrop-filter: blur(12px);
+      transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.28s ease, box-shadow 0.28s ease, background-color 0.35s ease;
+    }
+    .theme-card:hover {
+      border-color: var(--border-strong);
+      box-shadow: 0 18px 40px -14px var(--accent-glow), var(--shadow-card);
+    }
+
+    .theme-inset {
+      background: var(--bg-inset);
+      border: 1px solid var(--border-subtle);
+      transition: background-color 0.35s ease, border-color 0.35s ease;
+    }
+
+    .text-t-primary { color: var(--text-primary); }
+    .text-t-secondary { color: var(--text-secondary); }
+    .text-t-muted { color: var(--text-muted); }
+    .text-t-accent { color: var(--accent); }
+    .text-t-cyan { color: var(--cyan); }
+    .text-t-emerald { color: var(--emerald); }
+    .text-t-rose { color: var(--rose); }
+
+    .badge-accent {
+      background: var(--accent-glow);
+      border: 1px solid var(--border-strong);
+      color: var(--accent-soft);
+    }
+    .badge-cyan {
+      background: var(--cyan-bg);
+      border: 1px solid color-mix(in srgb, var(--cyan) 35%, transparent);
+      color: var(--cyan);
+    }
+    .badge-emerald {
+      background: var(--emerald-bg);
+      border: 1px solid color-mix(in srgb, var(--emerald) 35%, transparent);
+      color: var(--emerald);
+    }
+    .badge-rose {
+      background: var(--rose-bg);
+      border: 1px solid color-mix(in srgb, var(--rose) 35%, transparent);
+      color: var(--rose);
+    }
+
+    /* Nav active link */
+    .nav-link {
+      color: var(--text-secondary);
+      border: 1px solid transparent;
+      transition: all 0.22s ease;
+    }
+    .nav-link:hover { color: var(--text-primary); }
+    .nav-link.active {
+      color: var(--accent);
+      background: var(--accent-glow);
+      border-color: var(--border-strong);
+    }
+
+    /* Scroll Reveal */
+    .reveal {
+      opacity: 0;
+      transform: translateY(26px);
+      transition: opacity 0.65s cubic-bezier(0.22, 1, 0.36, 1), transform 0.65s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .reveal.visible {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    /* ================= SVG ANIMATIONS ================= */
+    @keyframes spinCW { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+    @keyframes spinCCW { from { transform: rotate(360deg); } to { transform: rotate(0deg); } }
+    @keyframes dashMove { to { stroke-dashoffset: -48; } }
+    @keyframes amberPulse {
+      0%, 100% { opacity: 0.72; filter: drop-shadow(0 0 8px rgba(255, 107, 0, 0.55)); }
+      50% { opacity: 1; filter: drop-shadow(0 0 22px rgba(255, 138, 43, 0.95)); }
+    }
+    @keyframes rippleOut {
+      0% { r: 12; opacity: 0.9; stroke-width: 3; }
+      100% { r: 78; opacity: 0; stroke-width: 0.8; }
+    }
+    @keyframes orbitSpin {
+      from { transform: rotate(0deg); }
+      to { transform: rotate(360deg); }
+    }
+    @keyframes floatSlow {
+      0%, 100% { transform: translateY(0px); }
+      50% { transform: translateY(-6px); }
+    }
+
+    .gear-cw { transform-box: fill-box; transform-origin: center; animation: spinCW 18s linear infinite; }
+    .gear-ccw { transform-box: fill-box; transform-origin: center; animation: spinCCW 13s linear infinite; }
+    .stream-fast { stroke-dasharray: 8 8; animation: dashMove 1.1s linear infinite; }
+    .stream-med { stroke-dasharray: 6 10; animation: dashMove 1.9s linear infinite; }
+    .amber-pulse { animation: amberPulse 2.6s ease-in-out infinite; }
+    .ripple-1 { animation: rippleOut 2.8s cubic-bezier(0.16, 1, 0.3, 1) infinite; }
+    .ripple-2 { animation: rippleOut 2.8s cubic-bezier(0.16, 1, 0.3, 1) 0.9s infinite; }
+    .ripple-3 { animation: rippleOut 2.8s cubic-bezier(0.16, 1, 0.3, 1) 1.8s infinite; }
+    .orbit-1 { transform-box: fill-box; transform-origin: center; animation: orbitSpin 9s linear infinite; }
+    .orbit-2 { transform-box: fill-box; transform-origin: center; animation: orbitSpin 14s linear reverse infinite; }
+    .float-anim { animation: floatSlow 4.5s ease-in-out infinite; }
+
+    /* Custom Scrollbar */
+    ::-webkit-scrollbar { width: 8px; height: 8px; }
+    ::-webkit-scrollbar-track { background: var(--bg-main); }
+    ::-webkit-scrollbar-thumb { background: var(--svg-stroke); border-radius: 999px; }
+    ::-webkit-scrollbar-thumb:hover { background: var(--accent); }
+  </style>
+  <link rel="stylesheet" href="../../assets/lecture/tw/lecture-23.css">
+  <link rel="stylesheet" href="../../assets/lecture/fx.min.css">
+  <link rel="stylesheet" href="../../assets/lecture/scenes.min.css">
+  <link rel="stylesheet" href="../../assets/lecture/reader.min.css">
+</head>
+<body class="font-sans antialiased">
+
+  <!-- TOP READING PROGRESS BAR -->
+  <div class="fixed top-0 left-0 w-full h-1 z-50" style="background: var(--border-subtle);">
+    <div id="readingProgress" class="h-full w-0 transition-all duration-100" style="background: linear-gradient(90deg, var(--accent), var(--accent-soft), var(--cyan));"></div>
+  </div>
+
+  <!-- STICKY NAVIGATION -->
+  <header class="sticky top-1 z-40 max-w-7xl mx-auto px-4 sm:px-6 pt-3">
+    <nav class="theme-card rounded-2xl px-4 py-2.5 flex items-center justify-between gap-3">
+      <a href="#hero" class="flex items-center gap-2.5 shrink-0 group">
+        <span class="w-9 h-9 rounded-xl flex items-center justify-center font-mono font-extrabold text-sm text-white shadow-lg transition-transform group-hover:scale-105" style="background: linear-gradient(135deg, var(--accent), var(--accent-soft));">
+          23
+        </span>
+        <div class="leading-tight">
+          <div class="text-[11px] font-mono uppercase tracking-wider text-t-accent font-semibold">ТЗІ · Пара №52</div>
+          <div class="text-sm font-bold text-t-primary">ADE & RSB-32</div>
+        </div>
+      </a>
+
+      <!-- Desktop Links -->
+      <div class="hidden lg:flex items-center gap-1 text-xs font-semibold">
+        <a href="#sec-01" class="nav-link px-3 py-1.5 rounded-xl">01. ADE</a>
+        <a href="#lab-arx" class="nav-link px-3 py-1.5 rounded-xl">Лаб ARX</a>
+        <a href="#sec-02" class="nav-link px-3 py-1.5 rounded-xl">02. RSB-32</a>
+        <a href="#sec-03" class="nav-link px-3 py-1.5 rounded-xl">03. Реалізація</a>
+        <a href="#sec-04" class="nav-link px-3 py-1.5 rounded-xl">04. Огляд ДСТУ</a>
+        <a href="#sec-glossary" class="nav-link px-3 py-1.5 rounded-xl">Словник</a>
+        <a href="#sec-quiz" class="nav-link px-3 py-1.5 rounded-xl">Квіз</a>
+      </div>
+
+      <!-- Right Controls: Teacher + Theme Toggle + Mobile Menu -->
+      <div class="flex items-center gap-2">
+        <span class="hidden xl:inline-block text-[11px] font-mono px-2.5 py-1 rounded-lg badge-accent">Микола Пошивак</span>
+
+        <!-- Animated Theme Toggle Button -->
+        <button id="themeToggle" type="button" aria-label="Перемкнути тему" title="Перемкнути темну/світлу тему"
+          class="relative w-14 h-8 rounded-full p-1 flex items-center justify-between border transition-all duration-300 cursor-pointer"
+          style="background: var(--bg-inset); border-color: var(--border-strong);">
+          <span class="text-xs pl-1 select-none" aria-hidden="true">🌙</span>
+          <span class="text-xs pr-1 select-none" aria-hidden="true">☀️</span>
+          <span id="themeKnob" class="absolute left-1 top-1 w-6 h-6 rounded-full shadow-md transition-transform duration-300 flex items-center justify-center text-[11px]"
+            style="background: var(--accent); color: #fff;"></span>
+        </button>
+
+        <button id="mobileMenuBtn" type="button" class="lg:hidden p-2 rounded-xl border text-t-primary" style="border-color: var(--border-subtle);" aria-label="Меню">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16"/></svg>
+        </button>
+      </div>
+    </nav>
+
+    <!-- Mobile Menu -->
+    <div id="mobileMenu" class="hidden lg:hidden mt-2 theme-card rounded-2xl p-3 grid grid-cols-2 gap-2 text-xs font-semibold">
+      <a href="#sec-01" class="mobile-nav-item px-3 py-2 rounded-xl theme-inset text-t-primary">01. Алгоритм ADE</a>
+      <a href="#lab-arx" class="mobile-nav-item px-3 py-2 rounded-xl theme-inset text-t-accent">⚡ Лабораторія ARX</a>
+      <a href="#sec-02" class="mobile-nav-item px-3 py-2 rounded-xl theme-inset text-t-primary">02. Алгоритм RSB-32</a>
+      <a href="#sec-03" class="mobile-nav-item px-3 py-2 rounded-xl theme-inset text-t-primary">03. Програмна реалізація</a>
+      <a href="#sec-04" class="mobile-nav-item px-3 py-2 rounded-xl theme-inset text-t-primary">04. Огляд ДСТУ</a>
+      <a href="#sec-glossary" class="mobile-nav-item px-3 py-2 rounded-xl theme-inset text-t-primary">💡 Словник</a>
+      <a href="#sec-quiz" class="mobile-nav-item col-span-2 px-3 py-2 rounded-xl badge-accent text-center">🎯 Міні-квіз (6 питань)</a>
+    </div>
+  </header>
+
+  <main class="max-w-7xl mx-auto px-4 sm:px-6 pb-24">
+
+    <!-- ==================== HERO SECTION ==================== -->
+    <section id="hero" class="pt-10 sm:pt-14 pb-12">
+      <div class="grid lg:grid-cols-12 gap-8 items-center">
+        <!-- Left Content -->
+        <div class="lg:col-span-7 space-y-6">
+          <div class="flex flex-wrap gap-2">
+            <span class="inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-mono font-semibold badge-accent">
+              <span class="w-2 h-2 rounded-full animate-ping" style="background: var(--accent);"></span>
+              Лекція №23 · Пара №52 · Технології захисту інформації
+            </span>
+            <span class="inline-flex items-center px-3 py-1 rounded-full text-xs font-mono font-semibold badge-cyan">
+              Викладач: Микола Пошивак
+            </span>
+          </div>
+
+          <h1 class="text-3xl sm:text-5xl font-black tracking-tight leading-[1.1] text-t-primary">
+            Національні криптографічні стандарти:
+            <span class="block mt-2 bg-clip-text text-transparent" style="background-image: linear-gradient(90deg, var(--accent), var(--accent-soft), var(--cyan));">
+              Алгоритми ADE та RSB-32
+            </span>
+          </h1>
+
+          <p class="text-t-secondary text-base sm:text-lg leading-relaxed max-w-2xl">
+            Інженерний розбір без води: архітектура кандидатів українського криптоконкурсу (2007–2010), реальні проблеми програмної реалізації (Cache-Timing, Bit-Slicing, SIMD, Dead Store Elimination) та повна еволюція стандартів ДСТУ до постквантової епохи.
+          </p>
+
+          <!-- 4-Point Lecture Plan -->
+          <div class="grid sm:grid-cols-2 gap-3 pt-1">
+            <a href="#sec-01" class="theme-card rounded-xl p-3.5 flex items-center gap-3 group">
+              <span class="font-mono text-xs font-bold px-2.5 py-1.5 rounded-lg badge-accent">01</span>
+              <div>
+                <div class="text-sm font-bold text-t-primary group-hover:text-t-accent transition">Алгоритм ADE</div>
+                <div class="text-xs text-t-muted">Модульна арифметика + S-блоки</div>
+              </div>
+            </a>
+            <a href="#sec-02" class="theme-card rounded-xl p-3.5 flex items-center gap-3 group">
+              <span class="font-mono text-xs font-bold px-2.5 py-1.5 rounded-lg badge-cyan">02</span>
+              <div>
+                <div class="text-sm font-bold text-t-primary group-hover:text-t-cyan transition">Алгоритм RSB-32</div>
+                <div class="text-xs text-t-muted">32-бітна дифузія без матриць</div>
+              </div>
+            </a>
+            <a href="#sec-03" class="theme-card rounded-xl p-3.5 flex items-center gap-3 group">
+              <span class="font-mono text-xs font-bold px-2.5 py-1.5 rounded-lg badge-rose">03</span>
+              <div>
+                <div class="text-sm font-bold text-t-primary group-hover:text-t-rose transition">Програмна реалізація</div>
+                <div class="text-xs text-t-muted">Cache-Timing, SIMD, RAM Zeroization</div>
+              </div>
+            </a>
+            <a href="#sec-04" class="theme-card rounded-xl p-3.5 flex items-center gap-3 group">
+              <span class="font-mono text-xs font-bold px-2.5 py-1.5 rounded-lg badge-emerald">04</span>
+              <div>
+                <div class="text-sm font-bold text-t-primary group-hover:text-t-emerald transition">Огляд стандартів ДСТУ</div>
+                <div class="text-xs text-t-muted">Калина, Купина, Струмок, eIDAS</div>
+              </div>
+            </a>
+          </div>
+        </div>
+
+        <!-- Right Animated SVG: Metallic Padlock with Glowing Amber Keyhole -->
+        <div class="lg:col-span-5">
+          <div class="theme-card rounded-3xl p-5 sm:p-6 relative overflow-hidden">
+            <div class="flex items-center justify-between text-[11px] font-mono text-t-muted mb-2">
+              <span>CRYPTO-CORE // FIG.23</span>
+              <span class="text-t-accent font-semibold">ADE · RSB-32 · ДСТУ</span>
+            </div>
+
+            <svg viewBox="0 0 420 380" class="w-full h-auto" role="img" aria-label="Анімований металевий криптографічний замок із бурштиновим світінням">
+              <defs>
+                <linearGradient id="metalBody" x1="0%" y1="0%" x2="100%" y2="100%">
+                  <stop offset="0%" style="stop-color: var(--svg-metal-1);" />
+                  <stop offset="100%" style="stop-color: var(--svg-metal-2);" />
+                </linearGradient>
+                <radialGradient id="amberCore" cx="50%" cy="50%" r="50%">
+                  <stop offset="0%" stop-color="#FFB347" stop-opacity="1" />
+                  <stop offset="60%" stop-color="#FF6B00" stop-opacity="0.7" />
+                  <stop offset="100%" stop-color="#FF6B00" stop-opacity="0" />
+                </radialGradient>
+              </defs>
+
+              <!-- Background Circuit Traces -->
+              <g stroke="var(--svg-stroke)" stroke-opacity="0.35" stroke-width="1.5" fill="none">
+                <path d="M24 90 H90 L118 118" />
+                <path d="M396 90 H330 L302 118" />
+                <path d="M24 280 H85 L112 252" />
+                <path d="M396 280 H335 L308 252" />
+                <circle cx="24" cy="90" r="4" fill="var(--accent)" />
+                <circle cx="396" cy="90" r="4" fill="var(--cyan)" />
+                <circle cx="24" cy="280" r="4" fill="var(--cyan)" />
+                <circle cx="396" cy="280" r="4" fill="var(--accent)" />
+              </g>
+
+              <!-- Animated Bit Streams -->
+              <path d="M24 90 H90 L118 118" stroke="var(--accent)" stroke-width="2" fill="none" class="stream-fast" />
+              <path d="M396 90 H330 L302 118" stroke="var(--cyan)" stroke-width="2" fill="none" class="stream-med" />
+              <path d="M24 280 H85 L112 252" stroke="var(--cyan)" stroke-width="2" fill="none" class="stream-med" />
+              <path d="M396 280 H335 L308 252" stroke="var(--accent)" stroke-width="2" fill="none" class="stream-fast" />
+
+              <!-- Outer Reticle Rings -->
+              <circle cx="210" cy="195" r="154" fill="none" stroke="var(--svg-stroke)" stroke-opacity="0.22" stroke-dasharray="5 7" />
+
+              <!-- Rotating Background Gears -->
+              <g class="gear-cw" stroke="var(--svg-stroke)" stroke-opacity="0.55" fill="none">
+                <circle cx="96" cy="186" r="28" stroke-width="2" />
+                <circle cx="96" cy="186" r="12" stroke-width="1.5" />
+                <g stroke-width="5" stroke-linecap="round">
+                  <line x1="96" y1="152" x2="96" y2="158" /><line x1="96" y1="214" x2="96" y2="220" />
+                  <line x1="62" y1="186" x2="68" y2="186" /><line x1="124" y1="186" x2="130" y2="186" />
+                </g>
+              </g>
+              <g class="gear-ccw" stroke="var(--accent)" stroke-opacity="0.55" fill="none">
+                <circle cx="324" cy="186" r="24" stroke-width="2" />
+                <circle cx="324" cy="186" r="9" stroke-width="1.5" />
+                <g stroke-width="4.5" stroke-linecap="round">
+                  <line x1="324" y1="157" x2="324" y2="162" /><line x1="324" y1="210" x2="324" y2="215" />
+                  <line x1="295" y1="186" x2="300" y2="186" /><line x1="348" y1="186" x2="353" y2="186" />
+                </g>
+              </g>
+
+              <!-- Padlock Shackle -->
+              <g class="float-anim">
+                <path d="M156 168 V116 C156 78, 264 78, 264 116 V168" fill="none" stroke="url(#metalBody)" stroke-width="24" stroke-linecap="round" />
+                <path d="M156 168 V116 C156 78, 264 78, 264 116 V168" fill="none" stroke="var(--svg-stroke)" stroke-width="2" stroke-linecap="round" />
+
+                <!-- Padlock Body -->
+                <rect x="122" y="160" width="176" height="148" rx="22" fill="url(#metalBody)" stroke="var(--svg-stroke)" stroke-width="2.2" />
+                <!-- Brushed Metal Horizontal Lines -->
+                <line x1="136" y1="182" x2="284" y2="182" stroke="var(--svg-stroke)" stroke-opacity="0.28" stroke-width="1" />
+                <line x1="136" y1="286" x2="284" y2="286" stroke="var(--svg-stroke)" stroke-opacity="0.28" stroke-width="1" />
+
+                <!-- Glowing Amber Aura -->
+                <circle cx="210" cy="236" r="56" fill="url(#amberCore)" class="amber-pulse" />
+
+                <!-- Keyhole -->
+                <g class="amber-pulse">
+                  <circle cx="210" cy="222" r="15" fill="#FF8A2B" stroke="#FFD08A" stroke-width="2" />
+                  <path d="M201 232 L195 268 H225 L219 232 Z" fill="#FF6B00" stroke="#FFD08A" stroke-width="1.6" />
+                </g>
+              </g>
+
+              <!-- Technical Labels -->
+              <text x="210" y="348" text-anchor="middle" fill="var(--text-muted)" font-family="JetBrains Mono" font-size="11">
+                128 / 256 / 512-BIT · CONSTANT-TIME · POST-QUANTUM
+              </text>
+            </svg>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== SECTION 01: ALGORITHM ADE ==================== -->
+    <section id="sec-01" class="pt-14 space-y-8 reveal">
+      <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-3 pb-4 border-b" style="border-color: var(--border-subtle);">
+        <div>
+          <span class="font-mono text-xs uppercase tracking-widest text-t-accent font-bold">Розділ 01</span>
+          <h2 class="text-2xl sm:text-3xl font-extrabold text-t-primary mt-1">Алгоритм ADE (Advanced Data Encryption)</h2>
+        </div>
+        <span class="font-mono text-xs text-t-muted">Конкурс Держспецзв'язку · 2007–2010 рр.</span>
+      </div>
+
+      <p class="text-t-secondary leading-relaxed max-w-4xl">
+        <strong class="text-t-primary">ADE (вдосконалене шифрування даних)</strong> — симетричний блоковий ітеративний алгоритм, розроблений українськими фахівцями наприкінці 2000-х років для Національного криптографічного конкурсу на заміну застарілому 64-бітному <span class="font-mono text-t-accent">ГОСТ 28147-89</span>. Проєктувався із запасом стійкості на 20–30 років (включно з постквантовою епохою).
+      </p>
+
+      <!-- Parameters Grid -->
+      <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+        <div class="theme-card rounded-2xl p-5">
+          <div class="text-xs font-mono text-t-muted">Тип алгоритму</div>
+          <div class="text-lg font-extrabold text-t-primary mt-1">Симетричний БСШ</div>
+          <div class="text-xs text-t-secondary mt-1">Ітеративна мережа Фейстеля / SP</div>
+        </div>
+        <div class="theme-card rounded-2xl p-5">
+          <div class="text-xs font-mono text-t-muted">Розмір блоку</div>
+          <div class="text-2xl font-mono font-bold text-t-accent mt-1">128 / 256 / 512</div>
+          <div class="text-xs text-t-secondary mt-1">Усуває парадокс днів народження</div>
+        </div>
+        <div class="theme-card rounded-2xl p-5">
+          <div class="text-xs font-mono text-t-muted">Довжина ключа</div>
+          <div class="text-2xl font-mono font-bold text-t-cyan mt-1">128 / 256 / 512</div>
+          <div class="text-xs text-t-secondary mt-1">Захист на 20–30+ років</div>
+        </div>
+        <div class="theme-card rounded-2xl p-5">
+          <div class="text-xs font-mono text-t-muted">Машинний формат</div>
+          <div class="text-2xl font-mono font-bold text-t-emerald mt-1">32 / 64 біт</div>
+          <div class="text-xs text-t-secondary mt-1">4 або 8 підблоків (слів)</div>
+        </div>
+      </div>
+
+      <!-- Architecture + Animated SVG -->
+      <div class="grid lg:grid-cols-12 gap-6 items-stretch">
+        <!-- SVG Illustration: ADE Interlocking Gears & Generalized Feistel / SP -->
+        <div class="lg:col-span-5 theme-card rounded-3xl p-5 flex flex-col justify-between">
+          <div class="flex items-center justify-between text-[11px] font-mono text-t-muted mb-2">
+            <span>ADE ARCHITECTURE</span>
+            <span class="text-t-accent">4 / 8 SUB-BLOCKS</span>
+          </div>
+          <svg viewBox="0 0 380 300" class="w-full h-auto my-auto" role="img" aria-label="Анімована схема підблоків та шестерень алгоритму ADE">
+            <!-- 4 Sub-blocks Top -->
+            <g font-family="JetBrains Mono" font-size="11" font-weight="700">
+              <rect x="20" y="18" width="72" height="34" rx="8" fill="var(--svg-panel)" stroke="var(--cyan)" stroke-width="1.8" />
+              <text x="56" y="39" text-anchor="middle" fill="var(--cyan)">W₀</text>
+
+              <rect x="110" y="18" width="72" height="34" rx="8" fill="var(--svg-panel)" stroke="var(--accent)" stroke-width="1.8" />
+              <text x="146" y="39" text-anchor="middle" fill="var(--accent)">W₁</text>
+
+              <rect x="200" y="18" width="72" height="34" rx="8" fill="var(--svg-panel)" stroke="var(--cyan)" stroke-width="1.8" />
+              <text x="236" y="39" text-anchor="middle" fill="var(--cyan)">W₂</text>
+
+              <rect x="290" y="18" width="72" height="34" rx="8" fill="var(--svg-panel)" stroke="var(--accent)" stroke-width="1.8" />
+              <text x="326" y="39" text-anchor="middle" fill="var(--accent)">W₃</text>
+            </g>
+
+            <!-- Data Streams Down -->
+            <path d="M56 52 V120 H130" stroke="var(--cyan)" stroke-width="2" fill="none" class="stream-med" />
+            <path d="M146 52 V224" stroke="var(--accent)" stroke-width="2" fill="none" class="stream-fast" />
+            <path d="M236 52 V120 H250" stroke="var(--cyan)" stroke-width="2" fill="none" class="stream-med" />
+            <path d="M326 52 V224" stroke="var(--accent)" stroke-width="2" fill="none" class="stream-fast" />
+
+            <!-- Central Nonlinear Engine (Interlocking Gears) -->
+            <rect x="108" y="96" width="164" height="92" rx="14" fill="var(--svg-panel)" stroke="var(--accent)" stroke-width="2" />
+            <g class="gear-cw" stroke="var(--accent)" fill="none">
+              <circle cx="158" cy="142" r="24" stroke-width="2.2" />
+              <circle cx="158" cy="142" r="8" stroke-width="1.5" />
+              <g stroke-width="4" stroke-linecap="round">
+                <line x1="158" y1="112" x2="158" y2="117" /><line x1="158" y1="167" x2="158" y2="172" />
+                <line x1="128" y1="142" x2="133" y2="142" /><line x1="183" y1="142" x2="188" y2="142" />
+              </g>
+            </g>
+            <g class="gear-ccw" stroke="var(--cyan)" fill="none">
+              <circle cx="222" cy="142" r="20" stroke-width="2.2" />
+              <circle cx="222" cy="142" r="7" stroke-width="1.5" />
+              <g stroke-width="3.5" stroke-linecap="round">
+                <line x1="222" y1="117" x2="222" y2="122" /><line x1="222" y1="162" x2="222" y2="167" />
+                <line x1="197" y1="142" x2="202" y2="142" /><line x1="242" y1="142" x2="247" y2="142" />
+              </g>
+            </g>
+            <text x="190" y="182" text-anchor="middle" fill="var(--text-secondary)" font-family="JetBrains Mono" font-size="9.5">⊞ mod 2ⁿ · ⊕ · ROL · S-BOX</text>
+
+            <!-- Cyclic Shift Arrows at Bottom -->
+            <path d="M56 188 V232 L146 254" stroke="var(--cyan)" stroke-width="1.8" fill="none" class="stream-fast" />
+            <path d="M146 224 L236 254" stroke="var(--accent)" stroke-width="1.8" fill="none" class="stream-fast" />
+            <path d="M236 188 V232 L326 254" stroke="var(--cyan)" stroke-width="1.8" fill="none" class="stream-fast" />
+            <path d="M326 224 L56 254" stroke="var(--accent)" stroke-width="1.8" fill="none" stroke-dasharray="4 4" />
+
+            <!-- Output Sub-blocks -->
+            <g font-family="JetBrains Mono" font-size="11" font-weight="700">
+              <rect x="20" y="254" width="72" height="30" rx="8" fill="var(--svg-panel)" stroke="var(--emerald)" stroke-width="1.6" />
+              <text x="56" y="273" text-anchor="middle" fill="var(--emerald)">W'₃</text>
+
+              <rect x="110" y="254" width="72" height="30" rx="8" fill="var(--svg-panel)" stroke="var(--emerald)" stroke-width="1.6" />
+              <text x="146" y="273" text-anchor="middle" fill="var(--emerald)">W'₀</text>
+
+              <rect x="200" y="254" width="72" height="30" rx="8" fill="var(--svg-panel)" stroke="var(--emerald)" stroke-width="1.6" />
+              <text x="236" y="273" text-anchor="middle" fill="var(--emerald)">W'₁</text>
+
+              <rect x="290" y="254" width="72" height="30" rx="8" fill="var(--svg-panel)" stroke="var(--emerald)" stroke-width="1.6" />
+              <text x="326" y="273" text-anchor="middle" fill="var(--emerald)">W'₂</text>
+            </g>
+          </svg>
+          <p class="text-xs text-t-muted text-center mt-2">Циклічна перестановка підблоків після кожного раунду</p>
+        </div>
+
+        <!-- Text Breakdown -->
+        <div class="lg:col-span-7 space-y-5">
+          <div class="theme-card rounded-2xl p-6 space-y-4">
+            <h3 class="text-lg font-bold text-t-primary">Алгебраїчно несумісні операції в одному раунді</h3>
+            <p class="text-sm text-t-secondary">Поєднання різних математичних груп не дає криптоаналітику скласти просту систему рівнянь шифру:</p>
+            <div class="grid sm:grid-cols-2 gap-3 text-xs">
+              <div class="theme-inset rounded-xl p-3.5">
+                <div class="font-mono font-bold text-t-accent">⊞ Додавання mod 2³² / 2⁶⁴</div>
+                <p class="text-t-secondary mt-1">Створює нелінійні ланцюжки перенесень із молодших бітів у старші.</p>
+              </div>
+              <div class="theme-inset rounded-xl p-3.5">
+                <div class="font-mono font-bold text-t-cyan">⊕ Побітовий XOR</div>
+                <p class="text-t-secondary mt-1">Накладання раундових підключів та об'єднання сусідніх підблоків.</p>
+              </div>
+              <div class="theme-inset rounded-xl p-3.5">
+                <div class="font-mono font-bold text-t-emerald">↻ Циклічні зсуви</div>
+                <p class="text-t-secondary mt-1">Фіксовані та залежні від даних обертання бітів у машинних словах.</p>
+              </div>
+              <div class="theme-inset rounded-xl p-3.5">
+                <div class="font-mono font-bold text-t-rose">▦ Фіксовані S-блоки</div>
+                <p class="text-t-secondary mt-1">Таблична нелінійна підстановка, що посилює конф'юзію.</p>
+              </div>
+            </div>
+            <div class="theme-inset rounded-xl p-3.5 text-xs text-t-secondary">
+              <strong class="text-t-primary font-mono">Key Schedule:</strong> майстер-ключ розгортається через ітеративні нелінійні функції з раундовими константами — це усуває симетрію та блокує атаки на пов'язаних ключах.
+            </div>
+          </div>
+
+          <!-- Why ADE lost to Kalyna + Plain Language -->
+          <div class="theme-card rounded-2xl p-6 space-y-4" style="border-color: var(--border-strong);">
+            <h3 class="text-base font-bold text-t-primary">Чому ADE поступився «Калині» у фіналі конкурсу?</h3>
+            <ul class="text-sm text-t-secondary space-y-2 list-disc list-inside">
+              <li><strong class="text-t-primary">Складність математичного доведення:</strong> змішування модульної арифметики (<span class="font-mono">⊞</span>), зсувів і S-блоків ускладнює точний розрахунок верхніх меж диференціальних характеристик порівняно з чистою SP-мережею над <span class="font-mono text-t-cyan">GF(2⁸)</span>.</li>
+              <li><strong class="text-t-primary">Нижча швидкість на 64-бітних CPU:</strong> залежні багатоетапні обчислення всередині раунду гірше піддаються векторному розпаралелюванню.</li>
+            </ul>
+
+            <button type="button" class="plain-toggle w-full text-left rounded-xl px-4 py-3 badge-accent transition cursor-pointer">
+              <div class="flex items-center justify-between text-xs font-mono font-bold">
+                <span>💡 Простою мовою: що таке «алгебраїчно несумісні операції»?</span>
+                <span class="toggle-icon transition-transform">▼</span>
+              </div>
+              <p class="plain-content hidden mt-2 text-xs text-t-primary leading-relaxed font-sans font-normal">
+                Уявіть, що ви шифруєте дані одразу двома «мовами»: звичайним додаванням чисел (де є перенесення розряду, як 9+1=10) і логічним XOR (де перенесень немає). Вони конфліктують між собою настільки, що формулу неможливо спростити — але й довести її стійкість математикам значно важче.
+              </p>
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== INTERACTIVE #1: ARX + S-BOX LAB ==================== -->
+    <section id="lab-arx" class="pt-14 reveal">
+      <div class="theme-card rounded-3xl p-6 sm:p-8" style="border-color: var(--border-strong);">
+        <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4 mb-6">
+          <div>
+            <span class="font-mono text-xs uppercase tracking-wider text-t-accent font-bold">Інтерактив №1 · Лабораторія дифузії ADE / RSB-32</span>
+            <h3 class="text-xl sm:text-2xl font-extrabold text-t-primary mt-1">Жива механіка ARX + S-box (16-бітне слово)</h3>
+            <p class="text-xs sm:text-sm text-t-secondary mt-1">Клікніть по будь-якому біту нижче або змініть величину циклічного зсуву <span class="font-mono text-t-accent">ROL</span>, щоб побачити ланцюжок перенесень та розрив меж байтів.</p>
+          </div>
+          <div class="flex flex-wrap gap-2 shrink-0">
+            <button id="arxFlipOne" type="button" class="px-4 py-2 rounded-xl text-xs font-mono font-bold text-white cursor-pointer transition hover:opacity-90" style="background: var(--accent);">⚡ Змінити 1 біт</button>
+            <button id="arxReset" type="button" class="px-4 py-2 rounded-xl text-xs font-mono font-bold theme-inset text-t-primary cursor-pointer hover:border-t-accent transition">↺ Скинути</button>
+          </div>
+        </div>
+
+        <!-- Controls: Rotation Slider + Live Avalanche -->
+        <div class="grid md:grid-cols-12 gap-4 mb-6">
+          <div class="md:col-span-7 theme-inset rounded-2xl p-4 space-y-2">
+            <div class="flex items-center justify-between text-xs font-mono">
+              <span class="font-bold text-t-primary">Циклічний зсув ROL (вліво):</span>
+              <span id="rolValueBadge" class="px-2.5 py-0.5 rounded-md font-bold badge-accent">7 біт (не кратне 8 ✓)</span>
+            </div>
+            <input id="rolSlider" type="range" min="1" max="15" value="7" class="w-full accent-orange-500 cursor-pointer" />
+            <p id="rolHint" class="text-xs text-t-emerald font-medium">
+              ✓ Відмінно! Зсув на 7 біт розриває межі 8-бітних байтів і перемішує старші та молодші розряди (як у RSB-32).
+            </p>
+          </div>
+          <div class="md:col-span-5 theme-inset rounded-2xl p-4 flex flex-col justify-between">
+            <div class="flex items-center justify-between text-xs font-mono">
+              <span class="text-t-secondary">Лавинний ефект на виході:</span>
+              <span id="arxAvalanchePct" class="text-lg font-bold text-t-accent">0%</span>
+            </div>
+            <div class="w-full h-3 rounded-full overflow-hidden mt-2" style="background: var(--border-subtle);">
+              <div id="arxAvalancheBar" class="h-full rounded-full transition-all duration-300" style="width: 0%; background: linear-gradient(90deg, var(--accent), var(--cyan));"></div>
+            </div>
+            <div id="arxAvalancheSub" class="text-[11px] font-mono text-t-muted mt-1.5">Змінено 0 із 16 бітів порівняно з базовим словом</div>
+          </div>
+        </div>
+
+        <!-- 4 Pipeline Steps Visualization -->
+        <div class="space-y-3 font-mono">
+          <!-- Step 0: Input -->
+          <div class="theme-inset rounded-2xl p-4">
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-2.5 text-xs">
+              <span class="font-bold text-t-cyan">0. ВХІДНЕ СЛОВО (клікніть на біт 0/1)</span>
+              <span id="arxInHex" class="text-t-primary font-bold">0x5A3F</span>
+            </div>
+            <div id="arxRowInput" class="grid grid-cols-8 sm:grid-cols-16 gap-1.5"></div>
+          </div>
+
+          <!-- Step 1: Modular Addition + Carry -->
+          <div class="theme-inset rounded-2xl p-4">
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-2.5 text-xs">
+              <span class="font-bold text-t-accent">1. ДОДАВАННЯ ⊞ mod 2¹⁶ (+ 0x3B7D) · <span id="carryCountBadge" class="text-t-muted">Перенесень: 0</span></span>
+              <span id="arxAddHex" class="text-t-primary font-bold">0x0000</span>
+            </div>
+            <div id="arxRowAdd" class="grid grid-cols-8 sm:grid-cols-16 gap-1.5"></div>
+          </div>
+
+          <!-- Step 2: ROL -->
+          <div class="theme-inset rounded-2xl p-4">
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-2.5 text-xs">
+              <span id="arxRolTitle" class="font-bold text-t-emerald">2. ЦИКЛІЧНИЙ ЗСУВ ROL(7)</span>
+              <span id="arxRolHex" class="text-t-primary font-bold">0x0000</span>
+            </div>
+            <div id="arxRowRol" class="grid grid-cols-8 sm:grid-cols-16 gap-1.5"></div>
+          </div>
+
+          <!-- Step 3: S-box + XOR -->
+          <div class="theme-inset rounded-2xl p-4" style="border-color: var(--border-strong);">
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-2.5 text-xs">
+              <span class="font-bold text-t-rose">3. S-БЛОК (нелінійна заміна) ⊕ ПІДКЛЮЧ Kᵢ</span>
+              <span id="arxOutHex" class="text-t-accent font-bold">0x0000</span>
+            </div>
+            <div id="arxRowOut" class="grid grid-cols-8 sm:grid-cols-16 gap-1.5"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== SECTION 02: ALGORITHM RSB-32 ==================== -->
+    <section id="sec-02" class="pt-16 space-y-8 reveal">
+      <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-3 pb-4 border-b" style="border-color: var(--border-subtle);">
+        <div>
+          <span class="font-mono text-xs uppercase tracking-widest text-t-cyan font-bold">Розділ 02</span>
+          <h2 class="text-2xl sm:text-3xl font-extrabold text-t-primary mt-1">Алгоритм RSB-32 (Rotated / Random Substitution Block)</h2>
+        </div>
+        <span class="font-mono text-xs text-t-muted">Орієнтація на 32-бітні CPU та мікроконтролери</span>
+      </div>
+
+      <div class="grid lg:grid-cols-12 gap-6 items-center">
+        <!-- Left Details -->
+        <div class="lg:col-span-7 space-y-5">
+          <p class="text-t-secondary leading-relaxed">
+            Індекс <strong class="font-mono text-t-accent">32</strong> у назві прямо вказує на головну інженерну ідею — максимальну ефективність на <strong class="text-t-primary">32-розрядній арифметиці</strong>, дешевих мікроконтролерах та вбудованих криптомодулях без таблиць множення в <span class="font-mono text-t-cyan">GF(2⁸)</span>.
+          </p>
+
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 font-mono text-xs">
+            <div class="theme-card rounded-xl p-3.5">
+              <div class="text-t-muted">Блок</div>
+              <div class="text-base font-bold text-t-primary mt-0.5">128 / 256</div>
+              <div class="text-[11px] text-t-secondary">4 або 8 × 32 біт</div>
+            </div>
+            <div class="theme-card rounded-xl p-3.5">
+              <div class="text-t-muted">Ключ</div>
+              <div class="text-base font-bold text-t-accent mt-0.5">128–512</div>
+              <div class="text-[11px] text-t-secondary">біт</div>
+            </div>
+            <div class="theme-card rounded-xl p-3.5">
+              <div class="text-t-muted">Раунди</div>
+              <div class="text-base font-bold text-t-cyan mt-0.5">12 – 16</div>
+              <div class="text-[11px] text-t-secondary">типово</div>
+            </div>
+            <div class="theme-card rounded-xl p-3.5">
+              <div class="text-t-muted">Ціль</div>
+              <div class="text-base font-bold text-t-emerald mt-0.5">32-bit MCU</div>
+              <div class="text-[11px] text-t-secondary">Embedded</div>
+            </div>
+          </div>
+
+          <!-- 3 Mechanics -->
+          <div class="theme-card rounded-2xl p-6 space-y-4">
+            <h3 class="text-base font-bold text-t-primary">Механіка перетворення без матриць у GF(2⁸)</h3>
+            <div class="space-y-3 text-sm text-t-secondary">
+              <div class="flex gap-3">
+                <span class="font-mono font-bold text-t-accent shrink-0">01.</span>
+                <div><strong class="text-t-primary">S-блоки (Конф'юзія):</strong> 32-бітні слова діляться на байти/напівбайти й проходять через розширені або <strong class="text-t-primary">ключозалежні таблиці підстановок</strong>.</div>
+              </div>
+              <div class="flex gap-3">
+                <span class="font-mono font-bold text-t-cyan shrink-0">02.</span>
+                <div><strong class="text-t-primary">Дифузія без матриць:</strong> додавання <span class="font-mono">mod 2³²</span> (жене перенесення вліво) + циклічні зсуви <span class="font-mono">ROL/ROR</span> на величини, <strong class="text-t-primary">НЕ кратні 8 бітам</strong> (замикають цикл, переносячи старші біти у молодші).</div>
+              </div>
+              <div class="flex gap-3">
+                <span class="font-mono font-bold text-t-emerald shrink-0">03.</span>
+                <div><strong class="text-t-primary">Міжслівне перемішування:</strong> перехресне об'єднання через <span class="font-mono">XOR</span> та <span class="font-mono">+ mod 2³²</span> між усіма 4 або 8 гілками блоку.</div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Right Animated SVG: 32-bit MCU Chip + Ripple Diffusion -->
+        <div class="lg:col-span-5">
+          <div class="theme-card rounded-3xl p-5">
+            <div class="flex items-center justify-between text-[11px] font-mono text-t-muted mb-2">
+              <span>MCU-32 // DIFFUSION CORE</span>
+              <span class="text-t-cyan">NO GF(2⁸) MATRIX</span>
+            </div>
+            <svg viewBox="0 0 380 340" class="w-full h-auto" role="img" aria-label="Анімована ілюстрація 32-бітного мікроконтролера та хвиль дифузії RSB-32">
+              <!-- Chip Pins & Golden/Amber Traces -->
+              <g stroke="var(--accent)" stroke-width="2" fill="none" stroke-opacity="0.75">
+                <!-- Left pins -->
+                <path d="M115 110 H52 L32 90" class="stream-fast" /><circle cx="32" cy="90" r="3.5" fill="var(--accent)" />
+                <path d="M115 140 H36" class="stream-med" /><circle cx="36" cy="140" r="3.5" fill="var(--cyan)" />
+                <path d="M115 170 H36" class="stream-fast" /><circle cx="36" cy="170" r="3.5" fill="var(--accent)" />
+                <path d="M115 200 H52 L32 220" class="stream-med" /><circle cx="32" cy="220" r="3.5" fill="var(--cyan)" />
+                <!-- Right pins -->
+                <path d="M265 110 H328 L348 90" class="stream-med" /><circle cx="348" cy="90" r="3.5" fill="var(--cyan)" />
+                <path d="M265 140 H344" class="stream-fast" /><circle cx="344" cy="140" r="3.5" fill="var(--accent)" />
+                <path d="M265 170 H344" class="stream-med" /><circle cx="344" cy="170" r="3.5" fill="var(--cyan)" />
+                <path d="M265 200 H328 L348 220" class="stream-fast" /><circle cx="348" cy="220" r="3.5" fill="var(--accent)" />
+                <!-- Top & Bottom pins -->
+                <path d="M155 85 V42" class="stream-fast" /><circle cx="155" cy="42" r="3.5" fill="var(--accent)" />
+                <path d="M190 85 V34" class="stream-med" /><circle cx="190" cy="34" r="3.5" fill="var(--cyan)" />
+                <path d="M225 85 V42" class="stream-fast" /><circle cx="225" cy="42" r="3.5" fill="var(--accent)" />
+                <path d="M155 225 V272" class="stream-med" /><circle cx="155" cy="272" r="3.5" fill="var(--cyan)" />
+                <path d="M190 225 V282" class="stream-fast" /><circle cx="190" cy="282" r="3.5" fill="var(--accent)" />
+                <path d="M225 225 V272" class="stream-med" /><circle cx="225" cy="272" r="3.5" fill="var(--cyan)" />
+              </g>
+
+              <!-- Chip Housing -->
+              <rect x="115" y="85" width="150" height="140" rx="18" fill="url(#metalBody)" stroke="var(--svg-stroke)" stroke-width="2.2" />
+              <rect x="131" y="101" width="118" height="108" rx="10" fill="var(--svg-panel)" stroke="var(--accent)" stroke-opacity="0.45" stroke-width="1.5" />
+
+              <!-- Animated Ripple Diffusion Waves inside Chip -->
+              <g clip-path="inset(0 round 10px)">
+                <circle cx="190" cy="155" r="12" fill="none" stroke="var(--accent)" class="ripple-1" />
+                <circle cx="190" cy="155" r="12" fill="none" stroke="var(--cyan)" class="ripple-2" />
+                <circle cx="190" cy="155" r="12" fill="none" stroke="var(--accent-soft)" class="ripple-3" />
+              </g>
+
+              <!-- Core Drop / Bit Label -->
+              <circle cx="190" cy="155" r="11" fill="var(--accent)" class="amber-pulse" />
+              <text x="190" y="159" text-anchor="middle" fill="#fff" font-family="JetBrains Mono" font-size="9" font-weight="800">32b</text>
+              <text x="190" y="315" text-anchor="middle" fill="var(--text-secondary)" font-family="JetBrains Mono" font-size="10.5">
+                + mod 2³² ➔ ROL (≠ 8k) ➔ Хвиля дифузії
+              </text>
+            </svg>
+          </div>
+        </div>
+      </div>
+
+      <!-- Pros vs Cons -->
+      <div class="grid md:grid-cols-2 gap-5">
+        <div class="theme-card rounded-2xl p-6 space-y-3">
+          <div class="inline-flex items-center gap-2 px-3 py-1 rounded-lg text-xs font-mono font-bold badge-emerald">✓ Переваги RSB-32</div>
+          <ul class="text-sm text-t-secondary space-y-2 list-disc list-inside">
+            <li>Надзвичайно компактний програмний код.</li>
+            <li>Не потребує таблиць множення в полі Галуа <span class="font-mono">GF(2⁸)</span>.</li>
+            <li>Висока швидкість на 32-бітних процесорах і дешевих MCU без апаратних прискорювачів.</li>
+          </ul>
+        </div>
+        <div class="theme-card rounded-2xl p-6 space-y-3">
+          <div class="inline-flex items-center gap-2 px-3 py-1 rounded-lg text-xs font-mono font-bold badge-rose">! Слабкі сторони RSB-32</div>
+          <ul class="text-sm text-t-secondary space-y-2 list-disc list-inside">
+            <li><strong class="text-t-primary">Лише 50% регістрів на 64-бітних CPU:</strong> на сучасних серверах і ПК суттєво програє 64-бітній «Калині».</li>
+            <li><strong class="text-t-primary">Ризики ключозалежних S-блоків:</strong> можливі слабкі ключі (знижена нелінійність) та висока вразливість до <span class="font-mono text-t-rose">Cache-Timing</span> атак.</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== SECTION 03: SOFTWARE IMPLEMENTATION ==================== -->
+    <section id="sec-03" class="pt-16 space-y-10 reveal">
+      <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-3 pb-4 border-b" style="border-color: var(--border-subtle);">
+        <div>
+          <span class="font-mono text-xs uppercase tracking-widest text-t-rose font-bold">Розділ 03</span>
+          <h2 class="text-2xl sm:text-3xl font-extrabold text-t-primary mt-1">Особливості програмної реалізації шифрів</h2>
+        </div>
+        <span class="font-mono text-xs text-t-muted">4 критичні інженерні чинники</span>
+      </div>
+
+      <!-- 4 Engineering Cards with Custom Mini-SVGs -->
+      <div class="grid md:grid-cols-2 gap-6">
+        <!-- Factor 1: 32 vs 64 bit -->
+        <div class="theme-card rounded-2xl p-6 space-y-4">
+          <div class="flex items-center justify-between">
+            <span class="font-mono text-xs font-bold px-2.5 py-1 rounded-lg badge-accent">Чинник 01 · CPU</span>
+            <svg viewBox="0 0 120 34" class="w-28 h-8">
+              <rect x="2" y="4" width="54" height="10" rx="3" fill="var(--accent)" />
+              <rect x="60" y="4" width="54" height="10" rx="3" fill="var(--svg-stroke)" fill-opacity="0.3" stroke="var(--svg-stroke)" stroke-dasharray="3 2" />
+              <rect x="2" y="20" width="112" height="10" rx="3" fill="var(--emerald)" />
+            </svg>
+          </div>
+          <h3 class="text-lg font-bold text-t-primary">1. Відповідність розрядності CPU (32 vs 64 біт)</h3>
+          <p class="text-sm text-t-secondary leading-relaxed">
+            Алгоритми 1990–2000-х (RSB-32, Blowfish, ГОСТ 28147-89) створені під 32-бітні слова. На сучасних 64-бітних платформах (<span class="font-mono">x86-64 / ARM64</span>) 64-бітна «Калина» обробляє <strong class="text-t-primary">вдвічі більше даних за 1 такт</strong>, тоді як 32-бітний код залишає половину регістра порожньою.
+          </p>
+        </div>
+
+        <!-- Factor 2: Cache-Timing & Bit-Slicing -->
+        <div class="theme-card rounded-2xl p-6 space-y-4">
+          <div class="flex items-center justify-between">
+            <span class="font-mono text-xs font-bold px-2.5 py-1 rounded-lg badge-rose">Чинник 02 · Кеш L1</span>
+            <svg viewBox="0 0 110 34" class="w-24 h-8">
+              <circle cx="55" cy="17" r="14" fill="none" stroke="var(--svg-stroke)" stroke-width="2" />
+              <circle cx="55" cy="17" r="6" fill="var(--accent)" class="amber-pulse" />
+              <line x1="55" y1="3" x2="55" y2="11" stroke="var(--accent)" stroke-width="2" />
+              <line x1="55" y1="23" x2="55" y2="31" stroke="var(--accent)" stroke-width="2" />
+              <line x1="41" y1="17" x2="49" y2="17" stroke="var(--accent)" stroke-width="2" />
+              <line x1="61" y1="17" x2="69" y2="17" stroke="var(--accent)" stroke-width="2" />
+            </svg>
+          </div>
+          <h3 class="text-lg font-bold text-t-primary">2. Cache-Timing атаки та захист Bit-Slicing</h3>
+          <p class="text-sm text-t-secondary leading-relaxed">
+            Таблиці пошуку (<span class="font-mono">T-tables</span>) прискорюють SPN-шифри, але час доступу до L1-кешу (<strong class="text-t-rose">Cache Hit vs Cache Miss</strong>) видає секретний індекс.
+            <strong class="text-t-primary">Захист:</strong> <span class="font-mono text-t-emerald">Constant-Time</span> (без <span class="font-mono">if/else</span> та індексації за секретами) + <span class="font-mono text-t-cyan">Bit-Slicing</span> (чисті <span class="font-mono">AND/OR/XOR/NOT</span> у регістрах).
+          </p>
+        </div>
+
+        <!-- Factor 3: SIMD AVX-512 -->
+        <div class="theme-card rounded-2xl p-6 space-y-4">
+          <div class="flex items-center justify-between">
+            <span class="font-mono text-xs font-bold px-2.5 py-1 rounded-lg badge-cyan">Чинник 03 · SIMD</span>
+            <!-- Mini Prism SVG -->
+            <svg viewBox="0 0 120 40" class="w-28 h-9">
+              <line x1="4" y1="20" x2="42" y2="20" stroke="var(--accent)" stroke-width="2.5" class="stream-fast" />
+              <polygon points="42,35 58,5 74,35" fill="var(--svg-panel)" stroke="var(--cyan)" stroke-width="1.8" />
+              <line x1="66" y1="13" x2="116" y2="7" stroke="var(--accent)" stroke-width="1.8" class="stream-fast" />
+              <line x1="69" y1="18" x2="116" y2="16" stroke="var(--accent-soft)" stroke-width="1.8" class="stream-fast" />
+              <line x1="71" y1="23" x2="116" y2="25" stroke="var(--cyan)" stroke-width="1.8" class="stream-fast" />
+              <line x1="73" y1="28" x2="116" y2="34" stroke="var(--emerald)" stroke-width="1.8" class="stream-fast" />
+            </svg>
+          </div>
+          <h3 class="text-lg font-bold text-t-primary">3. Векторні інструкції SIMD (SSE, AVX2, AVX-512, NEON)</h3>
+          <p class="text-sm text-t-secondary leading-relaxed">
+            Залежні перенесення ADE/RSB-32 не паралеляться всередині одного блоку. Проте в режимах <strong class="text-t-primary">CTR або GCM</strong> у 512-бітний регістр <span class="font-mono text-t-cyan">AVX-512</span> завантажують одразу <strong class="text-t-primary">4 незалежні 128-бітні блоки</strong> лічильника й шифрують їх за один прохід!
+          </p>
+        </div>
+
+        <!-- Factor 4: Key Zeroization -->
+        <div class="theme-card rounded-2xl p-6 space-y-4">
+          <div class="flex items-center justify-between">
+            <span class="font-mono text-xs font-bold px-2.5 py-1 rounded-lg badge-emerald">Чинник 04 · RAM</span>
+            <span class="font-mono text-[11px] text-t-rose font-bold">memset() ➔ DSE ⚠️</span>
+          </div>
+          <h3 class="text-lg font-bold text-t-primary">4. Безпечне очищення пам'яті (Key Zeroization)</h3>
+          <p class="text-sm text-t-secondary leading-relaxed">
+            Після сеансу підключі треба занулити, щоб вони не потрапили у <span class="font-mono">swap</span> чи дамп. Звичайний <code class="font-mono text-t-rose">memset(key, 0, sz)</code> часто видаляється оптимізатором компілятора (<strong class="text-t-primary">Dead Store Elimination</strong>). Використовуйте: <code class="font-mono text-t-emerald">SecureZeroMemory</code> (Windows), <code class="font-mono text-t-emerald">explicit_bzero</code> (Linux/BSD) або <code class="font-mono text-t-emerald">memset_s</code> (C11).
+          </p>
+        </div>
+      </div>
+
+      <!-- INTERACTIVE #2: CACHE-TIMING ATTACK VS BIT-SLICING SIMULATOR -->
+      <div class="theme-card rounded-3xl p-6 sm:p-8" style="border-color: var(--border-strong);">
+        <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4 mb-6">
+          <div>
+            <span class="font-mono text-xs uppercase tracking-wider text-t-rose font-bold">Інтерактив №2 · Атака по сторонніх каналах</span>
+            <h3 class="text-xl font-extrabold text-t-primary mt-1">Симулятор Cache-Timing vs Constant-Time (Bit-Slicing)</h3>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <div class="inline-flex rounded-xl p-1 theme-inset">
+              <button id="ctModeVuln" type="button" class="px-3.5 py-2 rounded-lg text-xs font-mono font-bold text-white cursor-pointer transition" style="background: var(--rose);">Вразливий (T-Tables)</button>
+              <button id="ctModeSafe" type="button" class="px-3.5 py-2 rounded-lg text-xs font-mono font-bold text-t-secondary cursor-pointer transition">Захищений (Bit-Slicing)</button>
+            </div>
+            <button id="ctRunBtn" type="button" class="px-4 py-2.5 rounded-xl text-xs font-mono font-bold text-white cursor-pointer transition hover:opacity-90" style="background: var(--accent);">▶ Виконати 10 вимірів</button>
+          </div>
+        </div>
+
+        <div class="grid lg:grid-cols-12 gap-6 items-stretch">
+          <!-- Timing Bar Chart -->
+          <div class="lg:col-span-7 theme-inset rounded-2xl p-5 flex flex-col justify-between">
+            <div class="flex items-center justify-between text-xs font-mono mb-4">
+              <span class="text-t-secondary font-bold">ЧАС ВИКОНАННЯ (НАНОСЕКУНДИ)</span>
+              <span id="ctLegend" class="text-t-rose">Hit ~4 нс · Miss ~42 нс</span>
+            </div>
+            <div id="ctChart" class="h-44 flex items-end justify-between gap-2 pt-4 pb-1 border-b" style="border-color: var(--border-subtle);"></div>
+            <div class="flex justify-between text-[10px] font-mono text-t-muted mt-2">
+              <span>T1</span><span>T2</span><span>T3</span><span>T4</span><span>T5</span><span>T6</span><span>T7</span><span>T8</span><span>T9</span><span>T10</span>
+            </div>
+          </div>
+
+          <!-- L1 Cache Cells + Leakage Verdict -->
+          <div class="lg:col-span-5 flex flex-col justify-between gap-4">
+            <div class="theme-inset rounded-2xl p-4 space-y-2.5">
+              <div class="flex items-center justify-between text-xs font-mono">
+                <span class="font-bold text-t-primary">Лінії L1-кешу процесора</span>
+                <span id="ctCacheStatus" class="text-t-rose font-bold">Нестабільний доступ</span>
+              </div>
+              <div id="ctCacheCells" class="grid grid-cols-8 gap-1.5 font-mono text-[10px]"></div>
+            </div>
+
+            <div id="ctVerdictBox" class="rounded-2xl p-4 text-xs leading-relaxed badge-rose">
+              <div class="font-mono font-bold mb-1">⚠️ ВИТІК КЛЮЧА ВИЯВЛЕНО</div>
+              <div id="ctVerdictText">Натисніть «Виконати 10 вимірів», щоб проаналізувати затримки L1-кешу та побачити відновлення байтів ключа.</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- INTERACTIVE #3: CPU ENGINEER PANEL (SIMD + DEAD STORE ELIMINATION) -->
+      <div class="theme-card rounded-3xl p-6 sm:p-8">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
+          <div>
+            <span class="font-mono text-xs uppercase tracking-wider text-t-cyan font-bold">Інтерактив №3 · Інженерна панель CPU & RAM</span>
+            <h3 class="text-xl font-extrabold text-t-primary mt-1">Регістри 32/64/AVX-512 та Dead Store Elimination</h3>
+          </div>
+          <div class="inline-flex rounded-xl p-1 theme-inset">
+            <button id="engTabSimd" type="button" class="px-4 py-2 rounded-lg text-xs font-mono font-bold text-white cursor-pointer transition" style="background: var(--cyan);">1. Регістри & SIMD</button>
+            <button id="engTabRam" type="button" class="px-4 py-2 rounded-lg text-xs font-mono font-bold text-t-secondary cursor-pointer transition">2. RAM Zeroization</button>
+          </div>
+        </div>
+
+        <!-- TAB 1: SIMD PIPELINE -->
+        <div id="engPanelSimd" class="space-y-5">
+          <div class="flex flex-wrap gap-2">
+            <button data-pipe="rsb32" class="pipe-btn px-3.5 py-2 rounded-xl text-xs font-mono font-bold text-white cursor-pointer transition" style="background: var(--accent);">RSB-32 (32-bit на 64-bit CPU)</button>
+            <button data-pipe="kalyna" class="pipe-btn px-3.5 py-2 rounded-xl text-xs font-mono font-bold theme-inset text-t-secondary cursor-pointer transition">Калина (64-bit native)</button>
+            <button data-pipe="avx512" class="pipe-btn px-3.5 py-2 rounded-xl text-xs font-mono font-bold theme-inset text-t-secondary cursor-pointer transition">AVX-512 CTR (4×128-біт)</button>
+          </div>
+
+          <div class="theme-inset rounded-2xl p-5 space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-2 text-xs font-mono">
+              <span id="pipeTitle" class="font-bold text-t-primary">RSB-32 на 64-бітному регістрі RAX</span>
+              <span id="pipeEffBadge" class="px-2.5 py-1 rounded-lg font-bold badge-rose">Ефективність: 50% (простій половини регістра)</span>
+            </div>
+
+            <div id="pipeVisual" class="grid grid-cols-1 gap-2.5 font-mono text-xs"></div>
+            <p id="pipeDesc" class="text-xs sm:text-sm text-t-secondary leading-relaxed"></p>
+          </div>
+        </div>
+
+        <!-- TAB 2: RAM HEX DUMP & DEAD STORE ELIMINATION -->
+        <div id="engPanelRam" class="hidden space-y-5">
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <div class="flex flex-wrap gap-2">
+              <button id="ramMemsetBtn" type="button" class="px-4 py-2 rounded-xl text-xs font-mono font-bold text-white cursor-pointer transition hover:opacity-90" style="background: var(--rose);">Очистити через memset() з -O2</button>
+              <button id="ramSecureBtn" type="button" class="px-4 py-2 rounded-xl text-xs font-mono font-bold text-white cursor-pointer transition hover:opacity-90" style="background: var(--emerald);">Очистити через explicit_bzero / SecureZeroMemory</button>
+            </div>
+            <button id="ramReloadBtn" type="button" class="px-3.5 py-2 rounded-xl text-xs font-mono font-bold theme-inset text-t-primary cursor-pointer">↺ Завантажити ключ у RAM</button>
+          </div>
+
+          <div class="theme-inset rounded-2xl p-5 space-y-3">
+            <div class="flex items-center justify-between text-xs font-mono">
+              <span class="text-t-muted">HEX-ДАМП БУФЕРА <strong class="text-t-primary">key_schedule[32]</strong> У RAM</span>
+              <span id="ramStatusBadge" class="px-2.5 py-0.5 rounded font-bold badge-accent">Активний сеансовий ключ</span>
+            </div>
+            <div id="ramHexGrid" class="grid grid-cols-4 sm:grid-cols-8 gap-2 font-mono text-xs text-center"></div>
+            <div id="ramCompilerLog" class="rounded-xl p-3.5 text-xs font-mono leading-relaxed theme-card">
+              // Буфер key_schedule містить секретні раундові підключі. Оберіть метод очищення вище.
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== SECTION 04: DSTU OVERVIEW ==================== -->
+    <section id="sec-04" class="pt-16 space-y-10 reveal">
+      <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-3 pb-4 border-b" style="border-color: var(--border-subtle);">
+        <div>
+          <span class="font-mono text-xs uppercase tracking-widest text-t-emerald font-bold">Розділ 04</span>
+          <h2 class="text-2xl sm:text-3xl font-extrabold text-t-primary mt-1">Підсумковий огляд національних стандартів (ДСТУ)</h2>
+        </div>
+        <span class="font-mono text-xs text-t-muted">Еволюція: 1990-ті ➔ Постквантова ера</span>
+      </div>
+
+      <!-- Evolution Timeline -->
+      <div class="grid md:grid-cols-2 lg:grid-cols-4 gap-4">
+        <div class="theme-card rounded-2xl p-5 space-y-2 border-t-4" style="border-top-color: var(--text-muted);">
+          <div class="font-mono text-xs font-bold text-t-muted">1990-ті – 2002</div>
+          <h3 class="text-base font-bold text-t-primary">Перехідний етап + ЕЦП</h3>
+          <p class="text-xs text-t-secondary leading-relaxed">
+            Діяли ГОСТ 28147-89 та ГОСТ 34.311-95. У 2002 р. прийнято перший власний стандарт <strong class="text-t-primary">ДСТУ 4145-2002</strong> (ЕЦП на еліптичних кривих над <span class="font-mono">GF(2ᵐ)</span>, 163–509 біт — чинний для КЕП).
+          </p>
+        </div>
+
+        <div class="theme-card rounded-2xl p-5 space-y-2 border-t-4" style="border-top-color: var(--accent);">
+          <div class="font-mono text-xs font-bold text-t-accent">2014 рік</div>
+          <h3 class="text-base font-bold text-t-primary">«Калина» та «Купина»</h3>
+          <p class="text-xs text-t-secondary leading-relaxed">
+            <strong class="text-t-primary">ДСТУ 7624:2014 «Калина»</strong> (БСШ, SPN, 4 S-блоки, MDS, 128/256/512 біт, 10/14/18 раундів, 9 режимів).<br>
+            <strong class="text-t-primary">ДСТУ 7564:2014 «Купина»</strong> (геш 256/512, стан 512/1024, захист від Length Extension).
+          </p>
+        </div>
+
+        <div class="theme-card rounded-2xl p-5 space-y-2 border-t-4" style="border-top-color: var(--cyan);">
+          <div class="font-mono text-xs font-bold text-t-cyan">2019–2020 роки</div>
+          <h3 class="text-base font-bold text-t-primary">«Струмок» та AEAD</h3>
+          <p class="text-xs text-t-secondary leading-relaxed">
+            <strong class="text-t-primary">ДСТУ 8845:2019 «Струмок»</strong> (потоковий шифр, LFSR над <span class="font-mono">GF(2⁶⁴)</span>, ключ 256/512, IV 256, 64 біти гами/такт).<br>
+            <strong class="text-t-primary">ДСТУ 9041:2020</strong> (імітовставка та автентифіковане шифрування AEAD).
+          </p>
+        </div>
+
+        <div class="theme-card rounded-2xl p-5 space-y-2 border-t-4" style="border-top-color: var(--emerald);">
+          <div class="font-mono text-xs font-bold text-t-emerald">Сьогодні & Майбутнє</div>
+          <h3 class="text-base font-bold text-t-primary">eIDAS + Постквантовість</h3>
+          <p class="text-xs text-t-secondary leading-relaxed">
+            Сумісність із ЄС (AES, SHA-2/3, ECDSA, Ed25519) та стандартизація постквантових підписів проти алгоритму Шора.
+          </p>
+        </div>
+      </div>
+
+      <!-- FILTERABLE SUMMARY TABLE (ALL 8 STANDARDS/CANDIDATES) -->
+      <div class="theme-card rounded-3xl p-6 sm:p-8 space-y-5">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div>
+            <span class="font-mono text-xs text-t-accent uppercase font-bold">Зведена матриця (8 позицій)</span>
+            <h3 class="text-xl font-extrabold text-t-primary mt-0.5">Кандидати конкурсу та чинні стандарти ДСТУ</h3>
+          </div>
+          <div class="flex flex-wrap gap-2 text-xs font-mono">
+            <button data-filter="all" class="tbl-filter px-3 py-1.5 rounded-lg font-bold text-white cursor-pointer transition" style="background: var(--accent);">Усі (8)</button>
+            <button data-filter="active" class="tbl-filter px-3 py-1.5 rounded-lg font-bold theme-inset text-t-secondary cursor-pointer transition">Чинні ДСТУ (4)</button>
+            <button data-filter="candidate" class="tbl-filter px-3 py-1.5 rounded-lg font-bold theme-inset text-t-secondary cursor-pointer transition">Кандидати (3)</button>
+            <button data-filter="deprecated" class="tbl-filter px-3 py-1.5 rounded-lg font-bold theme-inset text-t-secondary cursor-pointer transition">Скасовані (1)</button>
+          </div>
+        </div>
+
+        <div class="overflow-x-auto rounded-2xl border" style="border-color: var(--border-subtle);">
+          <table class="w-full text-left text-xs sm:text-sm border-collapse">
+            <thead>
+              <tr class="theme-inset font-mono text-[11px] uppercase border-b" style="border-color: var(--border-subtle);">
+                <th class="p-3.5 text-t-muted">Алгоритм / Стандарт</th>
+                <th class="p-3.5 text-t-muted">Статус</th>
+                <th class="p-3.5 text-t-muted">Архітектура</th>
+                <th class="p-3.5 text-t-muted">Блок / Стан</th>
+                <th class="p-3.5 text-t-muted">Ключ / Вихід</th>
+                <th class="p-3.5 text-t-muted">Ключова інженерна особливість</th>
+              </tr>
+            </thead>
+            <tbody id="dstuTableBody" class="divide-y" style="border-color: var(--border-subtle);">
+              <tr data-cat="deprecated" class="transition hover:opacity-95">
+                <td class="p-3.5 font-bold text-t-primary">ГОСТ 28147-89<div class="text-[11px] font-mono text-t-muted">ДСТУ ГОСТ 28147:2009</div></td>
+                <td class="p-3.5"><span class="px-2 py-0.5 rounded text-[11px] font-mono font-bold badge-rose">Скасований</span></td>
+                <td class="p-3.5 text-t-secondary">32-раундова мережа Фейстеля</td>
+                <td class="p-3.5 font-mono text-t-rose">64 біти</td>
+                <td class="p-3.5 font-mono text-t-secondary">256 біт (+ S-блоки)</td>
+                <td class="p-3.5 text-t-secondary">Компактні S-блоки; вразливий через 64-бітний блок (Sweet32).</td>
+              </tr>
+              <tr data-cat="active" class="transition hover:opacity-95">
+                <td class="p-3.5 font-bold text-t-primary">«Калина»<div class="text-[11px] font-mono text-t-emerald">ДСТУ 7624:2014</div></td>
+                <td class="p-3.5"><span class="px-2 py-0.5 rounded text-[11px] font-mono font-bold badge-emerald">Чинний БСШ</span></td>
+                <td class="p-3.5 text-t-secondary">SP-мережа (SPN)</td>
+                <td class="p-3.5 font-mono text-t-primary">128, 256, 512 біт</td>
+                <td class="p-3.5 font-mono text-t-primary">128, 256, 512 біт</td>
+                <td class="p-3.5 text-t-secondary">64-бітні слова, 4 різні S-блоки 8×8, MDS-матриці у GF(2⁸).</td>
+              </tr>
+              <tr data-cat="candidate" class="transition hover:opacity-95">
+                <td class="p-3.5 font-bold text-t-primary">«Мухомор»<div class="text-[11px] font-mono text-t-muted">Проєкт 2007 р.</div></td>
+                <td class="p-3.5"><span class="px-2 py-0.5 rounded text-[11px] font-mono font-bold badge-accent">Фіналіст</span></td>
+                <td class="p-3.5 text-t-secondary">Лай — Мессі + ядро SDS</td>
+                <td class="p-3.5 font-mono text-t-primary">128, 256, 512 біт</td>
+                <td class="p-3.5 font-mono text-t-primary">128, 256, 512 біт</td>
+                <td class="p-3.5 text-t-secondary">Двошарові S-блоки й MDS; висока стійкість, повільніший розклад ключів.</td>
+              </tr>
+              <tr data-cat="candidate" class="transition hover:opacity-95">
+                <td class="p-3.5 font-bold text-t-primary">ADE</td>
+                <td class="p-3.5"><span class="px-2 py-0.5 rounded text-[11px] font-mono font-bold badge-accent">Кандидат</span></td>
+                <td class="p-3.5 text-t-secondary">Узагальнена Фейстеля / SP</td>
+                <td class="p-3.5 font-mono text-t-primary">128, 256, 512 біт</td>
+                <td class="p-3.5 font-mono text-t-primary">128, 256, 512 біт</td>
+                <td class="p-3.5 text-t-secondary">Комбінування модульної арифметики, циклічних зсувів і S-блоків.</td>
+              </tr>
+              <tr data-cat="candidate" class="transition hover:opacity-95">
+                <td class="p-3.5 font-bold text-t-primary">RSB-32</td>
+                <td class="p-3.5"><span class="px-2 py-0.5 rounded text-[11px] font-mono font-bold badge-accent">Кандидат</span></td>
+                <td class="p-3.5 text-t-secondary">Ітеративна над 32-біт словами</td>
+                <td class="p-3.5 font-mono text-t-primary">128, 256 біт</td>
+                <td class="p-3.5 font-mono text-t-primary">128, 256, 512 біт</td>
+                <td class="p-3.5 text-t-secondary">Дифузія через додавання mod 2³² і зсуви без матричного множення.</td>
+              </tr>
+              <tr data-cat="active" class="transition hover:opacity-95">
+                <td class="p-3.5 font-bold text-t-primary">«Купина»<div class="text-[11px] font-mono text-t-emerald">ДСТУ 7564:2014</div></td>
+                <td class="p-3.5"><span class="px-2 py-0.5 rounded text-[11px] font-mono font-bold badge-emerald">Чинний геш</span></td>
+                <td class="p-3.5 text-t-secondary">Девіс — Меєр / Even–Mansour</td>
+                <td class="p-3.5 font-mono text-t-primary">Стан 512 / 1024</td>
+                <td class="p-3.5 font-mono text-t-cyan">Геш 256 / 512</td>
+                <td class="p-3.5 text-t-secondary">Захист від Length Extension Attack, висока швидкість на x86-64.</td>
+              </tr>
+              <tr data-cat="active" class="transition hover:opacity-95">
+                <td class="p-3.5 font-bold text-t-primary">«Струмок»<div class="text-[11px] font-mono text-t-emerald">ДСТУ 8845:2019</div></td>
+                <td class="p-3.5"><span class="px-2 py-0.5 rounded text-[11px] font-mono font-bold badge-emerald">Потоковий</span></td>
+                <td class="p-3.5 text-t-secondary">LFSR над GF(2⁶⁴) + автомат</td>
+                <td class="p-3.5 font-mono text-t-primary">Стан 1024 біти</td>
+                <td class="p-3.5 font-mono text-t-primary">256 / 512 біт</td>
+                <td class="p-3.5 text-t-secondary">Генерація 64 бітів гами за такт; рекордна швидкість магістрального трафіку.</td>
+              </tr>
+              <tr data-cat="active" class="transition hover:opacity-95">
+                <td class="p-3.5 font-bold text-t-primary">ДСТУ 4145-2002</td>
+                <td class="p-3.5"><span class="px-2 py-0.5 rounded text-[11px] font-mono font-bold badge-emerald">Чинний ЕЦП</span></td>
+                <td class="p-3.5 text-t-secondary">Еліптичні криві над GF(2ᵐ)</td>
+                <td class="p-3.5 font-mono text-t-primary">Поле 163–509 біт</td>
+                <td class="p-3.5 font-mono text-t-primary">Ключ 163–509 біт</td>
+                <td class="p-3.5 text-t-secondary">Базовий стандарт кваліфікованого електронного підпису (КЕП) в Україні.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- MODERN VECTOR: 2 STRATEGIC CARDS + POST-QUANTUM ATOM SVG -->
+      <div class="grid lg:grid-cols-12 gap-6 items-center">
+        <div class="lg:col-span-8 grid sm:grid-cols-2 gap-5">
+          <div class="theme-card rounded-2xl p-6 space-y-3">
+            <span class="font-mono text-xs font-bold px-2.5 py-1 rounded-lg badge-cyan">Вектор 01 · Євроінтеграція</span>
+            <h3 class="text-lg font-bold text-t-primary">Сумісність із регламентом eIDAS</h3>
+            <p class="text-sm text-t-secondary leading-relaxed">
+              Паралельно з ДСТУ в законодавстві України офіційно дозволено міжнародні стандарти: <strong class="text-t-primary font-mono">AES, SHA-2 / SHA-3, ECDSA та EdDSA (Ed25519)</strong>. Це забезпечує повну транскордонну сумісність цифрових документів із ЄС.
+            </p>
+          </div>
+          <div class="theme-card rounded-2xl p-6 space-y-3" style="border-color: var(--border-strong);">
+            <span class="font-mono text-xs font-bold px-2.5 py-1 rounded-lg badge-accent">Вектор 02 · Постквантовість</span>
+            <h3 class="text-lg font-bold text-t-primary">Захист від алгоритму Шора</h3>
+            <p class="text-sm text-t-secondary leading-relaxed">
+              Квантовий <strong class="text-t-primary">алгоритм Шора</strong> загрожує асиметричним схемам (<span class="font-mono">ДСТУ 4145-2002, RSA, ECDSA</span>) ➔ триває стандартизація постквантових схем на решітках та гешах. А 512-бітні <strong class="text-t-emerald">«Калина», «Купина» та «Струмок»</strong> уже готові до постквантової ери!
+            </p>
+          </div>
+        </div>
+
+        <!-- Animated Post-Quantum Atom SVG -->
+        <div class="lg:col-span-4 theme-card rounded-3xl p-4 flex flex-col items-center">
+          <svg viewBox="0 0 260 220" class="w-full max-w-[240px] h-auto" role="img" aria-label="Анімований постквантовий атом">
+            <g class="orbit-1">
+              <ellipse cx="130" cy="110" rx="92" ry="34" fill="none" stroke="var(--accent)" stroke-width="2" transform="rotate(-28 130 110)" />
+              <circle cx="212" cy="68" r="6" fill="var(--accent)" class="amber-pulse" />
+            </g>
+            <g class="orbit-2">
+              <ellipse cx="130" cy="110" rx="92" ry="34" fill="none" stroke="var(--cyan)" stroke-width="2" transform="rotate(32 130 110)" />
+              <circle cx="48" cy="62" r="5.5" fill="var(--cyan)" />
+            </g>
+            <ellipse cx="130" cy="110" rx="92" ry="34" fill="none" stroke="var(--svg-stroke)" stroke-width="1.5" stroke-dasharray="4 4" transform="rotate(88 130 110)" />
+            <circle cx="130" cy="110" r="28" fill="url(#metalBody)" stroke="var(--accent)" stroke-width="2.2" />
+            <text x="130" y="108" text-anchor="middle" fill="var(--text-primary)" font-family="JetBrains Mono" font-size="11" font-weight="800">PQC</text>
+            <text x="130" y="122" text-anchor="middle" fill="var(--accent)" font-family="JetBrains Mono" font-size="9" font-weight="700">512-BIT</text>
+          </svg>
+          <span class="text-[11px] font-mono text-t-muted">Решітки · Геш-підписи · 512-біт ДСТУ</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== АНІМОВАНИЙ РОЗБІР ==================== -->
+    <section id="sec-anim" class="tzs-section reveal">
+      <div class="tzs-head">
+        <span class="tzs-kicker">Анімований розбір</span>
+        <h2 class="tzs-title">Bit-slicing: як шифр стає незалежним від кешу</h2>
+        <p class="tzs-lead">Табличний S-блок видає ключ через час доступу до кешу. Bit-slicing транспонує байти в бітові площини й обчислює S-блок логічними операціями — однаково швидко для будь-яких даних.</p>
+      </div>
+      <div class="tzs-root" data-tzs="23"><p class="tzs-lead">Завантаження анімації…</p></div>
+    </section>
+
+    <!-- ==================== GLOSSARY: PLAIN LANGUAGE ==================== -->
+    <section id="sec-glossary" class="pt-16 space-y-6 reveal">
+      <div class="pb-4 border-b" style="border-color: var(--border-subtle);">
+        <span class="font-mono text-xs uppercase tracking-widest text-t-accent font-bold">На зрозумілість</span>
+        <h2 class="text-2xl sm:text-3xl font-extrabold text-t-primary mt-1">Словник «Простою мовою» (8 ключових понять)</h2>
+        <p class="text-xs text-t-muted mt-1">Клікніть по будь-якій картці, щоб розкрити зрозуміле пояснення з аналогією.</p>
+      </div>
+
+      <div class="grid sm:grid-cols-2 lg:grid-cols-4 gap-4" id="glossaryGrid">
+        <!-- 8 Glossary Cards -->
+        <button type="button" class="gloss-card theme-card rounded-2xl p-5 text-left flex flex-col justify-between cursor-pointer">
+          <div class="flex items-center justify-between gap-2 w-full">
+            <span class="font-bold text-sm text-t-primary">⚙️ ARX-операції</span>
+            <span class="gloss-arrow font-mono text-xs text-t-accent transition-transform">▼</span>
+          </div>
+          <p class="gloss-body hidden mt-3 pt-3 border-t text-xs text-t-secondary leading-relaxed" style="border-color: var(--border-subtle);">
+            <strong>Add-Rotate-XOR</strong> — трійка найпростіших інструкцій процесора (додавання, циклічний зсув, XOR). Як кухонний міксер із трьох рухів: швидко працює навіть на дешевих мікроконтролерах без складних таблиць.
+          </p>
+        </button>
+
+        <button type="button" class="gloss-card theme-card rounded-2xl p-5 text-left flex flex-col justify-between cursor-pointer">
+          <div class="flex items-center justify-between gap-2 w-full">
+            <span class="font-bold text-sm text-t-primary">🎨 Конф'юзія і Дифузія</span>
+            <span class="gloss-arrow font-mono text-xs text-t-accent transition-transform">▼</span>
+          </div>
+          <p class="gloss-body hidden mt-3 pt-3 border-t text-xs text-t-secondary leading-relaxed" style="border-color: var(--border-subtle);">
+            <strong>Конф'юзія</strong> (S-блоки) — заплутує зв'язок між ключем і шифротекстом. <strong>Дифузія</strong> (зсуви/матриці) — розмазує зміну 1 біта по всьому блоку, як крапля чорнила розходиться по склянці води.
+          </p>
+        </button>
+
+        <button type="button" class="gloss-card theme-card rounded-2xl p-5 text-left flex flex-col justify-between cursor-pointer">
+          <div class="flex items-center justify-between gap-2 w-full">
+            <span class="font-bold text-sm text-t-primary">⏱️ Cache-Timing атака</span>
+            <span class="gloss-arrow font-mono text-xs text-t-accent transition-transform">▼</span>
+          </div>
+          <p class="gloss-body hidden mt-3 pt-3 border-t text-xs text-t-secondary leading-relaxed" style="border-color: var(--border-subtle);">
+            Хакер не ламає математику, а «підслуховує» час доступу до кешу CPU. Якщо дані вже в кеші — відповідь миттєва (4 нс), якщо ні — довша (42 нс). За цими затримками відновлюють секретний ключ.
+          </p>
+        </button>
+
+        <button type="button" class="gloss-card theme-card rounded-2xl p-5 text-left flex flex-col justify-between cursor-pointer">
+          <div class="flex items-center justify-between gap-2 w-full">
+            <span class="font-bold text-sm text-t-primary">🔪 Bit-Slicing</span>
+            <span class="gloss-arrow font-mono text-xs text-t-accent transition-transform">▼</span>
+          </div>
+          <p class="gloss-body hidden mt-3 pt-3 border-t text-xs text-t-secondary leading-relaxed" style="border-color: var(--border-subtle);">
+            Замість підглядання в таблицю S-блоку в пам'яті, її логіку розписують чистими командами AND/OR/XOR прямо в регістрах CPU. Час завжди однаковий — атака по кешу неможлива!
+          </p>
+        </button>
+
+        <button type="button" class="gloss-card theme-card rounded-2xl p-5 text-left flex flex-col justify-between cursor-pointer">
+          <div class="flex items-center justify-between gap-2 w-full">
+            <span class="font-bold text-sm text-t-primary">🌈 SIMD / AVX-512</span>
+            <span class="gloss-arrow font-mono text-xs text-t-accent transition-transform">▼</span>
+          </div>
+          <p class="gloss-body hidden mt-3 pt-3 border-t text-xs text-t-secondary leading-relaxed" style="border-color: var(--border-subtle);">
+            <strong>Single Instruction, Multiple Data</strong> — як 4-смуговий автобан замість односмугової дороги. Одна команда процесора одночасно шифрує 4 незалежні 128-бітні блоки даних.
+          </p>
+        </button>
+
+        <button type="button" class="gloss-card theme-card rounded-2xl p-5 text-left flex flex-col justify-between cursor-pointer">
+          <div class="flex items-center justify-between gap-2 w-full">
+            <span class="font-bold text-sm text-t-primary">🧹 Dead Store Elimination</span>
+            <span class="gloss-arrow font-mono text-xs text-t-accent transition-transform">▼</span>
+          </div>
+          <p class="gloss-body hidden mt-3 pt-3 border-t text-xs text-t-secondary leading-relaxed" style="border-color: var(--border-subtle);">
+            «Занадто розумний» компілятор бачить, що після <code>memset(key, 0)</code> буфер більше не читається, і просто викидає це очищення для прискорення. У результаті ключ лишається висіти в RAM!
+          </p>
+        </button>
+
+        <button type="button" class="gloss-card theme-card rounded-2xl p-5 text-left flex flex-col justify-between cursor-pointer">
+          <div class="flex items-center justify-between gap-2 w-full">
+            <span class="font-bold text-sm text-t-primary">⚛️ Шор vs Гровер</span>
+            <span class="gloss-arrow font-mono text-xs text-t-accent transition-transform">▼</span>
+          </div>
+          <p class="gloss-body hidden mt-3 pt-3 border-t text-xs text-t-secondary leading-relaxed" style="border-color: var(--border-subtle);">
+            <strong>Алгоритм Шора</strong> повністю ламає асиметричні шифри (RSA, ECDSA, ДСТУ 4145-2002). <strong>Алгоритм Гровера</strong> лише вдвічі зменшує бітність симетричних ключів — тому 512-бітна «Калина» його витримує.
+          </p>
+        </button>
+
+        <button type="button" class="gloss-card theme-card rounded-2xl p-5 text-left flex flex-col justify-between cursor-pointer">
+          <div class="flex items-center justify-between gap-2 w-full">
+            <span class="font-bold text-sm text-t-primary">🛡️ AEAD (ДСТУ 9041)</span>
+            <span class="gloss-arrow font-mono text-xs text-t-accent transition-transform">▼</span>
+          </div>
+          <p class="gloss-body hidden mt-3 pt-3 border-t text-xs text-t-secondary leading-relaxed" style="border-color: var(--border-subtle);">
+            Автентифіковане шифрування: лист не просто запечатаний у непрозорий конверт (конфіденційність), а ще й має сургучну печатку (цілісність) — будь-яку підміну 1 байта одразу буде виявлено.
+          </p>
+        </button>
+      </div>
+    </section>
+
+    <!-- ==================== INTERACTIVE QUIZ (6 QUESTIONS) ==================== -->
+    <section id="sec-quiz" class="pt-16 reveal">
+      <div class="theme-card rounded-3xl p-6 sm:p-8" style="border-color: var(--border-strong);">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 mb-6 border-b" style="border-color: var(--border-subtle);">
+          <div>
+            <span class="font-mono text-xs uppercase tracking-widest text-t-accent font-bold">Самоперевірка</span>
+            <h2 class="text-2xl font-extrabold text-t-primary mt-1">Інтерактивний квіз за Лекцією №23 (6 питань)</h2>
+          </div>
+          <div class="flex items-center gap-3">
+            <span id="quizScore" class="font-mono text-xs font-bold px-3 py-1.5 rounded-lg badge-accent">Бали: 0 / 6</span>
+            <button id="quizReset" type="button" class="px-3.5 py-1.5 rounded-lg text-xs font-mono font-bold theme-inset text-t-primary cursor-pointer hover:border-t-accent transition">↺ Пройти ще раз</button>
+          </div>
+        </div>
+        <div id="quizList" class="space-y-5"></div>
+      </div>
+    </section>
+  </main>
+
+  <!-- FOOTER -->
+  <footer class="border-t py-8" style="border-color: var(--border-subtle); background: var(--bg-elevated);">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs font-mono text-t-muted">
+      <div>Дисципліна <strong class="text-t-primary">«Технології захисту інформації»</strong> · Лекція №23 (Пара №52)</div>
+      <div>Викладач: <strong class="text-t-accent">Микола Пошивак</strong></div>
+    </div>
+  </footer>
+
+  <!-- ==================== JAVASCRIPT ==================== -->
+  <script>
+    document.addEventListener('DOMContentLoaded', () => {
+      try {
+        /* 1. THEME SWITCHER (Dark default + Light with localStorage) */
+        const htmlEl = document.documentElement;
+        const themeToggle = document.getElementById('themeToggle');
+        const themeKnob = document.getElementById('themeKnob');
+
+        function applyTheme(mode) {
+          if (mode === 'light') {
+            htmlEl.classList.add('light');
+            themeKnob.style.transform = 'translateX(24px)';
+            themeKnob.textContent = '☀';
+          } else {
+            htmlEl.classList.remove('light');
+            themeKnob.style.transform = 'translateX(0px)';
+            themeKnob.textContent = '☾';
+          }
+          try { localStorage.setItem('tzi_lec23_theme', mode); } catch (_) {}
+        }
+
+        let savedTheme = 'dark';
+        try { savedTheme = localStorage.getItem('tzi_lec23_theme') || 'dark'; } catch (_) {}
+        applyTheme(savedTheme);
+
+        themeToggle.addEventListener('click', () => {
+          applyTheme(htmlEl.classList.contains('light') ? 'dark' : 'light');
+        });
+
+        /* 2. READING PROGRESS & MOBILE MENU */
+        const progressEl = document.getElementById('readingProgress');
+        window.addEventListener('scroll', () => {
+          const st = window.scrollY;
+          const dh = document.documentElement.scrollHeight - window.innerHeight;
+          progressEl.style.width = (dh > 0 ? Math.min(100, (st / dh) * 100) : 0) + '%';
+        }, { passive: true });
+
+        const mobileBtn = document.getElementById('mobileMenuBtn');
+        const mobileMenu = document.getElementById('mobileMenu');
+        mobileBtn.addEventListener('click', () => mobileMenu.classList.toggle('hidden'));
+        document.querySelectorAll('.mobile-nav-item').forEach(a => {
+          a.addEventListener('click', () => mobileMenu.classList.add('hidden'));
+        });
+
+        /* 3. SCROLL REVEAL & ACTIVE NAV */
+        const revealObs = new IntersectionObserver(entries => {
+          entries.forEach(e => { if (e.isIntersecting) e.target.classList.add('visible'); });
+        }, { threshold: 0.08 });
+        document.querySelectorAll('.reveal').forEach(el => revealObs.observe(el));
+
+        const navLinks = document.querySelectorAll('.nav-link');
+        const spyIds = ['sec-01', 'lab-arx', 'sec-02', 'sec-03', 'sec-04', 'sec-glossary', 'sec-quiz'];
+        const spyObs = new IntersectionObserver(entries => {
+          entries.forEach(e => {
+            if (e.isIntersecting) {
+              navLinks.forEach(l => l.classList.remove('active'));
+              const active = document.querySelector(`.nav-link[href="#${e.target.id}"]`);
+              if (active) active.classList.add('active');
+            }
+          });
+        }, { rootMargin: '-28% 0px -58% 0px' });
+        spyIds.forEach(id => { const el = document.getElementById(id); if (el) spyObs.observe(el); });
+
+        /* 4. PLAIN LANGUAGE TOGGLES & GLOSSARY CARDS */
+        document.querySelectorAll('.plain-toggle').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const p = btn.querySelector('.plain-content');
+            const ic = btn.querySelector('.toggle-icon');
+            p.classList.toggle('hidden');
+            ic.style.transform = p.classList.contains('hidden') ? 'rotate(0deg)' : 'rotate(180deg)';
+          });
+        });
+
+        document.querySelectorAll('.gloss-card').forEach(card => {
+          card.addEventListener('click', () => {
+            const body = card.querySelector('.gloss-body');
+            const arrow = card.querySelector('.gloss-arrow');
+            body.classList.toggle('hidden');
+            arrow.style.transform = body.classList.contains('hidden') ? 'rotate(0deg)' : 'rotate(180deg)';
+          });
+        });
+
+        /* 5. INTERACTIVE #1: ARX + S-BOX LAB (16-bit word) */
+        const BASE_WORD = 0x5A3F;
+        const ADD_CONST = 0x3B7D;
+        const SUBKEY_K = 0xC94E;
+        const SBOX4 = [0xC, 0x5, 0x6, 0xB, 0x9, 0x0, 0xA, 0xD, 0x3, 0xE, 0xF, 0x8, 0x4, 0x7, 0x1, 0x2];
+
+        let curWord = BASE_WORD;
+        let rolShift = 7;
+
+        function rol16(val, s) {
+          return ((val << s) | (val >>> (16 - s))) & 0xFFFF;
+        }
+        function applySbox16(val) {
+          let out = 0;
+          for (let n = 0; n < 4; n++) {
+            const nib = (val >>> (n * 4)) & 0xF;
+            out |= (SBOX4[nib] << (n * 4));
+          }
+          return out & 0xFFFF;
+        }
+        function computeArx(word, shift) {
+          // Track carries for mod 2^16 addition
+          let carryMask = 0;
+          let carry = 0;
+          let sum = 0;
+          for (let b = 0; b < 16; b++) {
+            const bitA = (word >>> b) & 1;
+            const bitB = (ADD_CONST >>> b) & 1;
+            const total = bitA + bitB + carry;
+            if (total & 1) sum |= (1 << b);
+            carry = total >= 2 ? 1 : 0;
+            if (carry && b < 15) carryMask |= (1 << (b + 1));
+          }
+          const rot = rol16(sum, shift);
+          const out = applySbox16(rot) ^ SUBKEY_K;
+          return { sum, carryMask, rot, out };
+        }
+        function popcount16(v) {
+          let c = 0;
+          for (let i = 0; i < 16; i++) if ((v >>> i) & 1) c++;
+          return c;
+        }
+        function toHex16(v) { return '0x' + v.toString(16).toUpperCase().padStart(4, '0'); }
+
+        const rolSlider = document.getElementById('rolSlider');
+        const rolBadge = document.getElementById('rolValueBadge');
+        const rolHint = document.getElementById('rolHint');
+
+        function renderArx() {
+          const baseRes = computeArx(BASE_WORD, rolShift);
+          const curRes = computeArx(curWord, rolShift);
+
+          // Update slider feedback
+          if (rolShift === 8) {
+            rolBadge.textContent = '8 біт (кратне 8 ⚠️)';
+            rolBadge.className = 'px-2.5 py-0.5 rounded-md font-bold badge-rose';
+            rolHint.textContent = '⚠️ Увага! Зсув на 8 біт просто міняє два байти місцями — межі байтів не розриваються, дифузія слабша!';
+            rolHint.className = 'text-xs text-t-rose font-medium';
+          } else {
+            rolBadge.textContent = `${rolShift} біт (не кратне 8 ✓)`;
+            rolBadge.className = 'px-2.5 py-0.5 rounded-md font-bold badge-emerald';
+            rolHint.textContent = `✓ Відмінно! Зсув на ${rolShift} біт розриває межі 8-бітних байтів і перемішує старші та молодші розряди (принцип RSB-32).`;
+            rolHint.className = 'text-xs text-t-emerald font-medium';
+          }
+
+          document.getElementById('arxInHex').textContent = toHex16(curWord);
+          document.getElementById('arxAddHex').textContent = toHex16(curRes.sum);
+          document.getElementById('arxRolTitle').textContent = `2. ЦИКЛІЧНИЙ ЗСУВ ROL(${rolShift})`;
+          document.getElementById('arxRolHex').textContent = toHex16(curRes.rot);
+          document.getElementById('arxOutHex').textContent = toHex16(curRes.out);
+          document.getElementById('carryCountBadge').textContent = `Перенесень бітів: ${popcount16(curRes.carryMask)}`;
+
+          // Render Input Row (clickable)
+          const rowIn = document.getElementById('arxRowInput');
+          rowIn.innerHTML = '';
+          for (let i = 15; i >= 0; i--) {
+            const bit = (curWord >>> i) & 1;
+            const changed = ((curWord ^ BASE_WORD) >>> i) & 1;
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = `py-1.5 rounded-lg text-xs font-bold border transition cursor-pointer ${i === 8 ? 'sm:mr-1' : ''}`;
+            btn.style.background = changed ? 'var(--accent)' : 'var(--bg-card-solid)';
+            btn.style.color = changed ? '#fff' : 'var(--text-primary)';
+            btn.style.borderColor = changed ? 'var(--accent)' : 'var(--border-subtle)';
+            btn.textContent = bit;
+            btn.title = `Біт #${i}`;
+            btn.addEventListener('click', () => {
+              curWord ^= (1 << i);
+              renderArx();
+            });
+            rowIn.appendChild(btn);
+          }
+
+          // Helper for display rows
+          function fillBitRow(containerId, val, diffMask, highlightColor, carryMask = 0) {
+            const el = document.getElementById(containerId);
+            el.innerHTML = '';
+            for (let i = 15; i >= 0; i--) {
+              const bit = (val >>> i) & 1;
+              const isDiff = (diffMask >>> i) & 1;
+              const hasCarry = (carryMask >>> i) & 1;
+              const cell = document.createElement('div');
+              cell.className = 'py-1.5 rounded-lg text-xs font-bold text-center border transition';
+              if (isDiff) {
+                cell.style.background = highlightColor;
+                cell.style.color = '#fff';
+                cell.style.borderColor = highlightColor;
+              } else if (hasCarry) {
+                cell.style.background = 'var(--accent-glow)';
+                cell.style.color = 'var(--accent)';
+                cell.style.borderColor = 'var(--border-strong)';
+              } else {
+                cell.style.background = 'var(--bg-card-solid)';
+                cell.style.color = 'var(--text-secondary)';
+                cell.style.borderColor = 'var(--border-subtle)';
+              }
+              cell.textContent = bit;
+              el.appendChild(cell);
+            }
+          }
+
+          fillBitRow('arxRowAdd', curRes.sum, curRes.sum ^ baseRes.sum, 'var(--accent)', curRes.carryMask);
+          fillBitRow('arxRowRol', curRes.rot, curRes.rot ^ baseRes.rot, 'var(--emerald)');
+          fillBitRow('arxRowOut', curRes.out, curRes.out ^ baseRes.out, 'var(--rose)');
+
+          const outChanged = popcount16(curRes.out ^ baseRes.out);
+          const pct = Math.round((outChanged / 16) * 100);
+          document.getElementById('arxAvalanchePct').textContent = pct + '%';
+          document.getElementById('arxAvalancheBar').style.width = pct + '%';
+          document.getElementById('arxAvalancheSub').textContent = `Змінено ${outChanged} із 16 бітів виходу (вхідних змін: ${popcount16(curWord ^ BASE_WORD)})`;
+        }
+
+        rolSlider.addEventListener('input', e => {
+          rolShift = parseInt(e.target.value, 10);
+          renderArx();
+        });
+        document.getElementById('arxFlipOne').addEventListener('click', () => {
+          curWord = BASE_WORD ^ (1 << Math.floor(Math.random() * 16));
+          renderArx();
+        });
+        document.getElementById('arxReset').addEventListener('click', () => {
+          curWord = BASE_WORD;
+          rolShift = 7;
+          rolSlider.value = '7';
+          renderArx();
+        });
+        renderArx();
+
+        /* 6. INTERACTIVE #2: CACHE-TIMING VS CONSTANT-TIME SIMULATOR */
+        let ctSafeMode = false;
+        const ctModeVuln = document.getElementById('ctModeVuln');
+        const ctModeSafe = document.getElementById('ctModeSafe');
+        const ctChart = document.getElementById('ctChart');
+        const ctCacheCells = document.getElementById('ctCacheCells');
+        const ctLegend = document.getElementById('ctLegend');
+        const ctCacheStatus = document.getElementById('ctCacheStatus');
+        const ctVerdictBox = document.getElementById('ctVerdictBox');
+        const ctVerdictText = document.getElementById('ctVerdictText');
+
+        function runCacheSim() {
+          ctChart.innerHTML = '';
+          ctCacheCells.innerHTML = '';
+
+          const times = [];
+          let misses = 0;
+          for (let i = 0; i < 10; i++) {
+            if (ctSafeMode) {
+              times.push(12);
+            } else {
+              const isMiss = Math.random() < 0.42;
+              if (isMiss) misses++;
+              times.push(isMiss ? 36 + Math.floor(Math.random() * 10) : 4 + Math.floor(Math.random() * 3));
+            }
+          }
+
+          times.forEach(ns => {
+            const hPct = Math.round((ns / 48) * 100);
+            const isSpike = !ctSafeMode && ns > 20;
+            const col = document.createElement('div');
+            col.className = 'flex-1 flex flex-col items-center justify-end h-full gap-1';
+            col.innerHTML = `
+              <span class="text-[10px] font-mono font-bold" style="color: ${ctSafeMode ? 'var(--emerald)' : (isSpike ? 'var(--rose)' : 'var(--cyan)')}">${ns}</span>
+              <div class="w-full rounded-t-lg transition-all duration-500" style="height: ${hPct}%; background: ${ctSafeMode ? 'var(--emerald)' : (isSpike ? 'var(--rose)' : 'var(--cyan)')};"></div>
+            `;
+            ctChart.appendChild(col);
+          });
+
+          // Render 16 L1 Cache Cells
+          for (let c = 0; c < 16; c++) {
+            const cell = document.createElement('div');
+            cell.className = 'py-1.5 rounded text-center font-bold border transition';
+            if (ctSafeMode) {
+              cell.style.background = 'var(--bg-card-solid)';
+              cell.style.borderColor = 'var(--border-subtle)';
+              cell.style.color = 'var(--text-muted)';
+              cell.textContent = 'REG';
+            } else {
+              const hit = Math.random() > 0.45;
+              cell.style.background = hit ? 'var(--cyan-bg)' : 'var(--rose-bg)';
+              cell.style.borderColor = hit ? 'var(--cyan)' : 'var(--rose)';
+              cell.style.color = hit ? 'var(--cyan)' : 'var(--rose)';
+              cell.textContent = hit ? 'HIT' : 'MISS';
+            }
+            ctCacheCells.appendChild(cell);
+          }
+
+          if (ctSafeMode) {
+            ctLegend.textContent = 'Сталий час: рівно 12 нс (0% відхилень)';
+            ctLegend.className = 'text-t-emerald font-bold';
+            ctCacheStatus.textContent = 'Кеш не використовується';
+            ctCacheStatus.className = 'text-t-emerald font-bold';
+            ctVerdictBox.className = 'rounded-2xl p-4 text-xs leading-relaxed badge-emerald';
+            ctVerdictBox.innerHTML = `<div class="font-mono font-bold mb-1">🛡️ ЗАХИЩЕНО (CONSTANT-TIME + BIT-SLICING)</div><div>Усі 10 вимірів тривали рівно <strong>12 нс</strong>. Жодного звернення до таблиць у пам'яті — витік ключа становить <strong>0%</strong>.</div>`;
+          } else {
+            const leakedBytes = Math.min(4, Math.max(1, misses));
+            ctLegend.textContent = 'Hit ~4–6 нс · Miss ~36–45 нс';
+            ctLegend.className = 'text-t-rose font-bold';
+            ctCacheStatus.textContent = `Зафіксовано ${misses} промахів (Miss)`;
+            ctCacheStatus.className = 'text-t-rose font-bold';
+            ctVerdictBox.className = 'rounded-2xl p-4 text-xs leading-relaxed badge-rose';
+            ctVerdictBox.innerHTML = `<div class="font-mono font-bold mb-1">⚠️ ВИТІК ЧЕРЕЗ L1-КЕШ (CACHE-TIMING)</div><div>Різниця між 4 нс (Hit) і 42 нс (Miss) видала індекси таблиці! Зловмисник відновив <strong>${leakedBytes} байт(и)</strong> секретного ключа: <code class="font-mono">0xA4 0x7F ...</code></div>`;
+          }
+        }
+
+        ctModeVuln.addEventListener('click', () => {
+          ctSafeMode = false;
+          ctModeVuln.style.background = 'var(--rose)'; ctModeVuln.style.color = '#fff';
+          ctModeSafe.style.background = 'transparent'; ctModeSafe.style.color = 'var(--text-secondary)';
+          runCacheSim();
+        });
+        ctModeSafe.addEventListener('click', () => {
+          ctSafeMode = true;
+          ctModeSafe.style.background = 'var(--emerald)'; ctModeSafe.style.color = '#fff';
+          ctModeVuln.style.background = 'transparent'; ctModeVuln.style.color = 'var(--text-secondary)';
+          runCacheSim();
+        });
+        document.getElementById('ctRunBtn').addEventListener('click', runCacheSim);
+        runCacheSim();
+
+        /* 7. INTERACTIVE #3: CPU PANEL (SIMD + RAM ZEROIZATION) */
+        const engTabSimd = document.getElementById('engTabSimd');
+        const engTabRam = document.getElementById('engTabRam');
+        const engPanelSimd = document.getElementById('engPanelSimd');
+        const engPanelRam = document.getElementById('engPanelRam');
+
+        engTabSimd.addEventListener('click', () => {
+          engPanelSimd.classList.remove('hidden'); engPanelRam.classList.add('hidden');
+          engTabSimd.style.background = 'var(--cyan)'; engTabSimd.style.color = '#fff';
+          engTabRam.style.background = 'transparent'; engTabRam.style.color = 'var(--text-secondary)';
+        });
+        engTabRam.addEventListener('click', () => {
+          engPanelRam.classList.remove('hidden'); engPanelSimd.classList.add('hidden');
+          engTabRam.style.background = 'var(--cyan)'; engTabRam.style.color = '#fff';
+          engTabSimd.style.background = 'transparent'; engTabSimd.style.color = 'var(--text-secondary)';
+        });
+
+        const pipeConfigs = {
+          rsb32: {
+            title: 'RSB-32 на 64-бітному регістрі CPU (x86-64 / ARM64)',
+            badge: 'Ефективність: 50% (простій)',
+            badgeClass: 'badge-rose',
+            html: `
+              <div class="grid grid-cols-2 gap-2">
+                <div class="p-3 rounded-xl text-center font-bold text-white" style="background: var(--accent);">32-біт слово RSB-32 (Активно)</div>
+                <div class="p-3 rounded-xl text-center border border-dashed text-t-muted" style="border-color: var(--svg-stroke);">32 біти ПРОСТОЮ (порожньо)</div>
+              </div>`,
+            desc: 'Через 32-бітну арифметику половина 64-бітного регістра сучасного процесора залишається невикористаною — пропускна здатність падає вдвічі.'
+          },
+          kalyna: {
+            title: '«Калина» (ДСТУ 7624:2014) на 64-бітному регістрі CPU',
+            badge: 'Ефективність: 100% (2× за такт)',
+            badgeClass: 'badge-emerald',
+            html: `
+              <div class="p-3 rounded-xl text-center font-bold text-white" style="background: var(--emerald);">64-бітне слово «Калини» (100% ширини регістра RAX)</div>`,
+            desc: '128-бітний стан «Калини» обробляється як два 64-бітні слова, повністю завантажуючи розрядність сучасних серверних і мобільних CPU.'
+          },
+          avx512: {
+            title: 'Режим CTR / GCM у векторному регістрі AVX-512 (512 біт)',
+            badge: 'Прискорення: 400% (4 блоки паралельно)',
+            badgeClass: 'badge-cyan',
+            html: `
+              <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                <div class="p-3 rounded-xl text-center font-bold text-white" style="background: var(--cyan);">Блок #1 (128b)</div>
+                <div class="p-3 rounded-xl text-center font-bold text-white" style="background: var(--accent);">Блок #2 (128b)</div>
+                <div class="p-3 rounded-xl text-center font-bold text-white" style="background: var(--emerald);">Блок #3 (128b)</div>
+                <div class="p-3 rounded-xl text-center font-bold text-white" style="background: var(--accent-soft);">Блок #4 (128b)</div>
+              </div>`,
+            desc: 'Навіть якщо всередині одного блоку є залежності, режими лічильника (CTR/GCM) дозволяють шифрувати 4 незалежні 128-бітні блоки за ОДИН прохід конвеєра AVX-512.'
+          }
+        };
+
+        function setPipe(key) {
+          const cfg = pipeConfigs[key];
+          document.getElementById('pipeTitle').textContent = cfg.title;
+          const b = document.getElementById('pipeEffBadge');
+          b.textContent = cfg.badge;
+          b.className = `px-2.5 py-1 rounded-lg font-bold ${cfg.badgeClass}`;
+          document.getElementById('pipeVisual').innerHTML = cfg.html;
+          document.getElementById('pipeDesc').textContent = cfg.desc;
+
+          document.querySelectorAll('.pipe-btn').forEach(btn => {
+            if (btn.dataset.pipe === key) {
+              btn.style.background = 'var(--accent)'; btn.style.color = '#fff';
+            } else {
+              btn.style.background = 'var(--bg-inset)'; btn.style.color = 'var(--text-secondary)';
+            }
+          });
+        }
+        document.querySelectorAll('.pipe-btn').forEach(btn => btn.addEventListener('click', () => setPipe(btn.dataset.pipe)));
+        setPipe('rsb32');
+
+        // TAB 2: RAM Zeroization
+        const INITIAL_KEY_RAM = [
+          '4A','9F','C1','0E','7B','33','E8','52',
+          'D0','19','84','6C','F5','2A','B7','01',
+          '93','E2','44','7D','18','A6','5F','C9',
+          '3E','80','B1','67','2D','F0','49','AA'
+        ];
+        let ramBytes = [...INITIAL_KEY_RAM];
+        let ramState = 'active'; // active | leaked | wiped
+
+        function renderRam() {
+          const grid = document.getElementById('ramHexGrid');
+          grid.innerHTML = '';
+          ramBytes.forEach(byte => {
+            const cell = document.createElement('div');
+            cell.className = 'py-2 rounded-lg font-bold border transition-all duration-300';
+            if (ramState === 'wiped') {
+              cell.style.background = 'var(--emerald-bg)';
+              cell.style.borderColor = 'var(--emerald)';
+              cell.style.color = 'var(--emerald)';
+            } else if (ramState === 'leaked') {
+              cell.style.background = 'var(--rose-bg)';
+              cell.style.borderColor = 'var(--rose)';
+              cell.style.color = 'var(--rose)';
+            } else {
+              cell.style.background = 'var(--bg-card-solid)';
+              cell.style.borderColor = 'var(--border-subtle)';
+              cell.style.color = 'var(--accent)';
+            }
+            cell.textContent = byte;
+            grid.appendChild(cell);
+          });
+        }
+
+        document.getElementById('ramMemsetBtn').addEventListener('click', () => {
+          ramState = 'leaked';
+          renderRam();
+          const badge = document.getElementById('ramStatusBadge');
+          badge.textContent = '⚠️ ВИТІК: DSE видалив memset()!';
+          badge.className = 'px-2.5 py-0.5 rounded font-bold badge-rose';
+          document.getElementById('ramCompilerLog').innerHTML =
+            `<span class="text-t-rose font-bold">[GCC/Clang -O2 Warning]: Dead Store Elimination!</span><br>Буфер <code>key_schedule</code> не читається після <code>memset()</code>, тому виклик видалено з машинного коду. Секретні байти ЛИШИЛИСЯ в RAM і можуть потрапити у swap або core dump!`;
+        });
+
+        document.getElementById('ramSecureBtn').addEventListener('click', () => {
+          ramBytes = new Array(32).fill('00');
+          ramState = 'wiped';
+          renderRam();
+          const badge = document.getElementById('ramStatusBadge');
+          badge.textContent = '🛡️ Памʼять безпечно занулена';
+          badge.className = 'px-2.5 py-0.5 rounded font-bold badge-emerald';
+          document.getElementById('ramCompilerLog').innerHTML =
+            `<span class="text-t-emerald font-bold">[OK] explicit_bzero() / SecureZeroMemory() / memset_s()</span><br>Оптимізація компілятора заборонена. Усі 32 байти розкладу ключів гарантовано перезаписані нулями (0x00).`;
+        });
+
+        document.getElementById('ramReloadBtn').addEventListener('click', () => {
+          ramBytes = [...INITIAL_KEY_RAM];
+          ramState = 'active';
+          renderRam();
+          const badge = document.getElementById('ramStatusBadge');
+          badge.textContent = 'Активний сеансовий ключ';
+          badge.className = 'px-2.5 py-0.5 rounded font-bold badge-accent';
+          document.getElementById('ramCompilerLog').textContent =
+            '// Буфер key_schedule містить секретні раундові підключі. Оберіть метод очищення вище.';
+        });
+        renderRam();
+
+        /* 8. TABLE FILTERING (DSTU SUMMARY) */
+        document.querySelectorAll('.tbl-filter').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const cat = btn.dataset.filter;
+            document.querySelectorAll('.tbl-filter').forEach(b => {
+              b.style.background = 'var(--bg-inset)'; b.style.color = 'var(--text-secondary)';
+            });
+            btn.style.background = 'var(--accent)'; btn.style.color = '#fff';
+
+            document.querySelectorAll('#dstuTableBody tr').forEach(row => {
+              row.style.display = (cat === 'all' || row.dataset.cat === cat) ? '' : 'none';
+            });
+          });
+        });
+
+        /* 9. INTERACTIVE QUIZ (6 QUESTIONS) */
+        const quizData = [
+          {
+            q: '1. Чому алгоритм ADE поступився «Калині» у фіналі національного конкурсу?',
+            opts: [
+              'Він підтримував лише 64-бітний блок даних',
+              'Через складність строгого математичного обґрунтування меж стійкості (суміш модульної арифметики, зсувів і S-блоків) та нижчу швидкість на 64-бітних CPU',
+              'Він не мав процедури розгортання ключа'
+            ],
+            ok: 1,
+            exp: 'Комбінація модульного додавання, зсувів і S-блоків ускладнює точний розрахунок диференціальних меж, а залежні операції повільніші на 64-бітних платформах.'
+          },
+          {
+            q: '2. Як у шифрі RSB-32 досягається дифузія БЕЗ множення на MDS-матриці у GF(2⁸)?',
+            opts: [
+              'Лише за допомогою перестановки байтів у зворотному порядку',
+              'Комбінацією арифметичного додавання mod 2³² (перенесення вліво) та циклічних зсувів ROL/ROR на величини, НЕ кратні 8 бітам',
+              'Через стиснення тексту алгоритмом ZIP перед шифруванням'
+            ],
+            ok: 1,
+            exp: 'Додавання жене перенесення вліво, а зсуви, не кратні 8, розривають межі байтів і переносять старші біти у молодші розряди.'
+          },
+          {
+            q: '3. Який метод програмної реалізації найефективніше захищає S-блоки від Cache-Timing атак?',
+            opts: [
+              'Збереження ще більших T-таблиць у файлі на диску',
+              'Техніка Bit-Slicing у режимі Constant-Time (чисті побітові AND/OR/XOR/NOT у регістрах без звернень до памʼяті за секретним індексом)',
+              'Використання умовних операторів if/else для кожного біта ключа'
+            ],
+            ok: 1,
+            exp: 'Bit-Slicing і Constant-Time усувають залежність часу виконання від влучань/промахів L1-кешу.'
+          },
+          {
+            q: '4. Чому у C/C++ небезпечно очищати буфер із ключами через звичайну функцію memset(key, 0, size)?',
+            opts: [
+              'Вона працює лише у 32-бітних операційних системах',
+              'Оптимізатор компілятора може видалити виклик через Dead Store Elimination, якщо буфер більше не читається',
+              'Вона замінює байти на випадкові символи замість нулів'
+            ],
+            ok: 1,
+            exp: 'Для гарантованого занулення RAM використовують SecureZeroMemory (Windows), explicit_bzero (Linux/BSD) або memset_s (C11).'
+          },
+          {
+            q: '5. Який чинний національний стандарт України є високошвидкісним ПОТОКОВИМ шифром (64 біти гами за такт)?',
+            opts: [
+              'ДСТУ 7564:2014 «Купина»',
+              'ДСТУ 8845:2019 «Струмок»',
+              'ДСТУ 4145-2002'
+            ],
+            ok: 1,
+            exp: '«Струмок» (ДСТУ 8845:2019) — потоковий шифр на базі LFSR над GF(2⁶⁴) та нелінійного автомата. «Купина» — геш-функція, ДСТУ 4145-2002 — ЕЦП.'
+          },
+          {
+            q: '6. Які стандарти стануть вразливими при появі потужного квантового компʼютера з алгоритмом Шора?',
+            opts: [
+              'Асиметричні схеми на кшталт ДСТУ 4145-2002, RSA та ECDSA',
+              '512-бітні симетричні стандарти «Калина», «Купина» та «Струмок»',
+              'Лише потокові шифри'
+            ],
+            ok: 0,
+            exp: 'Алгоритм Шора ламає асиметричну криптографію (факторизація та дискретний логарифм на еліптичних кривих), тоді як 512-бітні симетричні ДСТУ вже мають постквантовий запас міцності.'
+          }
+        ];
+
+        let qScore = 0;
+        let qDone = {};
+
+        function renderQuiz() {
+          qScore = 0;
+          qDone = {};
+          document.getElementById('quizScore').textContent = 'Бали: 0 / 6';
+          const list = document.getElementById('quizList');
+          list.innerHTML = '';
+
+          quizData.forEach((item, qi) => {
+            const card = document.createElement('div');
+            card.className = 'theme-inset rounded-2xl p-5 space-y-3';
+            let optsHtml = '';
+            item.opts.forEach((opt, oi) => {
+              optsHtml += `<button type="button" data-q="${qi}" data-o="${oi}" class="q-opt w-full text-left px-4 py-3 rounded-xl border text-xs sm:text-sm text-t-primary transition cursor-pointer" style="background: var(--bg-card-solid); border-color: var(--border-subtle);">${opt}</button>`;
+            });
+            card.innerHTML = `
+              <div class="font-bold text-t-primary text-sm sm:text-base">${item.q}</div>
+              <div class="space-y-2">${optsHtml}</div>
+              <div id="qExp${qi}" class="hidden rounded-xl px-4 py-2.5 text-xs leading-relaxed"></div>
+            `;
+            list.appendChild(card);
+          });
+
+          list.querySelectorAll('.q-opt').forEach(btn => {
+            btn.addEventListener('click', () => {
+              const qi = parseInt(btn.dataset.q, 10);
+              const oi = parseInt(btn.dataset.o, 10);
+              if (qDone[qi]) return;
+              qDone[qi] = true;
+
+              const qObj = quizData[qi];
+              const isOk = oi === qObj.ok;
+              if (isOk) qScore++;
+
+              list.querySelectorAll(`.q-opt[data-q="${qi}"]`).forEach((sb, idx) => {
+                sb.disabled = true;
+                sb.style.cursor = 'default';
+                if (idx === qObj.ok) {
+                  sb.style.background = 'var(--emerald-bg)';
+                  sb.style.borderColor = 'var(--emerald)';
+                  sb.style.color = 'var(--emerald)';
+                  sb.style.fontWeight = '700';
+                } else if (idx === oi && !isOk) {
+                  sb.style.background = 'var(--rose-bg)';
+                  sb.style.borderColor = 'var(--rose)';
+                  sb.style.color = 'var(--rose)';
+                } else {
+                  sb.style.opacity = '0.45';
+                }
+              });
+
+              const exp = document.getElementById(`qExp${qi}`);
+              exp.classList.remove('hidden');
+              exp.className = `rounded-xl px-4 py-2.5 text-xs leading-relaxed ${isOk ? 'badge-emerald' : 'badge-rose'}`;
+              exp.innerHTML = `<strong>${isOk ? '✓ Правильно!' : '✗ Не зовсім.'}</strong> ${qObj.exp}`;
+              document.getElementById('quizScore').textContent = `Бали: ${qScore} / 6`;
+            });
+          });
+        }
+
+        document.getElementById('quizReset').addEventListener('click', renderQuiz);
+        renderQuiz();
+
+      } catch (err) {
+        console.error('Lecture 23 init error:', err);
+      }
+    });
+  </script>
+  <!-- Спільний помічник курсу: прогрес, зміст, тест, навігація -->
+  <script src="../../assets/js/lecture-kit.min.js" defer></script>
+</body>
+</html>

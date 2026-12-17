@@ -1,0 +1,1808 @@
+<!DOCTYPE html>
+<html lang="uk" class="scroll-smooth">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Лекція №7 (Пара №9): Алгоритм з секретним ключем. Загальна схема DES | ТЗІ</title>
+  <!-- seo:start -->
+  <meta name="description" content="64-бітний блоковий шифр DES: таблиці, функція F, S-блоки та формування раундових ключів.">
+  <meta property="og:type" content="article">
+  <meta property="og:title" content="Лекція №7. Алгоритм з секретним ключем. Загальна схема DES">
+  <meta property="og:description" content="64-бітний блоковий шифр DES: таблиці, функція F, S-блоки та формування раундових ключів.">
+  <meta property="og:locale" content="uk_UA">
+  <!-- seo:end -->
+  <link rel="icon" href="../../assets/img/icon.svg" type="image/svg+xml">
+  <link rel="preload" href="../../assets/fonts/inter-cyrillic-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="../../assets/fonts/fonts.css">
+  <style>
+    /* ================= CLASSIC CIPHER HARDWARE & SILICON BLUEPRINT TOKENS ================= */
+    :root {
+      --bg-main: #050a14;
+      --bg-elevated: #091122;
+      --bg-card: rgba(11, 19, 36, 0.88);
+      --bg-card-solid: #0c1528;
+      --bg-inset: #070d1b;
+      --border-subtle: rgba(56, 189, 248, 0.15);
+      --border-strong: rgba(6, 182, 212, 0.48);
+
+      --text-primary: #f1f5f9;
+      --text-secondary: #9fb2cc;
+      --text-muted: #64748b;
+
+      --cyan: #06b6d4;
+      --cyan-bright: #22d3ee;
+      --cyan-bg: rgba(6, 182, 212, 0.14);
+      --cyan-glow: rgba(34, 211, 238, 0.25);
+
+      --blue: #3b82f6;
+      --blue-bright: #60a5fa;
+      --blue-bg: rgba(59, 130, 246, 0.15);
+
+      --amber: #f59e0b;
+      --amber-bright: #fbbf24;
+      --amber-bg: rgba(245, 158, 11, 0.15);
+
+      --emerald: #10b981;
+      --emerald-bg: rgba(16, 185, 129, 0.15);
+
+      --rose: #f43f5e;
+      --rose-bg: rgba(244, 63, 94, 0.16);
+
+      --grid-line: rgba(56, 189, 248, 0.045);
+      --grid-major: rgba(245, 158, 11, 0.045);
+      --shadow-card: 0 18px 42px -14px rgba(0, 0, 0, 0.8);
+
+      --svg-surface: #0a1326;
+      --svg-surface-2: #11203d;
+      --svg-stroke: #243c69;
+    }
+
+    html.light {
+      --bg-main: #f4f7fb;
+      --bg-elevated: #ffffff;
+      --bg-card: rgba(255, 255, 255, 0.94);
+      --bg-card-solid: #ffffff;
+      --bg-inset: #eaf0f8;
+      --border-subtle: rgba(15, 23, 42, 0.11);
+      --border-strong: rgba(2, 132, 199, 0.45);
+
+      --text-primary: #0f172a;
+      --text-secondary: #475569;
+      --text-muted: #64748b;
+
+      --cyan: #0891b2;
+      --cyan-bright: #0e7490;
+      --cyan-bg: rgba(8, 145, 178, 0.1);
+      --cyan-glow: rgba(8, 145, 178, 0.15);
+
+      --blue: #2563eb;
+      --blue-bright: #1d4ed8;
+      --blue-bg: rgba(37, 99, 235, 0.1);
+
+      --amber: #d97706;
+      --amber-bright: #b45309;
+      --amber-bg: rgba(217, 119, 6, 0.12);
+
+      --emerald: #059669;
+      --emerald-bg: rgba(5, 150, 105, 0.11);
+
+      --rose: #e11d48;
+      --rose-bg: rgba(225, 29, 72, 0.11);
+
+      --grid-line: rgba(15, 23, 42, 0.038);
+      --grid-major: rgba(2, 132, 199, 0.055);
+      --shadow-card: 0 12px 30px -10px rgba(15, 23, 42, 0.09);
+
+      --svg-surface: #eef3fa;
+      --svg-surface-2: #dfe8f5;
+      --svg-stroke: #94a3b8;
+    }
+
+    /* ================= BASE & SURFACES ================= */
+    body {
+      background-color: var(--bg-main);
+      color: var(--text-primary);
+      background-image:
+        linear-gradient(var(--grid-major) 1px, transparent 1px),
+        linear-gradient(90deg, var(--grid-major) 1px, transparent 1px),
+        linear-gradient(var(--grid-line) 1px, transparent 1px),
+        linear-gradient(90deg, var(--grid-line) 1px, transparent 1px);
+      background-size: 120px 120px, 120px 120px, 24px 24px, 24px 24px;
+      transition: background-color 0.35s ease, color 0.35s ease;
+      overflow-x: hidden;
+    }
+
+    .si-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border-subtle);
+      box-shadow: var(--shadow-card);
+      backdrop-filter: blur(14px);
+      transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.25s ease, box-shadow 0.25s ease, background-color 0.35s ease;
+    }
+    .si-card:hover {
+      border-color: var(--border-strong);
+      box-shadow: 0 18px 42px -14px var(--cyan-glow), var(--shadow-card);
+    }
+
+    .si-inset {
+      background: var(--bg-inset);
+      border: 1px solid var(--border-subtle);
+      transition: background-color 0.35s ease, border-color 0.35s ease;
+    }
+
+    .c-primary { color: var(--text-primary); }
+    .c-secondary { color: var(--text-secondary); }
+    .c-muted { color: var(--text-muted); }
+    .c-cyan { color: var(--cyan-bright); }
+    .c-blue { color: var(--blue-bright); }
+    .c-amber { color: var(--amber-bright); }
+    .c-emerald { color: var(--emerald); }
+    .c-rose { color: var(--rose); }
+
+    .b-cyan { background: var(--cyan-bg); border: 1px solid color-mix(in srgb, var(--cyan) 42%, transparent); color: var(--cyan-bright); }
+    .b-blue { background: var(--blue-bg); border: 1px solid color-mix(in srgb, var(--blue) 42%, transparent); color: var(--blue-bright); }
+    .b-amber { background: var(--amber-bg); border: 1px solid color-mix(in srgb, var(--amber) 42%, transparent); color: var(--amber-bright); }
+    .b-emerald { background: var(--emerald-bg); border: 1px solid color-mix(in srgb, var(--emerald) 40%, transparent); color: var(--emerald); }
+    .b-rose { background: var(--rose-bg); border: 1px solid color-mix(in srgb, var(--rose) 42%, transparent); color: var(--rose); }
+
+    .nav-link {
+      color: var(--text-secondary);
+      border: 1px solid transparent;
+      transition: all 0.22s ease;
+    }
+    .nav-link:hover { color: var(--text-primary); }
+    .nav-link.active {
+      color: var(--cyan-bright);
+      background: var(--cyan-bg);
+      border-color: var(--border-strong);
+    }
+
+    /* Scroll Reveal */
+    .reveal {
+      opacity: 0;
+      transform: translateY(24px);
+      transition: opacity 0.65s cubic-bezier(0.22, 1, 0.36, 1), transform 0.65s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .reveal.visible {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    /* ================= SVG ANIMATIONS ================= */
+    @keyframes spinCW { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+    @keyframes spinCCW { from { transform: rotate(360deg); } to { transform: rotate(0deg); } }
+    @keyframes dashFlow { to { stroke-dashoffset: -48; } }
+    @keyframes chipGlow {
+      0%, 100% { filter: drop-shadow(0 0 8px rgba(34, 211, 238, 0.4)); opacity: 0.94; }
+      50% { filter: drop-shadow(0 0 22px rgba(245, 158, 11, 0.85)); opacity: 1; }
+    }
+    @keyframes floatY {
+      0%, 100% { transform: translateY(0px); }
+      50% { transform: translateY(-5px); }
+    }
+
+    .orbit-cw { transform-box: fill-box; transform-origin: center; animation: spinCW 24s linear infinite; }
+    .orbit-ccw { transform-box: fill-box; transform-origin: center; animation: spinCCW 16s linear infinite; }
+    .stream-fast { stroke-dasharray: 8 8; animation: dashFlow 1s linear infinite; }
+    .stream-med { stroke-dasharray: 6 10; animation: dashFlow 1.85s linear infinite; }
+    .chip-glow { animation: chipGlow 3.2s ease-in-out infinite; }
+    .float-slow { animation: floatY 4.3s ease-in-out infinite; }
+
+    /* Interactive DES Tables */
+    .des-cell {
+      cursor: pointer;
+      transition: all 0.16s ease;
+      user-select: none;
+    }
+    .des-cell:hover {
+      transform: scale(1.08);
+      z-index: 10;
+    }
+
+    /* Custom Scrollbar */
+    ::-webkit-scrollbar { width: 8px; height: 8px; }
+    ::-webkit-scrollbar-track { background: var(--bg-main); }
+    ::-webkit-scrollbar-thumb { background: var(--svg-stroke); border-radius: 999px; }
+    ::-webkit-scrollbar-thumb:hover { background: var(--cyan); }
+  </style>
+  <link rel="stylesheet" href="../../assets/lecture/tw/lecture-07.css">
+  <link rel="stylesheet" href="../../assets/lecture/fx.min.css">
+  <link rel="stylesheet" href="../../assets/lecture/scenes.min.css">
+  <link rel="stylesheet" href="../../assets/lecture/reader.min.css">
+</head>
+<body class="font-sans antialiased">
+
+  <!-- TOP READING PROGRESS BAR -->
+  <div class="fixed top-0 left-0 w-full h-1 z-50" style="background: var(--border-subtle);">
+    <div id="readingProgress" class="h-full w-0 transition-all duration-100" style="background: linear-gradient(90deg, var(--cyan), var(--blue), var(--amber));"></div>
+  </div>
+
+  <!-- STICKY HEADER & SCROLLSPY NAVIGATION -->
+  <header class="sticky top-1 z-40 max-w-7xl mx-auto px-4 sm:px-6 pt-3">
+    <nav class="si-card rounded-2xl px-4 py-2.5 flex items-center justify-between gap-3">
+      <a href="#hero" class="flex items-center gap-2.5 shrink-0 group">
+        <span class="w-9 h-9 rounded-xl flex items-center justify-center font-mono font-extrabold text-sm text-white shadow-lg transition-transform group-hover:scale-105" style="background: linear-gradient(135deg, var(--cyan), var(--blue));">
+          07
+        </span>
+        <div class="leading-tight">
+          <div class="text-[11px] font-mono uppercase tracking-wider c-cyan font-bold">ТЗІ · Пара №9</div>
+          <div class="text-sm font-extrabold c-primary">Стандарт DES (1977)</div>
+        </div>
+      </a>
+
+      <!-- Desktop Links -->
+      <div class="hidden xl:flex items-center gap-1 text-xs font-semibold">
+        <a href="#sec-01" class="nav-link px-2.5 py-1.5 rounded-xl">І. Принципи</a>
+        <a href="#sec-02" class="nav-link px-2.5 py-1.5 rounded-xl">ІІ. IP та IP⁻¹</a>
+        <a href="#sec-03" class="nav-link px-2.5 py-1.5 rounded-xl">ІІІ. Раунд і S-бокси</a>
+        <a href="#sec-04" class="nav-link px-2.5 py-1.5 rounded-xl">ІV. Розгортання ключа</a>
+        <a href="#sec-plain" class="nav-link px-2.5 py-1.5 rounded-xl">Простою мовою</a>
+        <a href="#sec-quiz" class="nav-link px-2.5 py-1.5 rounded-xl">Тест (6)</a>
+      </div>
+
+      <!-- Right Controls -->
+      <div class="flex items-center gap-2">
+        <span class="hidden md:inline-block text-[11px] font-mono px-2.5 py-1 rounded-lg b-amber font-semibold">Микола Пошивак</span>
+
+        <!-- Dark / Light Theme Toggle -->
+        <button id="themeToggle" type="button" aria-label="Перемкнути темну або світлу тему" title="Перемкнути тему"
+          class="relative w-14 h-8 rounded-full p-1 flex items-center justify-between border transition-all duration-300 cursor-pointer"
+          style="background: var(--bg-inset); border-color: var(--border-strong);">
+          <span class="text-xs pl-1 select-none" aria-hidden="true">🌙</span>
+          <span class="text-xs pr-1 select-none" aria-hidden="true">☀️</span>
+          <span id="themeKnob" class="absolute left-1 top-1 w-6 h-6 rounded-full shadow-md transition-transform duration-300 flex items-center justify-center text-[11px] text-white"
+            style="background: var(--cyan);">☾</span>
+        </button>
+
+        <button id="mobileMenuBtn" type="button" class="xl:hidden p-2 rounded-xl border c-primary cursor-pointer" style="border-color: var(--border-subtle);" aria-label="Меню">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16"/></svg>
+        </button>
+      </div>
+    </nav>
+
+    <!-- Mobile Dropdown -->
+    <div id="mobileMenu" class="hidden xl:hidden mt-2 si-card rounded-2xl p-3 grid grid-cols-2 gap-2 text-xs font-semibold">
+      <a href="#sec-01" class="mobile-nav-item px-3 py-2 rounded-xl si-inset c-primary">І. Принципи DES</a>
+      <a href="#sec-02" class="mobile-nav-item px-3 py-2 rounded-xl si-inset c-primary">ІІ. IP та IP⁻¹ (Табл. 4.1–4.2)</a>
+      <a href="#sec-03" class="mobile-nav-item px-3 py-2 rounded-xl si-inset c-primary">ІІІ. Функція F і S-бокси</a>
+      <a href="#sec-04" class="mobile-nav-item px-3 py-2 rounded-xl si-inset c-primary">ІV. Розгортання ключа</a>
+      <a href="#sec-plain" class="mobile-nav-item px-3 py-2 rounded-xl si-inset c-primary">💡 Простою мовою (8)</a>
+      <a href="#sec-quiz" class="mobile-nav-item px-3 py-2 rounded-xl b-cyan text-center">🎯 Підсумковий тест (6)</a>
+    </div>
+  </header>
+
+  <main class="max-w-7xl mx-auto px-4 sm:px-6 pb-24">
+
+    <!-- ==================== HERO SECTION ==================== -->
+    <section id="hero" class="pt-10 sm:pt-14 pb-12">
+      <div class="grid lg:grid-cols-12 gap-8 items-center">
+        <!-- Left Text -->
+        <div class="lg:col-span-7 space-y-6">
+          <div class="flex flex-wrap gap-2">
+            <span class="inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-mono font-bold b-cyan">
+              <span class="w-2 h-2 rounded-full animate-ping" style="background: var(--cyan-bright);"></span>
+              Технології захисту інформації · Лекція №7 (Пара №9)
+            </span>
+            <span class="inline-flex items-center px-3 py-1 rounded-full text-xs font-mono font-bold b-amber">
+              Викладач: Микола Пошивак
+            </span>
+          </div>
+
+          <h1 class="text-3xl sm:text-5xl font-extrabold tracking-tight leading-[1.12] c-primary">
+            Алгоритм з секретним ключем.
+            <span class="block mt-1.5 bg-clip-text text-transparent" style="background-image: linear-gradient(90deg, var(--cyan-bright), var(--blue-bright), var(--amber-bright));">
+              Загальна схема DES
+            </span>
+          </h1>
+
+          <p class="c-secondary text-base sm:text-lg leading-relaxed max-w-2xl">
+            <strong class="c-primary">Data Encryption Standard (1977 / FIPS PUB 46, 1980)</strong> — легендарний 64-бітний блоковий шифр на класичній сітці Х. Фейстеля. Повний інженерний розбір без води: усі 8 стандартних таблиць (<span class="font-mono c-cyan">4.1–4.8</span>), побітова математика функції <span class="font-mono c-amber">F</span>, S-бокси та генерація 16 раундових ключів.
+          </p>
+
+          <!-- 4 Plan Cards -->
+          <div class="grid sm:grid-cols-2 gap-3 pt-1">
+            <a href="#sec-01" class="si-card rounded-2xl p-3.5 flex items-center gap-3 group">
+              <span class="font-mono text-xs font-bold px-2.5 py-1.5 rounded-lg b-cyan">І</span>
+              <div>
+                <div class="text-sm font-bold c-primary group-hover:c-cyan transition">Принципи розробки</div>
+                <div class="text-xs c-muted">64-біт блок · 56+8 біт ключ · 4 етапи</div>
+              </div>
+            </a>
+            <a href="#sec-02" class="si-card rounded-2xl p-3.5 flex items-center gap-3 group">
+              <span class="font-mono text-xs font-bold px-2.5 py-1.5 rounded-lg b-blue">ІІ</span>
+              <div>
+                <div class="text-sm font-bold c-primary group-hover:c-blue transition">Початкова перестановка</div>
+                <div class="text-xs c-muted">IP та IP⁻¹ · Таблиці 4.1 і 4.2 · Лаб 1</div>
+              </div>
+            </a>
+            <a href="#sec-03" class="si-card rounded-2xl p-3.5 flex items-center gap-3 group">
+              <span class="font-mono text-xs font-bold px-2.5 py-1.5 rounded-lg b-amber">ІІІ</span>
+              <div>
+                <div class="text-sm font-bold c-primary group-hover:c-amber transition">Перетворення раунду</div>
+                <div class="text-xs c-muted">E (32→48) · 8 S-боксів · P · Лаб 2</div>
+              </div>
+            </a>
+            <a href="#sec-04" class="si-card rounded-2xl p-3.5 flex items-center gap-3 group">
+              <span class="font-mono text-xs font-bold px-2.5 py-1.5 rounded-lg b-emerald">ІV</span>
+              <div>
+                <div class="text-sm font-bold c-primary group-hover:c-emerald transition">Розгортання ключа</div>
+                <div class="text-xs c-muted">Парність · PC-1 · Зсуви · PC-2 · Лаб 3</div>
+              </div>
+            </a>
+          </div>
+        </div>
+
+        <!-- Right Hero SVG: 64-bit DES Cryptographic Pipeline -->
+        <div class="lg:col-span-5">
+          <div class="si-card rounded-3xl p-5 sm:p-6 relative overflow-hidden">
+            <div class="flex items-center justify-between text-[11px] font-mono c-muted mb-2">
+              <span>SILICON CHIP // FIPS PUB 46</span>
+              <span class="c-cyan font-bold">64-BIT BLOCK · 16 ROUNDS</span>
+            </div>
+
+            <svg viewBox="0 0 420 400" class="w-full h-auto" role="img" aria-label="Анімований 64-бітний криптографічний конвеєр DES">
+              <defs>
+                <radialGradient id="desChipGlow" cx="50%" cy="50%" r="50%">
+                  <stop offset="0%" stop-color="#06b6d4" stop-opacity="0.32" />
+                  <stop offset="65%" stop-color="#3b82f6" stop-opacity="0.1" />
+                  <stop offset="100%" stop-color="#050a14" stop-opacity="0" />
+                </radialGradient>
+              </defs>
+
+              <!-- Ambient Chip Halo -->
+              <circle cx="210" cy="200" r="170" fill="url(#desChipGlow)" />
+
+              <!-- Side Silicon Pins (Key Schedule Feed) -->
+              <g stroke="var(--amber)" stroke-opacity="0.65" stroke-width="1.8" fill="none">
+                <path d="M 392 140 H 335" class="stream-fast" />
+                <path d="M 392 200 H 335" class="stream-med" />
+                <path d="M 392 260 H 335" class="stream-fast" />
+                <circle cx="392" cy="140" r="3.5" fill="var(--amber)" />
+                <circle cx="392" cy="200" r="3.5" fill="var(--amber)" />
+                <circle cx="392" cy="260" r="3.5" fill="var(--amber)" />
+              </g>
+              <text x="366" y="124" text-anchor="middle" fill="var(--amber-bright)" font-family="JetBrains Mono" font-size="9" font-weight="800">K₁…K₁₆</text>
+              <text x="366" y="280" text-anchor="middle" fill="var(--text-muted)" font-family="JetBrains Mono" font-size="8.5">(48 біт)</text>
+
+              <!-- Top Input 64-bit Bus -->
+              <rect x="130" y="12" width="160" height="32" rx="8" fill="var(--svg-surface)" stroke="var(--cyan-bright)" stroke-width="2" />
+              <text x="210" y="32" text-anchor="middle" fill="var(--cyan-bright)" font-family="JetBrains Mono" font-size="11" font-weight="800">БЛОК M (64 БІТИ)</text>
+              <line x1="210" y1="44" x2="210" y2="66" stroke="var(--cyan-bright)" stroke-width="2.6" class="stream-fast" />
+
+              <!-- Stage 1: IP -->
+              <rect x="115" y="66" width="190" height="30" rx="8" fill="var(--svg-surface-2)" stroke="var(--blue-bright)" stroke-width="1.8" />
+              <text x="210" y="85" text-anchor="middle" fill="var(--text-primary)" font-family="JetBrains Mono" font-size="10.5" font-weight="700">1. Перестановка IP</text>
+
+              <!-- Split into L (32b) and R (32b) -->
+              <path d="M 165 96 L 128 122" stroke="var(--cyan-bright)" stroke-width="2.2" class="stream-fast" />
+              <path d="M 255 96 L 292 122" stroke="var(--blue-bright)" stroke-width="2.2" class="stream-fast" />
+
+              <!-- Feistel Core Housing -->
+              <rect x="78" y="122" width="264" height="164" rx="16" fill="var(--svg-surface)" stroke="var(--cyan)" stroke-width="2.2" class="chip-glow" />
+
+              <!-- L and R Rails -->
+              <rect x="94" y="132" width="76" height="24" rx="6" fill="var(--cyan-bg)" stroke="var(--cyan)" stroke-width="1.3" />
+              <text x="132" y="148" text-anchor="middle" fill="var(--cyan-bright)" font-family="JetBrains Mono" font-size="10" font-weight="800">L (32 біт)</text>
+
+              <rect x="250" y="132" width="76" height="24" rx="6" fill="var(--blue-bg)" stroke="var(--blue)" stroke-width="1.3" />
+              <text x="288" y="148" text-anchor="middle" fill="var(--blue-bright)" font-family="JetBrains Mono" font-size="10" font-weight="800">R (32 біт)</text>
+
+              <!-- Feistel Crossbar & F-function inside -->
+              <line x1="132" y1="156" x2="132" y2="218" stroke="var(--cyan-bright)" stroke-width="2" class="stream-fast" />
+              <line x1="288" y1="156" x2="288" y2="218" stroke="var(--blue-bright)" stroke-width="2" class="stream-fast" />
+
+              <line x1="288" y1="186" x2="246" y2="186" stroke="var(--amber)" stroke-width="2" class="stream-fast" />
+              <rect x="174" y="170" width="72" height="32" rx="8" fill="var(--amber-bg)" stroke="var(--amber)" stroke-width="1.8" />
+              <text x="210" y="190" text-anchor="middle" fill="var(--amber-bright)" font-family="JetBrains Mono" font-size="11" font-weight="800">F(R, Kᵢ)</text>
+              <line x1="174" y1="186" x2="145" y2="186" stroke="var(--amber)" stroke-width="2" class="stream-fast" />
+
+              <circle cx="132" cy="186" r="11" fill="var(--svg-surface-2)" stroke="var(--emerald)" stroke-width="2" />
+              <text x="132" y="190" text-anchor="middle" fill="var(--emerald)" font-family="JetBrains Mono" font-size="13" font-weight="800">⊕</text>
+
+              <!-- Cross Swap -->
+              <path d="M 132 218 L 288 256" stroke="var(--emerald)" stroke-width="2" class="stream-fast" />
+              <path d="M 288 218 L 132 256" stroke="var(--blue-bright)" stroke-width="2" class="stream-med" />
+
+              <rect x="150" y="258" width="120" height="20" rx="10" fill="var(--svg-surface-2)" stroke="var(--cyan)" stroke-width="1.2" />
+              <text x="210" y="272" text-anchor="middle" fill="var(--cyan-bright)" font-family="JetBrains Mono" font-size="9.5" font-weight="800">× 16 РАУНДІВ</text>
+
+              <!-- Stage 3 & 4: Swap + IP^-1 -->
+              <line x1="210" y1="286" x2="210" y2="306" stroke="var(--emerald)" stroke-width="2.4" class="stream-fast" />
+              <rect x="105" y="306" width="210" height="28" rx="8" fill="var(--svg-surface-2)" stroke="var(--amber)" stroke-width="1.6" />
+              <text x="210" y="324" text-anchor="middle" fill="var(--amber-bright)" font-family="JetBrains Mono" font-size="10" font-weight="700">3. Swap L₁₆⇄R₁₆ + 4. IP⁻¹</text>
+
+              <line x1="210" y1="334" x2="210" y2="352" stroke="var(--emerald)" stroke-width="2.4" class="stream-fast" />
+              <rect x="125" y="352" width="170" height="32" rx="8" fill="var(--emerald-bg)" stroke="var(--emerald)" stroke-width="2" />
+              <text x="210" y="372" text-anchor="middle" fill="var(--emerald)" font-family="JetBrains Mono" font-size="11" font-weight="800">ШИФРОТЕКСТ C (64b)</text>
+            </svg>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== РОЗДІЛ І. ПРИНЦИПИ РОЗРОБКИ ==================== -->
+    <section id="sec-01" class="pt-14 space-y-8 reveal">
+      <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-3 pb-4 border-b" style="border-color: var(--border-subtle);">
+        <div>
+          <span class="font-mono text-xs uppercase tracking-widest c-cyan font-bold">Розділ І</span>
+          <h2 class="text-2xl sm:text-3xl font-extrabold c-primary mt-1">Принципи розробки та загальна схема DES</h2>
+        </div>
+        <span class="font-mono text-xs c-muted">1977 (розробка) · 1980 (FIPS PUB 46, NIST)</span>
+      </div>
+
+      <!-- Key Specifications -->
+      <div class="grid sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <div class="si-card rounded-2xl p-5 border-t-4" style="border-top-color: var(--cyan);">
+          <div class="font-mono text-xs c-cyan font-bold">Стандарт США</div>
+          <div class="text-xl font-extrabold c-primary mt-1">1977 / 1980 рр.</div>
+          <p class="text-xs c-secondary mt-1.5">Data Encryption Standard, затверджений NIST як державний стандарт <span class="font-mono c-primary font-semibold">FIPS PUB 46</span>.</p>
+        </div>
+        <div class="si-card rounded-2xl p-5 border-t-4" style="border-top-color: var(--blue);">
+          <div class="font-mono text-xs c-blue font-bold">Архітектура</div>
+          <div class="text-xl font-extrabold c-primary mt-1">Сітка Фейстеля</div>
+          <p class="text-xs c-secondary mt-1.5">Класична мережа Х. Фейстеля з двома множинами (<span class="font-mono">L</span> та <span class="font-mono">R</span> по 32 біти) та 16 раундами.</p>
+        </div>
+        <div class="si-card rounded-2xl p-5 border-t-4" style="border-top-color: var(--emerald);">
+          <div class="font-mono text-xs c-emerald font-bold">Блок даних</div>
+          <div class="text-xl font-extrabold c-primary mt-1 font-mono">64 біти</div>
+          <p class="text-xs c-secondary mt-1.5">Вхідний відкритий текст <strong>M</strong> та вихідний шифротекст <strong>C</strong> мають фіксований розмір 64 біти.</p>
+        </div>
+        <div class="si-card rounded-2xl p-5 border-t-4" style="border-top-color: var(--amber);">
+          <div class="font-mono text-xs c-amber font-bold">Ключ шифрування</div>
+          <div class="text-xl font-extrabold c-primary mt-1 font-mono">56 + 8 = 64 біти</div>
+          <p class="text-xs c-secondary mt-1.5">56 секретних бітів + 8 бітів парності (кожен 8-й біт для контролю цілісності ключа).</p>
+        </div>
+      </div>
+
+      <!-- 4 Stages of DES + Animated Fig 4.1 SVG -->
+      <div class="grid lg:grid-cols-12 gap-6 items-center">
+        <!-- 4 Stages -->
+        <div class="lg:col-span-6 space-y-3">
+          <h3 class="font-mono text-xs font-bold c-cyan uppercase tracking-wider">Чотири етапи шифрування DES</h3>
+          <div class="si-card rounded-2xl p-4 flex gap-3.5 items-start">
+            <span class="font-mono text-xs font-extrabold px-2.5 py-1 rounded-lg b-cyan shrink-0">Етап 1</span>
+            <div>
+              <div class="font-bold text-sm c-primary">Початкова перестановка IP («забілювання»)</div>
+              <p class="text-xs c-secondary mt-1">64 біти вихідного тексту перемішуються відповідно до стандартної Таблиці 4.1.</p>
+            </div>
+          </div>
+          <div class="si-card rounded-2xl p-4 flex gap-3.5 items-start">
+            <span class="font-mono text-xs font-extrabold px-2.5 py-1 rounded-lg b-blue shrink-0">Етап 2</span>
+            <div>
+              <div class="font-bold text-sm c-primary">16 раундів перетворення Фейстеля</div>
+              <p class="text-xs c-secondary mt-1">16 ітерацій однієї й тієї ж функції <span class="font-mono">F</span> (розширення, підстановка S-боксами, перестановка P) із раундовими ключами <span class="font-mono">K₁…K₁₆</span>.</p>
+            </div>
+          </div>
+          <div class="si-card rounded-2xl p-4 flex gap-3.5 items-start">
+            <span class="font-mono text-xs font-extrabold px-2.5 py-1 rounded-lg b-amber shrink-0">Етап 3</span>
+            <div>
+              <div class="font-bold text-sm c-primary">Перестановка місцями лівої та правої частин</div>
+              <p class="text-xs c-secondary mt-1">Після останньої (16-ї) ітерації половини <span class="font-mono">L₁₆</span> і <span class="font-mono">R₁₆</span> міняються місцями (утворюючи <span class="font-mono">R₁₆L₁₆</span>).</p>
+            </div>
+          </div>
+          <div class="si-card rounded-2xl p-4 flex gap-3.5 items-start">
+            <span class="font-mono text-xs font-extrabold px-2.5 py-1 rounded-lg b-emerald shrink-0">Етап 4</span>
+            <div>
+              <div class="font-bold text-sm c-primary">Кінцева перестановка IP⁻¹</div>
+              <p class="text-xs c-secondary mt-1">Виконується перестановка, обернена до початкової (<span class="font-mono">IP⁻¹</span>, Таблиця 4.2), що формує 64-бітний шифротекст.</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Animated SVG Fig. 4.1: General Scheme of DES -->
+        <div class="lg:col-span-6 si-card rounded-3xl p-5">
+          <div class="flex items-center justify-between text-[11px] font-mono c-muted mb-2">
+            <span>Рис. 4.1 · Загальна схема DES</span>
+            <span class="c-cyan font-bold">Дані (ліворуч) + Ключ (праворуч)</span>
+          </div>
+          <svg viewBox="0 0 540 370" class="w-full h-auto" role="img" aria-label="Рис. 4.1 Загальна схема DES">
+            <!-- Left Column: Data Flow -->
+            <rect x="24" y="14" width="180" height="44" rx="10" fill="var(--svg-surface-2)" stroke="var(--cyan)" stroke-width="2" />
+            <text x="114" y="34" text-anchor="middle" fill="var(--text-primary)" font-family="Inter" font-size="11" font-weight="700">Початкова</text>
+            <text x="114" y="49" text-anchor="middle" fill="var(--cyan-bright)" font-family="Inter" font-size="11" font-weight="700">перестановка (IP)</text>
+
+            <line x1="114" y1="58" x2="114" y2="86" stroke="var(--cyan-bright)" stroke-width="2.2" class="stream-fast" />
+
+            <rect x="24" y="86" width="180" height="42" rx="10" fill="var(--svg-surface)" stroke="var(--blue-bright)" stroke-width="2" />
+            <text x="114" y="111" text-anchor="middle" fill="var(--text-primary)" font-family="JetBrains Mono" font-size="12" font-weight="800">1 раунд</text>
+
+            <!-- Dashed vertical arrow 1 -> 16 -->
+            <line x1="114" y1="128" x2="114" y2="178" stroke="var(--cyan)" stroke-width="2" stroke-dasharray="5 5" />
+            <text x="98" y="157" text-anchor="end" fill="var(--text-muted)" font-family="JetBrains Mono" font-size="10">2…15</text>
+
+            <rect x="24" y="178" width="180" height="42" rx="10" fill="var(--svg-surface)" stroke="var(--blue-bright)" stroke-width="2" />
+            <text x="114" y="203" text-anchor="middle" fill="var(--text-primary)" font-family="JetBrains Mono" font-size="12" font-weight="800">16 раунд</text>
+
+            <line x1="114" y1="220" x2="114" y2="246" stroke="var(--amber)" stroke-width="2.2" class="stream-fast" />
+
+            <rect x="24" y="246" width="180" height="46" rx="10" fill="var(--amber-bg)" stroke="var(--amber)" stroke-width="1.8" />
+            <text x="114" y="266" text-anchor="middle" fill="var(--text-primary)" font-family="Inter" font-size="10.5" font-weight="700">Перестановка місцями</text>
+            <text x="114" y="282" text-anchor="middle" fill="var(--amber-bright)" font-family="Inter" font-size="10.5" font-weight="700">лівої та правої частини</text>
+
+            <line x1="114" y1="292" x2="114" y2="314" stroke="var(--emerald)" stroke-width="2.2" class="stream-fast" />
+
+            <rect x="24" y="314" width="180" height="44" rx="10" fill="var(--emerald-bg)" stroke="var(--emerald)" stroke-width="2" />
+            <text x="114" y="333" text-anchor="middle" fill="var(--text-primary)" font-family="Inter" font-size="10.5" font-weight="700">Перестановка, інверсна</text>
+            <text x="114" y="349" text-anchor="middle" fill="var(--emerald)" font-family="JetBrains Mono" font-size="11" font-weight="800">початковій (IP⁻¹)</text>
+
+            <!-- Right Column: Key Schedule -->
+            <rect x="372" y="14" width="150" height="44" rx="10" fill="var(--amber-bg)" stroke="var(--amber)" stroke-width="2" />
+            <text x="447" y="34" text-anchor="middle" fill="var(--text-primary)" font-family="Inter" font-size="10.5" font-weight="700">1-ше перетворення</text>
+            <text x="447" y="49" text-anchor="middle" fill="var(--amber-bright)" font-family="JetBrains Mono" font-size="11" font-weight="800">ключа (PC-1)</text>
+
+            <line x1="447" y1="58" x2="447" y2="86" stroke="var(--amber)" stroke-width="2.2" class="stream-fast" />
+
+            <rect x="372" y="86" width="150" height="42" rx="10" fill="var(--svg-surface)" stroke="var(--amber)" stroke-width="1.6" />
+            <text x="447" y="104" text-anchor="middle" fill="var(--text-primary)" font-family="Inter" font-size="10.5" font-weight="700">Циклічний зсув</text>
+            <text x="447" y="119" text-anchor="middle" fill="var(--amber-bright)" font-family="Inter" font-size="10.5" font-weight="700">ліворуч</text>
+
+            <line x1="447" y1="128" x2="447" y2="178" stroke="var(--amber)" stroke-width="2" stroke-dasharray="5 5" />
+
+            <rect x="372" y="178" width="150" height="42" rx="10" fill="var(--svg-surface)" stroke="var(--amber)" stroke-width="1.6" />
+            <text x="447" y="196" text-anchor="middle" fill="var(--text-primary)" font-family="Inter" font-size="10.5" font-weight="700">Циклічний зсув</text>
+            <text x="447" y="211" text-anchor="middle" fill="var(--amber-bright)" font-family="Inter" font-size="10.5" font-weight="700">ліворуч</text>
+
+            <!-- Center Column: PC-2 Subkey Selection -->
+            <rect x="234" y="86" width="114" height="42" rx="9" fill="var(--svg-surface-2)" stroke="var(--cyan)" stroke-width="1.6" />
+            <text x="291" y="104" text-anchor="middle" fill="var(--text-primary)" font-family="Inter" font-size="9.5" font-weight="700">2-ге перетв.</text>
+            <text x="291" y="119" text-anchor="middle" fill="var(--cyan-bright)" font-family="JetBrains Mono" font-size="10" font-weight="800">(PC-2 → K₁)</text>
+
+            <rect x="234" y="178" width="114" height="42" rx="9" fill="var(--svg-surface-2)" stroke="var(--cyan)" stroke-width="1.6" />
+            <text x="291" y="196" text-anchor="middle" fill="var(--text-primary)" font-family="Inter" font-size="9.5" font-weight="700">2-ге перетв.</text>
+            <text x="291" y="211" text-anchor="middle" fill="var(--cyan-bright)" font-family="JetBrains Mono" font-size="10" font-weight="800">(PC-2 → K₁₆)</text>
+
+            <!-- Horizontal Subkey Arrows -->
+            <line x1="372" y1="107" x2="348" y2="107" stroke="var(--amber)" stroke-width="2" class="stream-fast" />
+            <line x1="234" y1="107" x2="204" y2="107" stroke="var(--cyan-bright)" stroke-width="2" class="stream-fast" />
+
+            <line x1="372" y1="199" x2="348" y2="199" stroke="var(--amber)" stroke-width="2" class="stream-fast" />
+            <line x1="234" y1="199" x2="204" y2="199" stroke="var(--cyan-bright)" stroke-width="2" class="stream-fast" />
+          </svg>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== РОЗДІЛ ІІ. ШИФРУВАННЯ, ПОЧАТКОВА ПЕРЕСТАНОВКА ==================== -->
+    <section id="sec-02" class="pt-16 space-y-8 reveal">
+      <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-3 pb-4 border-b" style="border-color: var(--border-subtle);">
+        <div>
+          <span class="font-mono text-xs uppercase tracking-widest c-blue font-bold">Розділ ІІ</span>
+          <h2 class="text-2xl sm:text-3xl font-extrabold c-primary mt-1">Початкова перестановка IP та її інверсія IP⁻¹</h2>
+        </div>
+        <span class="font-mono text-xs c-muted">Таблиця 4.1 (IP) · Таблиця 4.2 (IP⁻¹)</span>
+      </div>
+
+      <!-- Formulas & Reading Rule -->
+      <div class="grid md:grid-cols-3 gap-4">
+        <div class="si-card rounded-2xl p-5 space-y-2">
+          <div class="font-mono text-xs font-bold c-cyan uppercase">Пряма перестановка</div>
+          <div class="si-inset rounded-xl p-3 font-mono text-center text-base font-extrabold c-cyan">X = IP(M)</div>
+          <p class="text-xs c-secondary">64 біти відкритого тексту <strong>M</strong> переставляються за стандартною Таблицею 4.1.</p>
+        </div>
+        <div class="si-card rounded-2xl p-5 space-y-2">
+          <div class="font-mono text-xs font-bold c-emerald uppercase">Обернена перестановка</div>
+          <div class="si-inset rounded-xl p-3 font-mono text-center text-sm sm:text-base font-extrabold c-emerald">Y = IP⁻¹(X) = IP⁻¹(IP(M)) = M</div>
+          <p class="text-xs c-secondary">Послідовне застосування <span class="font-mono">IP</span> та <span class="font-mono">IP⁻¹</span> повертає точну початкову послідовність бітів.</p>
+        </div>
+        <div class="si-card rounded-2xl p-5 space-y-2">
+          <div class="font-mono text-xs font-bold c-amber uppercase">Правило читання таблиць</div>
+          <p class="text-xs c-secondary leading-relaxed">
+            У Табл. 4.1 позиція <span class="font-mono c-primary font-bold">1</span> отримує <span class="font-mono c-cyan font-bold">58-й</span> біт (відповідно 1-й біт і 58-й звʼязані: у <span class="font-mono">IP</span> 1-й біт іде на <span class="font-mono c-amber font-bold">40-ве</span> місце, а у <span class="font-mono">IP⁻¹</span> позиція 1 бере <span class="font-mono c-emerald font-bold">40-й</span> біт, повертаючи 1-й біт на місце!).
+          </p>
+        </div>
+      </div>
+
+      <!-- INTERACTIVE LAB 1: IP & IP^-1 BIT TRACER -->
+      <div id="lab-1" class="si-card rounded-3xl p-6 sm:p-8 space-y-6" style="border-color: var(--border-strong);">
+        <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+          <div>
+            <span class="font-mono text-xs uppercase tracking-wider c-cyan font-bold">Лабораторія 1 · Інтерактивний трасувальник IP ⇄ IP⁻¹</span>
+            <h3 class="text-xl sm:text-2xl font-extrabold c-primary mt-0.5">Стандартні Таблиця 4.1 (IP) та Таблиця 4.2 (IP⁻¹)</h3>
+            <p class="text-xs sm:text-sm c-secondary mt-1">Наведіть або клікніть по будь-якій клітинці в таблицях нижче, щоб відстежити маршрут біта, або введіть свій 8-символьний блок тексту.</p>
+          </div>
+          <div class="flex items-center gap-2 shrink-0">
+            <label for="ipTextInput" class="font-mono text-xs font-bold c-cyan">Блок M (8 байтів):</label>
+            <input id="ipTextInput" type="text" maxlength="8" value="DES_1977"
+              class="w-36 rounded-xl px-3 py-2 font-mono text-sm font-bold tracking-wider border outline-none"
+              style="background: var(--bg-inset); color: var(--text-primary); border-color: var(--border-strong);" />
+          </div>
+        </div>
+
+        <!-- Live Bit Path Banner -->
+        <div id="ipTraceBanner" class="rounded-2xl p-4 b-cyan font-mono text-xs sm:text-sm flex flex-wrap items-center justify-between gap-3">
+          <span>🔍 Клікніть по будь-якій клітинці Таблиці 4.1 або 4.2 для трасування біта</span>
+          <span class="font-bold">Позиція #1: M[58] → X[1] → Y[58]</span>
+        </div>
+
+        <!-- Two Side-by-Side Standard Tables (4.1 & 4.2) -->
+        <div class="grid lg:grid-cols-2 gap-6">
+          <!-- Table 4.1 -->
+          <div class="si-inset rounded-2xl p-4 space-y-3">
+            <div class="flex items-center justify-between font-mono text-xs">
+              <span class="font-extrabold c-cyan">Таблиця 4.1 · Початкова IP-перестановка</span>
+              <span class="c-muted">64 біти (8×8)</span>
+            </div>
+            <div id="tbl41Grid" class="grid grid-cols-8 gap-1.5 font-mono text-xs text-center"></div>
+          </div>
+
+          <!-- Table 4.2 -->
+          <div class="si-inset rounded-2xl p-4 space-y-3">
+            <div class="flex items-center justify-between font-mono text-xs">
+              <span class="font-extrabold c-emerald">Таблиця 4.2 · Кінцева перестановка IP⁻¹</span>
+              <span class="c-muted">Обернена до IP</span>
+            </div>
+            <div id="tbl42Grid" class="grid grid-cols-8 gap-1.5 font-mono text-xs text-center"></div>
+          </div>
+        </div>
+
+        <!-- Real 64-bit Transformation Verification -->
+        <div class="si-inset rounded-2xl p-4 grid md:grid-cols-3 gap-4 font-mono text-xs">
+          <div class="space-y-1">
+            <div class="c-muted">1. Вхід M («<span id="ipMText" class="c-primary font-bold">DES_1977</span>»):</div>
+            <div id="ipMHex" class="c-cyan font-bold break-all">0x4445535F31393737</div>
+          </div>
+          <div class="space-y-1">
+            <div class="c-muted">2. Після X = IP(M):</div>
+            <div id="ipXHex" class="c-amber font-bold break-all">—</div>
+          </div>
+          <div class="space-y-1">
+            <div class="c-muted">3. Перевірка Y = IP⁻¹(X):</div>
+            <div id="ipYHex" class="c-emerald font-bold break-all">—</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== РОЗДІЛ ІІІ. ПОСЛІДОВНІСТЬ ПЕРЕТВОРЕНЬ ОКРЕМОГО РАУНДУ ==================== -->
+    <section id="sec-03" class="pt-16 space-y-8 reveal">
+      <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-3 pb-4 border-b" style="border-color: var(--border-subtle);">
+        <div>
+          <span class="font-mono text-xs uppercase tracking-widest c-amber font-bold">Розділ ІІІ</span>
+          <h2 class="text-2xl sm:text-3xl font-extrabold c-primary mt-1">Послідовність перетворень окремого раунду</h2>
+        </div>
+        <span class="font-mono text-xs c-muted">16 раундів · Lᵢ = Rᵢ₋₁ · Rᵢ = Lᵢ₋₁ ⊕ F(Rᵢ₋₁, Kᵢ)</span>
+      </div>
+
+      <!-- Round Equations + Animated Function F SVG -->
+      <div class="grid lg:grid-cols-12 gap-6 items-center">
+        <div class="lg:col-span-5 space-y-4">
+          <div class="si-card rounded-2xl p-5 space-y-3">
+            <div class="font-mono text-xs font-bold c-cyan uppercase">Рівняння i-ї ітерації (i = 1…16)</div>
+            <div class="grid grid-cols-2 gap-3 font-mono text-center">
+              <div class="si-inset rounded-xl p-3">
+                <div class="text-[10px] c-muted">Ліва половина (32b)</div>
+                <div class="text-base font-extrabold c-cyan mt-0.5">Lᵢ = Rᵢ₋₁</div>
+              </div>
+              <div class="si-inset rounded-xl p-3">
+                <div class="text-[10px] c-muted">Права половина (32b)</div>
+                <div class="text-sm sm:text-base font-extrabold c-amber mt-0.5">Rᵢ = Lᵢ₋₁ ⊕ F(Rᵢ₋₁, Kᵢ)</div>
+              </div>
+            </div>
+            <p class="text-xs sm:text-sm c-secondary leading-relaxed">
+              На кожній з 16 ітерацій виходить проміжне 64-бітне значення, де <strong class="c-primary">L</strong> і <strong class="c-primary">R</strong> — дві 32-бітні половини.
+            </p>
+          </div>
+
+          <div class="si-card rounded-2xl p-5 space-y-2.5 text-xs">
+            <div class="font-mono font-bold c-amber uppercase">4 кроки всередині функції F(Rᵢ₋₁, Kᵢ):</div>
+            <div class="si-inset rounded-xl p-3"><strong class="c-cyan font-mono">1. Розширення E:</strong> 32 біти → 48 бітів (Табл. 4.3).</div>
+            <div class="si-inset rounded-xl p-3"><strong class="c-blue font-mono">2. Додавання ключа:</strong> XOR із 48-бітним раундовим ключем Kᵢ.</div>
+            <div class="si-inset rounded-xl p-3"><strong class="c-amber font-mono">3. Блок заміни:</strong> вісім S-боксів (4×16) стискають 48 бітів → 32 біти.</div>
+            <div class="si-inset rounded-xl p-3"><strong class="c-emerald font-mono">4. Перестановка P:</strong> перемішування 32 бітів (Табл. 4.5), щоб у наступному раунді кожен біт потрапив в інший S-бокс.</div>
+          </div>
+        </div>
+
+        <!-- Animated SVG: Internal Structure of Function F -->
+        <div class="lg:col-span-7 si-card rounded-3xl p-5">
+          <div class="flex items-center justify-between text-[11px] font-mono c-muted mb-2">
+            <span>ВНУТРІШНЯ БУДОВА ФУНКЦІЇ F(Rᵢ₋₁, Kᵢ)</span>
+            <span class="c-amber font-bold">32 → 48 → ⊕ Kᵢ → 8×S-BOX → P → 32</span>
+          </div>
+          <svg viewBox="0 0 560 320" class="w-full h-auto" role="img" aria-label="Анімована діаграма внутрішньої будови функції F">
+            <!-- Step 1: R_{i-1} -->
+            <rect x="195" y="10" width="170" height="36" rx="9" fill="var(--svg-surface)" stroke="var(--cyan-bright)" stroke-width="2" />
+            <text x="280" y="33" text-anchor="middle" fill="var(--cyan-bright)" font-family="JetBrains Mono" font-size="12" font-weight="800">Rᵢ₋₁ (32 біти)</text>
+            <line x1="280" y1="46" x2="280" y2="68" stroke="var(--cyan-bright)" stroke-width="2.4" class="stream-fast" />
+
+            <!-- Step 2: Expansion E -->
+            <rect x="155" y="68" width="250" height="40" rx="10" fill="var(--svg-surface-2)" stroke="var(--blue-bright)" stroke-width="2" />
+            <text x="280" y="92" text-anchor="middle" fill="var(--text-primary)" font-family="JetBrains Mono" font-size="11.5" font-weight="800">Розширення E (32 → 48 бітів)</text>
+            <line x1="280" y1="108" x2="280" y2="132" stroke="var(--blue-bright)" stroke-width="2.4" class="stream-fast" />
+
+            <!-- Step 3: XOR with K_i -->
+            <circle cx="280" cy="148" r="16" fill="var(--svg-surface)" stroke="var(--amber)" stroke-width="2.4" />
+            <text x="280" y="154" text-anchor="middle" fill="var(--amber-bright)" font-family="JetBrains Mono" font-size="18" font-weight="800">⊕</text>
+
+            <line x1="418" y1="148" x2="296" y2="148" stroke="var(--amber)" stroke-width="2.2" class="stream-fast" />
+            <rect x="418" y="132" width="124" height="32" rx="8" fill="var(--amber-bg)" stroke="var(--amber)" stroke-width="1.6" />
+            <text x="480" y="152" text-anchor="middle" fill="var(--amber-bright)" font-family="JetBrains Mono" font-size="11" font-weight="800">Ключ Kᵢ (48b)</text>
+
+            <line x1="280" y1="164" x2="280" y2="188" stroke="var(--amber)" stroke-width="2.4" class="stream-fast" />
+
+            <!-- Step 4: 8 S-Boxes -->
+            <rect x="44" y="188" width="472" height="52" rx="12" fill="var(--svg-surface-2)" stroke="var(--amber)" stroke-width="2" />
+            <g font-family="JetBrains Mono" font-size="10" font-weight="800" text-anchor="middle">
+              <rect x="56" y="198" width="48" height="32" rx="6" fill="var(--amber-bg)" stroke="var(--amber)" /><text x="80" y="218" fill="var(--amber-bright)">S₁</text>
+              <rect x="112" y="198" width="48" height="32" rx="6" fill="var(--svg-surface)" stroke="var(--svg-stroke)" /><text x="136" y="218" fill="var(--text-primary)">S₂</text>
+              <rect x="168" y="198" width="48" height="32" rx="6" fill="var(--svg-surface)" stroke="var(--svg-stroke)" /><text x="192" y="218" fill="var(--text-primary)">S₃</text>
+              <rect x="224" y="198" width="48" height="32" rx="6" fill="var(--svg-surface)" stroke="var(--svg-stroke)" /><text x="248" y="218" fill="var(--text-primary)">S₄</text>
+              <rect x="280" y="198" width="48" height="32" rx="6" fill="var(--svg-surface)" stroke="var(--svg-stroke)" /><text x="304" y="218" fill="var(--text-primary)">S₅</text>
+              <rect x="336" y="198" width="48" height="32" rx="6" fill="var(--svg-surface)" stroke="var(--svg-stroke)" /><text x="360" y="218" fill="var(--text-primary)">S₆</text>
+              <rect x="392" y="198" width="48" height="32" rx="6" fill="var(--svg-surface)" stroke="var(--svg-stroke)" /><text x="416" y="218" fill="var(--text-primary)">S₇</text>
+              <rect x="448" y="198" width="48" height="32" rx="6" fill="var(--svg-surface)" stroke="var(--svg-stroke)" /><text x="472" y="218" fill="var(--text-primary)">S₈</text>
+            </g>
+            <text x="44" y="182" fill="var(--text-muted)" font-family="JetBrains Mono" font-size="9">8 × 6 бітів = 48 бітів → 8 × 4 біти = 32 біти</text>
+
+            <line x1="280" y1="240" x2="280" y2="264" stroke="var(--emerald)" stroke-width="2.4" class="stream-fast" />
+
+            <!-- Step 5: Permutation P -->
+            <rect x="145" y="264" width="270" height="42" rx="10" fill="var(--emerald-bg)" stroke="var(--emerald)" stroke-width="2" />
+            <text x="280" y="289" text-anchor="middle" fill="var(--emerald)" font-family="JetBrains Mono" font-size="11.5" font-weight="800">Перестановка P (32 біти) → Вихід F</text>
+          </svg>
+        </div>
+      </div>
+
+      <!-- INTERACTIVE LAB 2A: EXPANSION E (TABLE 4.3) -->
+      <div class="si-card rounded-3xl p-6 sm:p-8 space-y-6">
+        <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
+          <div>
+            <span class="font-mono text-xs uppercase tracking-wider c-blue font-bold">Лабораторія 2А · Таблиця 4.3 (Перестановка з розширенням E)</span>
+            <h3 class="text-xl font-extrabold c-primary mt-0.5">Розширення 32 → 48 бітів та перекриття сусідніх груп</h3>
+          </div>
+          <div class="inline-flex rounded-xl p-1 si-inset font-mono text-xs shrink-0">
+            <button id="expTabLetters" type="button" class="px-3.5 py-2 rounded-lg font-bold text-white cursor-pointer transition" style="background: var(--blue);">Приклад із лекції (efgh…)</button>
+            <button id="expTabTable" type="button" class="px-3.5 py-2 rounded-lg font-bold c-secondary cursor-pointer transition">Таблиця 4.3 (біти 0–31)</button>
+          </div>
+        </div>
+
+        <!-- Mode A: Symbolic Example from Lecture -->
+        <div id="expPanelLetters" class="space-y-4">
+          <p class="text-xs sm:text-sm c-secondary">
+            32 біти розбиваються на 8 груп по 4 біти. Кожна 4-бітна група розширюється до 6 бітів шляхом приєднання крайніх бітів із двох сусідніх груп:
+          </p>
+          <div class="grid md:grid-cols-3 gap-4 font-mono text-center">
+            <div class="si-inset rounded-2xl p-4 space-y-2">
+              <div class="text-[11px] c-muted">Група №2 (4 біти)</div>
+              <div class="text-lg font-extrabold tracking-widest"><span class="c-muted">…</span> <span class="c-cyan">e</span><span class="c-primary">fg</span><span class="c-amber">h</span></div>
+              <div class="text-xs c-muted">↓ розширюється у 6 бітів ↓</div>
+              <div class="py-2 rounded-xl b-cyan text-base font-extrabold tracking-widest">
+                <span class="underline">d</span>efgh<span class="underline">i</span>
+              </div>
+            </div>
+
+            <div class="si-inset rounded-2xl p-4 space-y-2" style="border-color: var(--border-strong);">
+              <div class="text-[11px] c-cyan font-bold">Центральна група №3 (4 біти)</div>
+              <div class="text-lg font-extrabold tracking-widest"><span class="c-amber">i</span><span class="c-primary">jk</span><span class="c-emerald">l</span></div>
+              <div class="text-xs c-muted">↓ бере <span class="c-amber">h</span> зліва та <span class="c-emerald">m</span> справа ↓</div>
+              <div class="py-2 rounded-xl b-blue text-base font-extrabold tracking-widest">
+                <span class="c-amber underline">h</span>ijkl<span class="c-emerald underline">m</span>
+              </div>
+            </div>
+
+            <div class="si-inset rounded-2xl p-4 space-y-2">
+              <div class="text-[11px] c-muted">Група №4 (4 біти)</div>
+              <div class="text-lg font-extrabold tracking-widest"><span class="c-emerald">m</span><span class="c-primary">no</span><span class="c-cyan">p</span> <span class="c-muted">…</span></div>
+              <div class="text-xs c-muted">↓ розширюється у 6 бітів ↓</div>
+              <div class="py-2 rounded-xl b-emerald text-base font-extrabold tracking-widest">
+                <span class="underline">l</span>mnop<span class="underline">q</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Mode B: Full Table 4.3 (0..31) with Edge Highlight -->
+        <div id="expPanelTable" class="hidden space-y-3">
+          <p class="text-xs c-secondary">
+            Клітинки з <strong class="c-amber">бурштиновою рамкою</strong> (1-й і 6-й стовпці) — це 16 дубльованих крайніх бітів із сусідніх груп. Наведіть або клікніть будь-який номер біта (<span class="font-mono">0–31</span>), щоб підсвітити всі його входження:
+          </p>
+          <div id="tbl43Grid" class="grid grid-cols-6 gap-1.5 max-w-2xl mx-auto font-mono text-xs text-center"></div>
+        </div>
+      </div>
+
+      <!-- INTERACTIVE LAB 2B: LIVE FIRST S-BOX (TABLE 4.4) SIMULATOR + P-TABLE (4.5) -->
+      <div id="lab-2" class="si-card rounded-3xl p-6 sm:p-8 space-y-6" style="border-color: var(--border-strong);">
+        <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+          <div>
+            <span class="font-mono text-xs uppercase tracking-wider c-amber font-bold">Лабораторія 2Б · Живий симулятор Першого S-бокса DES (Таблиця 4.4)</span>
+            <h3 class="text-xl sm:text-2xl font-extrabold c-primary mt-0.5">Нелінійна підстановка 6 бітів → 4 біти</h3>
+            <p class="text-xs sm:text-sm c-secondary mt-1">Клікайте по 6 вхідних бітах нижче або обирайте пресет — таблиця автоматично підсвітить рядок, стовпчик і комірку.</p>
+          </div>
+
+          <div class="flex flex-wrap gap-1.5 font-mono text-xs shrink-0">
+            <button data-sbits="110110" class="sbox-preset px-3 py-1.5 rounded-lg font-bold text-white cursor-pointer transition" style="background: var(--amber);">Приклад: 110110</button>
+            <button data-sbits="000000" class="sbox-preset px-3 py-1.5 rounded-lg font-bold si-inset c-secondary cursor-pointer transition">000000</button>
+            <button data-sbits="111111" class="sbox-preset px-3 py-1.5 rounded-lg font-bold si-inset c-secondary cursor-pointer transition">111111</button>
+            <button data-sbits="010101" class="sbox-preset px-3 py-1.5 rounded-lg font-bold si-inset c-secondary cursor-pointer transition">010101</button>
+          </div>
+        </div>
+
+        <!-- 6 Interactive Bit Buttons + Formula Decoder -->
+        <div class="grid lg:grid-cols-12 gap-5 items-center">
+          <div class="lg:col-span-6 si-inset rounded-2xl p-5 space-y-3">
+            <div class="flex items-center justify-between font-mono text-xs">
+              <span class="c-muted">ВХІДНІ 6 БІТІВ ДЛЯ S₁ (клікніть для зміни 0/1)</span>
+              <span class="c-amber font-bold">b₁ b₂ b₃ b₄ b₅ b₆</span>
+            </div>
+            <div id="sboxBitBtns" class="grid grid-cols-6 gap-2 font-mono text-center"></div>
+            <div class="flex justify-between text-[11px] font-mono pt-1">
+              <span class="c-rose font-bold">◀ b₁ + b₆ = Рядок (0..3)</span>
+              <span class="c-cyan font-bold">b₂ b₃ b₄ b₅ = Стовпчик (0..15) ▶</span>
+            </div>
+          </div>
+
+          <div class="lg:col-span-6 si-inset rounded-2xl p-5 grid sm:grid-cols-3 gap-3 font-mono text-center items-center">
+            <div class="p-3 rounded-xl b-rose">
+              <div class="text-[10px] uppercase">Рядок (b₁b₆)</div>
+              <div id="sboxRowOut" class="text-xl font-extrabold mt-0.5">10₂ = 2</div>
+            </div>
+            <div class="p-3 rounded-xl b-cyan">
+              <div class="text-[10px] uppercase">Стовпчик (b₂..b₅)</div>
+              <div id="sboxColOut" class="text-xl font-extrabold mt-0.5">1011₂ = 11</div>
+            </div>
+            <div class="p-3 rounded-xl b-emerald">
+              <div class="text-[10px] uppercase">Вихід S₁ (4 біти)</div>
+              <div id="sboxResOut" class="text-xl font-extrabold mt-0.5">7 → 0111</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Interactive Table 4.4 (4x16) -->
+        <div class="overflow-x-auto rounded-2xl border" style="border-color: var(--border-subtle);">
+          <table class="w-full text-center font-mono text-xs border-collapse" id="tbl44Table"></table>
+        </div>
+
+        <!-- Table 4.5: P-Permutation -->
+        <div class="si-inset rounded-2xl p-4 space-y-2.5">
+          <div class="flex flex-wrap items-center justify-between gap-2 font-mono text-xs">
+            <span class="font-extrabold c-emerald">Таблиця 4.5 · P-перестановка алгоритму DES (32 біти)</span>
+            <span class="c-muted">Максимальне перемішування між S-боксами наступного раунду</span>
+          </div>
+          <div id="tbl45Grid" class="grid grid-cols-8 sm:grid-cols-16 gap-1.5 font-mono text-xs text-center"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== РОЗДІЛ ІV. ОПЕРАЦІЯ РОЗГОРТАННЯ КЛЮЧА ==================== -->
+    <section id="sec-04" class="pt-16 space-y-8 reveal">
+      <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-3 pb-4 border-b" style="border-color: var(--border-subtle);">
+        <div>
+          <span class="font-mono text-xs uppercase tracking-widest c-emerald font-bold">Розділ ІV</span>
+          <h2 class="text-2xl sm:text-3xl font-extrabold c-primary mt-1">Операція розгортання ключа (Key Schedule)</h2>
+        </div>
+        <span class="font-mono text-xs c-muted">64b → 56b (PC-1) → Cᵢ, Dᵢ (28b) → PC-2 → Kᵢ (48b)</span>
+      </div>
+
+      <!-- 4 Steps + Animated Fig 4.3 SVG -->
+      <div class="grid lg:grid-cols-12 gap-6 items-center">
+        <div class="lg:col-span-7 space-y-3">
+          <div class="si-card rounded-2xl p-4 flex gap-3.5 items-start">
+            <span class="font-mono text-xs font-extrabold px-2.5 py-1 rounded-lg b-rose shrink-0">Крок 1</span>
+            <div>
+              <div class="font-bold text-sm c-primary">Вилучення 8 бітів парності (64 → 56 бітів)</div>
+              <p class="text-xs c-secondary mt-1">Вилучається кожен восьмий біт (<span class="font-mono c-rose font-bold">8, 16, 24, 32, 40, 48, 56, 64</span>). Залишаються 56 секретних бітів.</p>
+            </div>
+          </div>
+
+          <div class="si-card rounded-2xl p-4 flex gap-3.5 items-start">
+            <span class="font-mono text-xs font-extrabold px-2.5 py-1 rounded-lg b-cyan shrink-0">Крок 2</span>
+            <div>
+              <div class="font-bold text-sm c-primary">Розділення на C₀ і D₀ за Таблицею 4.6 (PC-1)</div>
+              <p class="text-xs c-secondary mt-1">56 бітів перемішуються та діляться на два 28-бітні блоки <strong class="font-mono c-cyan">C₀</strong> і <strong class="font-mono c-blue">D₀</strong>.</p>
+            </div>
+          </div>
+
+          <div class="si-card rounded-2xl p-4 flex gap-3.5 items-start">
+            <span class="font-mono text-xs font-extrabold px-2.5 py-1 rounded-lg b-amber shrink-0">Крок 3</span>
+            <div>
+              <div class="font-bold text-sm c-primary">Циклічний зсув на 1 або 2 позиції (Таблиця 4.7)</div>
+              <p class="text-xs c-secondary mt-1">На кожному раунді <span class="font-mono">Cᵢ</span> та <span class="font-mono">Dᵢ</span> зсуваються вліво при шифруванні (або вправо при розшифруванні) на <strong>1 біт</strong> у раундах <span class="font-mono c-amber font-bold">1, 2, 9, 16</span> та на <strong>2 біти</strong> у решті раундів (сумарно 28 бітів).</p>
+            </div>
+          </div>
+
+          <div class="si-card rounded-2xl p-4 flex gap-3.5 items-start">
+            <span class="font-mono text-xs font-extrabold px-2.5 py-1 rounded-lg b-emerald shrink-0">Крок 4</span>
+            <div>
+              <div class="font-bold text-sm c-primary">Вибір 48 бітів підключа Kᵢ за Таблицею 4.8 (PC-2)</div>
+              <p class="text-xs c-secondary mt-1">Після зсуву підблоки <span class="font-mono">Cᵢ</span> і <span class="font-mono">Dᵢ</span> обʼєднуються (56 бітів), і таблиця <strong class="font-mono c-emerald">PC-2</strong> вибирає 48 бітів раундового ключа <strong class="font-mono">Kᵢ</strong>.</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Animated SVG Fig. 4.3: Key Schedule Block Diagram -->
+        <div class="lg:col-span-5 si-card rounded-3xl p-5">
+          <div class="flex items-center justify-between text-[11px] font-mono c-muted mb-2">
+            <span>Рис. 4.3 · Формування ключів DES</span>
+            <span class="c-emerald font-bold">Kᵢ (48 бітів)</span>
+          </div>
+          <svg viewBox="0 0 380 350" class="w-full h-auto" role="img" aria-label="Рис. 4.3 Блок-схема формування раундових ключів DES">
+            <!-- K (56+8) -->
+            <rect x="110" y="10" width="160" height="36" rx="9" fill="var(--svg-surface)" stroke="var(--amber)" stroke-width="2" />
+            <text x="190" y="33" text-anchor="middle" fill="var(--amber-bright)" font-family="JetBrains Mono" font-size="12" font-weight="800">K (56 + 8 біт)</text>
+            <line x1="190" y1="46" x2="190" y2="66" stroke="var(--amber)" stroke-width="2.2" class="stream-fast" />
+
+            <!-- PC-1 -->
+            <rect x="125" y="66" width="130" height="34" rx="8" fill="var(--svg-surface-2)" stroke="var(--cyan)" stroke-width="2" />
+            <text x="190" y="88" text-anchor="middle" fill="var(--cyan-bright)" font-family="JetBrains Mono" font-size="12" font-weight="800">PC-1 (56 біт)</text>
+
+            <!-- Split to C and D -->
+            <path d="M 190 100 V 116 H 112 V 130" fill="none" stroke="var(--cyan-bright)" stroke-width="2" class="stream-fast" />
+            <path d="M 190 100 V 116 H 268 V 130" fill="none" stroke="var(--blue-bright)" stroke-width="2" class="stream-fast" />
+
+            <!-- Block C and Block D -->
+            <rect x="56" y="130" width="112" height="34" rx="8" fill="var(--cyan-bg)" stroke="var(--cyan)" stroke-width="1.8" />
+            <text x="112" y="151" text-anchor="middle" fill="var(--cyan-bright)" font-family="JetBrains Mono" font-size="11.5" font-weight="800">Блок C (28b)</text>
+
+            <rect x="212" y="130" width="112" height="34" rx="8" fill="var(--blue-bg)" stroke="var(--blue)" stroke-width="1.8" />
+            <text x="268" y="151" text-anchor="middle" fill="var(--blue-bright)" font-family="JetBrains Mono" font-size="11.5" font-weight="800">Блок D (28b)</text>
+
+            <!-- Round Frame -->
+            <rect x="24" y="176" width="332" height="164" rx="14" fill="none" stroke="var(--svg-stroke)" stroke-width="1.8" stroke-dasharray="6 5" />
+            <text x="342" y="330" text-anchor="end" fill="var(--text-muted)" font-family="JetBrains Mono" font-size="10" font-weight="700">i-й раунд (1…16)</text>
+
+            <line x1="112" y1="164" x2="112" y2="190" stroke="var(--cyan-bright)" stroke-width="2" class="stream-fast" />
+            <line x1="268" y1="164" x2="268" y2="190" stroke="var(--blue-bright)" stroke-width="2" class="stream-fast" />
+
+            <!-- Shift boxes -->
+            <rect x="64" y="190" width="96" height="32" rx="8" fill="var(--svg-surface-2)" stroke="var(--amber)" stroke-width="1.6" />
+            <text x="112" y="210" text-anchor="middle" fill="var(--amber-bright)" font-family="JetBrains Mono" font-size="11" font-weight="700">Зсув Cᵢ</text>
+
+            <rect x="220" y="190" width="96" height="32" rx="8" fill="var(--svg-surface-2)" stroke="var(--amber)" stroke-width="1.6" />
+            <text x="268" y="210" text-anchor="middle" fill="var(--amber-bright)" font-family="JetBrains Mono" font-size="11" font-weight="700">Зсув Dᵢ</text>
+
+            <!-- Merge into PC-2 -->
+            <path d="M 112 222 V 236 H 190 V 248" fill="none" stroke="var(--cyan-bright)" stroke-width="2" class="stream-fast" />
+            <path d="M 268 222 V 236 H 190 V 248" fill="none" stroke="var(--blue-bright)" stroke-width="2" class="stream-fast" />
+
+            <rect x="125" y="248" width="130" height="32" rx="8" fill="var(--svg-surface-2)" stroke="var(--emerald)" stroke-width="1.8" />
+            <text x="190" y="268" text-anchor="middle" fill="var(--emerald)" font-family="JetBrains Mono" font-size="12" font-weight="800">PC-2</text>
+
+            <line x1="190" y1="280" x2="190" y2="296" stroke="var(--emerald)" stroke-width="2.2" class="stream-fast" />
+
+            <!-- K_i 48 bits -->
+            <rect x="110" y="296" width="160" height="34" rx="9" fill="var(--emerald-bg)" stroke="var(--emerald)" stroke-width="2" />
+            <text x="190" y="317" text-anchor="middle" fill="var(--emerald)" font-family="JetBrains Mono" font-size="12" font-weight="800">Kᵢ (48 бітів)</text>
+          </svg>
+        </div>
+      </div>
+
+      <!-- INTERACTIVE LAB 3: DES KEY SCHEDULE LAB (TABLES 4.6, 4.7, 4.8) -->
+      <div id="lab-3" class="si-card rounded-3xl p-6 sm:p-8 space-y-6" style="border-color: var(--border-strong);">
+        <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+          <div>
+            <span class="font-mono text-xs uppercase tracking-wider c-emerald font-bold">Лабораторія 3 · Реальні таблиці PC-1 (4.6), Зсувів (4.7) та PC-2 (4.8)</span>
+            <h3 class="text-xl sm:text-2xl font-extrabold c-primary mt-0.5">Інтерактивний генератор раундових ключів DES</h3>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-2 shrink-0">
+            <div class="inline-flex rounded-xl p-1 si-inset font-mono text-xs">
+              <button id="ksModeEnc" type="button" class="px-3 py-1.5 rounded-lg font-bold text-white cursor-pointer transition" style="background: var(--cyan);">Шифрування (≪ вліво)</button>
+              <button id="ksModeDec" type="button" class="px-3 py-1.5 rounded-lg font-bold c-secondary cursor-pointer transition">Розшифрування (≫ вправо)</button>
+            </div>
+            <button id="ksRandKeyBtn" type="button" class="px-3.5 py-2 rounded-xl text-xs font-mono font-bold b-amber cursor-pointer transition">🎲 Випадковий ключ</button>
+          </div>
+        </div>
+
+        <!-- Step 1: 64-bit Key with Highlighted Parity Bits -->
+        <div class="si-inset rounded-2xl p-4 space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2 font-mono text-xs">
+            <span class="font-bold c-primary">КРОК 1: Вхідний 64-бітний ключ (8 байтів) — <span class="c-rose">червоні комірки = 8 бітів парності (8, 16, 24, 32, 40, 48, 56, 64)</span></span>
+            <span id="ksKeyHexBadge" class="c-amber font-bold">HEX: 0x133457799BBCDFF1</span>
+          </div>
+          <div id="ks64Grid" class="grid grid-cols-8 sm:grid-cols-16 gap-1 font-mono text-[10px] text-center"></div>
+        </div>
+
+        <!-- Table 4.7 Interactive Round Selector (1..16) -->
+        <div class="si-inset rounded-2xl p-4 space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2 font-mono text-xs">
+            <span class="font-bold c-cyan">Таблиця 4.7 · Оберіть раунд (1…16) для перегляду зсуву та генерації Kᵢ:</span>
+            <div class="flex items-center gap-2">
+              <span id="ksCumShiftBadge" class="px-2.5 py-0.5 rounded b-amber font-bold">Сумарний зсув: 1 / 28 біт</span>
+              <button id="ksAutoBtn" type="button" class="px-3 py-1 rounded-lg font-bold b-emerald cursor-pointer">▶ Авто 1→16</button>
+            </div>
+          </div>
+          <div id="ksRoundBtns" class="grid grid-cols-8 sm:grid-cols-16 gap-1.5 font-mono text-xs text-center"></div>
+        </div>
+
+        <!-- Step 2, 3, 4 Live Output: C_i, D_i & 48-bit Subkey K_i -->
+        <div class="grid lg:grid-cols-12 gap-5">
+          <div class="lg:col-span-6 si-inset rounded-2xl p-4 space-y-3 font-mono text-xs">
+            <div class="flex justify-between">
+              <span class="font-bold c-cyan">Регістр C<sub id="ksCIdx">1</sub> (28 бітів після PC-1 + зсув)</span>
+              <span id="ksShiftThis" class="c-amber font-bold">Зсув: 1 біт</span>
+            </div>
+            <div id="ksCReg" class="p-2.5 rounded-xl break-all tracking-widest font-bold c-cyan" style="background: var(--bg-card-solid);">—</div>
+
+            <div class="font-bold c-blue pt-1">Регістр D<sub id="ksDIdx">1</sub> (28 бітів після PC-1 + зсув)</div>
+            <div id="ksDReg" class="p-2.5 rounded-xl break-all tracking-widest font-bold c-blue" style="background: var(--bg-card-solid);">—</div>
+          </div>
+
+          <div class="lg:col-span-6 si-inset rounded-2xl p-4 space-y-3 font-mono text-xs flex flex-col justify-between" style="border-color: var(--border-strong);">
+            <div class="flex items-center justify-between">
+              <span class="font-extrabold c-emerald">КРОК 4 (PC-2, Табл. 4.8) → Підключ K<sub id="ksKIdx">1</sub> (48 бітів)</span>
+              <span id="ksKHex" class="px-2.5 py-0.5 rounded b-emerald font-bold">0x000000000000</span>
+            </div>
+            <div id="ksK48Bin" class="p-3 rounded-xl break-all tracking-wider font-bold c-primary leading-relaxed" style="background: var(--bg-card-solid);">—</div>
+            <p class="text-[11px] font-sans c-secondary">
+              Таблиця <strong>PC-2</strong> вибирає 48 бітів із 56-бітного обʼєднання <code>CᵢDᵢ</code> (відкидаючи ще 8 бітів), формуючи унікальний ключ для раунду.
+            </p>
+          </div>
+        </div>
+
+        <!-- Reference Accordion for Tables 4.6 & 4.8 -->
+        <div class="grid md:grid-cols-2 gap-4">
+          <details class="si-inset rounded-2xl p-4">
+            <summary class="font-mono text-xs font-bold c-cyan cursor-pointer select-none">📋 Показати стандартну Таблицю 4.6 (PC-1: C₀ та D₀)</summary>
+            <div id="tbl46Ref" class="mt-3 grid grid-cols-7 gap-1 font-mono text-[11px] text-center"></div>
+          </details>
+          <details class="si-inset rounded-2xl p-4">
+            <summary class="font-mono text-xs font-bold c-emerald cursor-pointer select-none">📋 Показати стандартну Таблицю 4.8 (PC-2: 48 бітів)</summary>
+            <div id="tbl48Ref" class="mt-3 grid grid-cols-8 gap-1 font-mono text-[11px] text-center"></div>
+          </details>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== АНІМОВАНИЙ РОЗБІР ==================== -->
+    <section id="sec-anim" class="tzs-section reveal">
+      <div class="tzs-head">
+        <span class="tzs-kicker">Анімований розбір</span>
+        <h2 class="tzs-title">Справжній DES: 16 раундів крок за кроком</h2>
+        <p class="tzs-lead">Тест-вектор з класичного розбору DES: ключ 133457799BBCDFF1, блок 0123456789ABCDEF. Анімація показує IP, функцію F першого раунду (E → ⊕K₁ → S-блоки → P), обмін половин і результат.</p>
+      </div>
+      <div class="tzs-root" data-tzs="7"><p class="tzs-lead">Завантаження анімації…</p></div>
+    </section>
+
+    <!-- ==================== СЕКЦІЯ «ПРОСТОЮ МОВОЮ» (8 КАРТОК) ==================== -->
+    <section id="sec-plain" class="pt-16 space-y-6 reveal">
+      <div class="pb-4 border-b" style="border-color: var(--border-subtle);">
+        <span class="font-mono text-xs uppercase tracking-widest c-cyan font-bold">На зрозумілість</span>
+        <h2 class="text-2xl sm:text-3xl font-extrabold c-primary mt-1">Простою мовою про DES (8 інженерних аналогій)</h2>
+        <p class="text-xs c-muted mt-1">Натисніть на будь-яку картку, щоб розкрити пояснення без складних формул.</p>
+      </div>
+      <div id="plainGrid" class="grid sm:grid-cols-2 lg:grid-cols-4 gap-4"></div>
+    </section>
+
+    <!-- ==================== ПІДСУМКОВИЙ ІНТЕРАКТИВНИЙ ТЕСТ (6 ПИТАНЬ) ==================== -->
+    <section id="sec-quiz" class="pt-16 reveal">
+      <div class="si-card rounded-3xl p-6 sm:p-8" style="border-color: var(--border-strong);">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 mb-5 border-b" style="border-color: var(--border-subtle);">
+          <div>
+            <span class="font-mono text-xs uppercase tracking-widest c-amber font-bold">Самоперевірка</span>
+            <h2 class="text-2xl font-extrabold c-primary mt-1">Підсумковий інтерактивний тест (6 питань)</h2>
+          </div>
+          <div class="flex items-center gap-3">
+            <span id="quizScore" class="font-mono text-xs font-bold px-3 py-1.5 rounded-lg b-cyan">Бали: 0 / 6</span>
+            <button id="quizReset" type="button" class="px-3.5 py-1.5 rounded-lg text-xs font-mono font-bold si-inset c-primary cursor-pointer hover:border-cyan-500 transition">↺ Пройти ще раз</button>
+          </div>
+        </div>
+
+        <div class="w-full h-2 rounded-full overflow-hidden mb-6" style="background: var(--border-subtle);">
+          <div id="quizProgress" class="h-full w-0 transition-all duration-300" style="background: linear-gradient(90deg, var(--cyan), var(--blue), var(--amber));"></div>
+        </div>
+
+        <div id="quizList" class="space-y-5"></div>
+      </div>
+    </section>
+  </main>
+
+  <!-- FOOTER -->
+  <footer class="border-t py-8" style="border-color: var(--border-subtle); background: var(--bg-elevated);">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs font-mono c-muted">
+      <div>Дисципліна: <strong class="c-primary">Технології захисту інформації</strong> · Лекція №7 (Пара №9)</div>
+      <div>Викладач: <strong class="c-amber">Микола Пошивак</strong> · DES (FIPS PUB 46)</div>
+    </div>
+  </footer>
+
+  <!-- ==================== VANILLA JAVASCRIPT (REAL DES TABLES & MATH) ==================== -->
+  <script>
+    document.addEventListener('DOMContentLoaded', () => {
+      try {
+        /* 1. DARK / LIGHT THEME TOGGLE (localStorage) */
+        const htmlEl = document.documentElement;
+        const themeToggle = document.getElementById('themeToggle');
+        const themeKnob = document.getElementById('themeKnob');
+
+        function applyTheme(mode) {
+          if (mode === 'light') {
+            htmlEl.classList.add('light');
+            themeKnob.style.transform = 'translateX(24px)';
+            themeKnob.textContent = '☀';
+          } else {
+            htmlEl.classList.remove('light');
+            themeKnob.style.transform = 'translateX(0px)';
+            themeKnob.textContent = '☾';
+          }
+          try { localStorage.setItem('tzi_lec07_theme', mode); } catch (_) {}
+        }
+
+        let savedTheme = 'dark';
+        try { savedTheme = localStorage.getItem('tzi_lec07_theme') || 'dark'; } catch (_) {}
+        applyTheme(savedTheme);
+
+        themeToggle.addEventListener('click', () => {
+          applyTheme(htmlEl.classList.contains('light') ? 'dark' : 'light');
+        });
+
+        /* 2. READING PROGRESS & MOBILE MENU */
+        const progressEl = document.getElementById('readingProgress');
+        window.addEventListener('scroll', () => {
+          const st = window.scrollY;
+          const dh = document.documentElement.scrollHeight - window.innerHeight;
+          progressEl.style.width = (dh > 0 ? Math.min(100, (st / dh) * 100) : 0) + '%';
+        }, { passive: true });
+
+        const mobileBtn = document.getElementById('mobileMenuBtn');
+        const mobileMenu = document.getElementById('mobileMenu');
+        mobileBtn.addEventListener('click', () => mobileMenu.classList.toggle('hidden'));
+        document.querySelectorAll('.mobile-nav-item').forEach(a => {
+          a.addEventListener('click', () => mobileMenu.classList.add('hidden'));
+        });
+
+        /* 3. SCROLL REVEAL & SCROLLSPY */
+        const revealObs = new IntersectionObserver(entries => {
+          entries.forEach(e => { if (e.isIntersecting) e.target.classList.add('visible'); });
+        }, { threshold: 0.07 });
+        document.querySelectorAll('.reveal').forEach(el => revealObs.observe(el));
+
+        const navLinks = document.querySelectorAll('.nav-link');
+        const spyIds = ['sec-01', 'sec-02', 'sec-03', 'sec-04', 'sec-plain', 'sec-quiz'];
+        const spyObs = new IntersectionObserver(entries => {
+          entries.forEach(e => {
+            if (e.isIntersecting) {
+              navLinks.forEach(l => l.classList.remove('active'));
+              const active = document.querySelector(`.nav-link[href="#${e.target.id}"]`);
+              if (active) active.classList.add('active');
+            }
+          });
+        }, { rootMargin: '-28% 0px -58% 0px' });
+        spyIds.forEach(id => { const el = document.getElementById(id); if (el) spyObs.observe(el); });
+
+        /* ==================== STANDARD DES TABLES (4.1 - 4.8) ==================== */
+        const IP_TABLE = [
+          58, 50, 42, 34, 26, 18, 10, 2,
+          60, 52, 44, 36, 28, 20, 12, 4,
+          62, 54, 46, 38, 30, 22, 14, 6,
+          64, 56, 48, 40, 32, 24, 16, 8,
+          57, 49, 41, 33, 25, 17,  9, 1,
+          59, 51, 43, 35, 27, 19, 11, 3,
+          61, 53, 45, 37, 29, 21, 13, 5,
+          63, 55, 47, 39, 31, 23, 15, 7
+        ];
+
+        const IP_INV_TABLE = [
+          40, 8, 48, 16, 56, 24, 64, 32,
+          39, 7, 47, 15, 55, 23, 63, 31,
+          38, 6, 46, 14, 54, 22, 62, 30,
+          37, 5, 45, 13, 53, 21, 61, 29,
+          36, 4, 44, 12, 52, 20, 60, 28,
+          35, 3, 43, 11, 51, 19, 59, 27,
+          34, 2, 42, 10, 50, 18, 58, 26,
+          33, 1, 41,  9, 49, 17, 57, 25
+        ];
+
+        const E_TABLE = [
+          31,  0,  1,  2,  3,  4,
+           3,  4,  5,  6,  7,  8,
+           7,  8,  9, 10, 11, 12,
+          11, 12, 13, 14, 15, 16,
+          15, 16, 17, 18, 19, 20,
+          19, 20, 21, 22, 23, 24,
+          23, 24, 25, 26, 27, 28,
+          27, 28, 29, 30, 31,  0
+        ];
+
+        const S1_TABLE = [
+          [14, 4, 13, 1, 2, 15, 11, 8, 3, 10, 6, 12, 5, 9, 0, 7],
+          [0, 15, 7, 4, 14, 2, 13, 1, 10, 6, 12, 11, 9, 5, 3, 8],
+          [4, 1, 14, 8, 13, 6, 2, 11, 15, 12, 9, 7, 3, 10, 5, 0],
+          [15, 12, 8, 2, 4, 9, 1, 7, 5, 11, 3, 14, 10, 0, 6, 13]
+        ];
+
+        const P_TABLE = [
+          16, 7, 20, 21, 29, 12, 28, 17, 1, 15, 23, 26, 5, 18, 31, 10,
+          2, 8, 24, 14, 32, 27, 3, 9, 19, 13, 30, 6, 22, 11, 4, 25
+        ];
+
+        const PC1_C = [
+          57, 49, 41, 33, 25, 17,  9,
+           1, 58, 50, 42, 34, 26, 18,
+          10,  2, 59, 51, 43, 35, 27,
+          19, 11,  3, 60, 52, 44, 36
+        ];
+
+        const PC1_D = [
+          63, 55, 47, 39, 31, 23, 15,
+           7, 62, 54, 46, 38, 30, 22,
+          14,  6, 61, 53, 45, 37, 29,
+          21, 13,  5, 28, 20, 12,  4
+        ];
+
+        const SHIFTS = [1, 1, 2, 2, 2, 2, 2, 2, 1, 2, 2, 2, 2, 2, 2, 1];
+
+        const PC2_TABLE = [
+          14, 17, 11, 24,  1,  5,  3, 28,
+          15,  6, 21, 10, 23, 19, 12,  4,
+          26,  8, 16,  7, 27, 20, 13,  2,
+          41, 52, 31, 37, 47, 55, 30, 40,
+          51, 45, 33, 48, 44, 49, 39, 56,
+          34, 53, 46, 42, 50, 36, 29, 32
+        ];
+
+        /* ==================== LAB 1: IP & IP^-1 BIT TRACER ==================== */
+        const tbl41Grid = document.getElementById('tbl41Grid');
+        const tbl42Grid = document.getElementById('tbl42Grid');
+        const ipTraceBanner = document.getElementById('ipTraceBanner');
+        const ipTextInput = document.getElementById('ipTextInput');
+
+        function strTo64Bits(str) {
+          const s = (str || 'DES_1977').padEnd(8, ' ').slice(0, 8);
+          const bits = [];
+          for (let i = 0; i < 8; i++) {
+            const code = s.charCodeAt(i) & 0xFF;
+            for (let b = 7; b >= 0; b--) bits.push((code >> b) & 1);
+          }
+          return { bits, clean: s };
+        }
+        function bits64ToHex(bits) {
+          let hex = '0x';
+          for (let i = 0; i < 64; i += 4) {
+            const nib = (bits[i] << 3) | (bits[i + 1] << 2) | (bits[i + 2] << 1) | bits[i + 3];
+            hex += nib.toString(16).toUpperCase();
+          }
+          return hex;
+        }
+        function permute(bits, table) {
+          return table.map(pos1 => bits[pos1 - 1]);
+        }
+
+        function updateIpHex() {
+          const { bits, clean } = strTo64Bits(ipTextInput.value);
+          const xBits = permute(bits, IP_TABLE);
+          const yBits = permute(xBits, IP_INV_TABLE);
+          document.getElementById('ipMText').textContent = clean;
+          document.getElementById('ipMHex').textContent = bits64ToHex(bits);
+          document.getElementById('ipXHex').textContent = bits64ToHex(xBits);
+          document.getElementById('ipYHex').textContent = `${bits64ToHex(yBits)} (100% збіг ✓)`;
+        }
+
+        function highlightIpTrace(ipPos1) {
+          // ipPos1 is 1..64 index in Table 4.1 (meaning X[ipPos1] receives M[srcBit1])
+          const srcBit1 = IP_TABLE[ipPos1 - 1];
+          // In Table 4.2, IP_INV_TABLE[srcBit1 - 1] === ipPos1
+          const invPos1 = srcBit1;
+
+          const { bits } = strTo64Bits(ipTextInput.value);
+          const bitVal = bits[srcBit1 - 1];
+
+          ipTraceBanner.innerHTML = `
+            <span>📍 Трасування біта (значення <strong class="c-amber">${bitVal}</strong>):</span>
+            <span class="font-extrabold">M[${srcBit1}] ➔ IP (позиція #${ipPos1}) ➔ X[${ipPos1}] ➔ IP⁻¹ (позиція #${invPos1}) ➔ Y[${srcBit1}]</span>
+          `;
+
+          tbl41Grid.querySelectorAll('.des-cell').forEach((cell, idx) => {
+            const pos = idx + 1;
+            if (pos === ipPos1) {
+              cell.style.background = 'var(--cyan)';
+              cell.style.color = '#ffffff';
+              cell.style.borderColor = 'var(--cyan-bright)';
+            } else {
+              cell.style.background = 'var(--bg-card-solid)';
+              cell.style.color = 'var(--text-primary)';
+              cell.style.borderColor = 'var(--border-subtle)';
+            }
+          });
+
+          tbl42Grid.querySelectorAll('.des-cell').forEach((cell, idx) => {
+            const pos = idx + 1;
+            if (pos === invPos1) {
+              cell.style.background = 'var(--emerald)';
+              cell.style.color = '#ffffff';
+              cell.style.borderColor = 'var(--emerald)';
+            } else {
+              cell.style.background = 'var(--bg-card-solid)';
+              cell.style.color = 'var(--text-primary)';
+              cell.style.borderColor = 'var(--border-subtle)';
+            }
+          });
+        }
+
+        IP_TABLE.forEach((val, idx) => {
+          const c = document.createElement('div');
+          c.className = 'des-cell py-1.5 rounded-lg border font-bold';
+          c.textContent = val;
+          c.title = `Позиція IP #${idx + 1} ← біт M[${val}]`;
+          c.addEventListener('click', () => highlightIpTrace(idx + 1));
+          c.addEventListener('mouseenter', () => highlightIpTrace(idx + 1));
+          tbl41Grid.appendChild(c);
+        });
+
+        IP_INV_TABLE.forEach((val, idx) => {
+          const c = document.createElement('div');
+          c.className = 'des-cell py-1.5 rounded-lg border font-bold';
+          c.textContent = val;
+          c.title = `Позиція IP⁻¹ #${idx + 1} ← біт X[${val}]`;
+          c.addEventListener('click', () => highlightIpTrace(val));
+          c.addEventListener('mouseenter', () => highlightIpTrace(val));
+          tbl42Grid.appendChild(c);
+        });
+
+        ipTextInput.addEventListener('input', () => {
+          updateIpHex();
+          highlightIpTrace(1);
+        });
+        updateIpHex();
+        highlightIpTrace(1);
+
+        /* ==================== LAB 2A: EXPANSION E (TABLE 4.3) ==================== */
+        const expTabLetters = document.getElementById('expTabLetters');
+        const expTabTable = document.getElementById('expTabTable');
+        const expPanelLetters = document.getElementById('expPanelLetters');
+        const expPanelTable = document.getElementById('expPanelTable');
+
+        expTabLetters.addEventListener('click', () => {
+          expPanelLetters.classList.remove('hidden'); expPanelTable.classList.add('hidden');
+          expTabLetters.style.background = 'var(--blue)'; expTabLetters.style.color = '#fff';
+          expTabTable.style.background = 'transparent'; expTabTable.style.color = 'var(--text-secondary)';
+        });
+        expTabTable.addEventListener('click', () => {
+          expPanelTable.classList.remove('hidden'); expPanelLetters.classList.add('hidden');
+          expTabTable.style.background = 'var(--blue)'; expTabTable.style.color = '#fff';
+          expTabLetters.style.background = 'transparent'; expTabLetters.style.color = 'var(--text-secondary)';
+        });
+
+        const tbl43Grid = document.getElementById('tbl43Grid');
+        E_TABLE.forEach((bitNum, idx) => {
+          const col = idx % 6;
+          const isEdge = (col === 0 || col === 5);
+          const cell = document.createElement('div');
+          cell.className = 'des-cell py-1.5 rounded-lg font-bold';
+          cell.dataset.bit = bitNum;
+          cell.style.background = isEdge ? 'var(--amber-bg)' : 'var(--bg-card-solid)';
+          cell.style.border = isEdge ? '2px solid var(--amber)' : '1px solid var(--border-subtle)';
+          cell.style.color = isEdge ? 'var(--amber-bright)' : 'var(--text-primary)';
+          cell.textContent = bitNum;
+          cell.addEventListener('mouseenter', () => {
+            tbl43Grid.querySelectorAll('.des-cell').forEach(el => {
+              if (parseInt(el.dataset.bit, 10) === bitNum) {
+                el.style.background = 'var(--cyan)';
+                el.style.color = '#fff';
+              } else {
+                const c2 = Array.from(tbl43Grid.children).indexOf(el) % 6;
+                const edge2 = (c2 === 0 || c2 === 5);
+                el.style.background = edge2 ? 'var(--amber-bg)' : 'var(--bg-card-solid)';
+                el.style.color = edge2 ? 'var(--amber-bright)' : 'var(--text-primary)';
+              }
+            });
+          });
+          tbl43Grid.appendChild(cell);
+        });
+
+        /* ==================== LAB 2B: FIRST S-BOX (TABLE 4.4) & P-TABLE (4.5) ==================== */
+        let sboxBits = [1, 1, 0, 1, 1, 0]; // Default lecture example: 110110 -> row 2, col 11 -> 7 (0111)
+        const sboxBitBtns = document.getElementById('sboxBitBtns');
+        const tbl44Table = document.getElementById('tbl44Table');
+
+        function renderSBox() {
+          // 1. Render 6 clickable bit buttons
+          sboxBitBtns.innerHTML = '';
+          sboxBits.forEach((b, i) => {
+            const isOuter = (i === 0 || i === 5);
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = 'py-2.5 rounded-xl font-extrabold text-base border transition cursor-pointer';
+            btn.style.background = isOuter ? 'var(--rose-bg)' : 'var(--cyan-bg)';
+            btn.style.borderColor = isOuter ? 'var(--rose)' : 'var(--cyan)';
+            btn.style.color = isOuter ? 'var(--rose)' : 'var(--cyan-bright)';
+            btn.innerHTML = `<div class="text-[9px] opacity-75">b${i + 1}</div><div>${b}</div>`;
+            btn.addEventListener('click', () => {
+              sboxBits[i] ^= 1;
+              renderSBox();
+            });
+            sboxBitBtns.appendChild(btn);
+          });
+
+          // 2. Compute Row & Col
+          const row = (sboxBits[0] << 1) | sboxBits[5];
+          const col = (sboxBits[1] << 3) | (sboxBits[2] << 2) | (sboxBits[3] << 1) | sboxBits[4];
+          const val = S1_TABLE[row][col];
+          const binOut = val.toString(2).padStart(4, '0');
+
+          document.getElementById('sboxRowOut').textContent = `${sboxBits[0]}${sboxBits[5]}₂ = ${row}`;
+          document.getElementById('sboxColOut').textContent = `${sboxBits[1]}${sboxBits[2]}${sboxBits[3]}${sboxBits[4]}₂ = ${col}`;
+          document.getElementById('sboxResOut').textContent = `${val} → ${binOut}`;
+
+          // 3. Render Table 4.4 (4x16) with Row & Column Highlight
+          let html = '<thead><tr style="background: var(--bg-inset);"><th class="p-2 c-muted">Рядок \\ Стовп.</th>';
+          for (let c = 0; c < 16; c++) {
+            const isCol = c === col;
+            html += `<th class="p-2 font-extrabold" style="background:${isCol ? 'var(--cyan-bg)' : ''}; color:${isCol ? 'var(--cyan-bright)' : 'var(--text-muted)'};">${c}</th>`;
+          }
+          html += '</tr></thead><tbody>';
+
+          for (let r = 0; r < 4; r++) {
+            const isRow = r === row;
+            html += `<tr class="border-t" style="border-color: var(--border-subtle);">`;
+            html += `<th class="p-2 font-extrabold" style="background:${isRow ? 'var(--rose-bg)' : 'var(--bg-inset)'}; color:${isRow ? 'var(--rose)' : 'var(--text-muted)'};">${r}</th>`;
+            for (let c = 0; c < 16; c++) {
+              const isCol = c === col;
+              const isHit = isRow && isCol;
+              let bg = 'transparent';
+              let color = 'var(--text-primary)';
+              let border = '';
+              if (isHit) {
+                bg = 'var(--emerald)';
+                color = '#ffffff';
+                border = 'outline: 2px solid #fff;';
+              } else if (isRow) {
+                bg = 'var(--rose-bg)';
+              } else if (isCol) {
+                bg = 'var(--cyan-bg)';
+              }
+              html += `<td class="p-2 font-bold transition" style="background:${bg}; color:${color}; ${border}">${S1_TABLE[r][c]}</td>`;
+            }
+            html += '</tr>';
+          }
+          html += '</tbody>';
+          tbl44Table.innerHTML = html;
+        }
+
+        document.querySelectorAll('.sbox-preset').forEach(btn => {
+          btn.addEventListener('click', () => {
+            sboxBits = btn.dataset.sbits.split('').map(Number);
+            document.querySelectorAll('.sbox-preset').forEach(b => {
+              b.style.background = 'var(--bg-inset)'; b.style.color = 'var(--text-secondary)';
+            });
+            btn.style.background = 'var(--amber)'; btn.style.color = '#fff';
+            renderSBox();
+          });
+        });
+        renderSBox();
+
+        // Populate Table 4.5 (P-permutation)
+        const tbl45Grid = document.getElementById('tbl45Grid');
+        P_TABLE.forEach((val, idx) => {
+          const c = document.createElement('div');
+          c.className = 'py-1.5 rounded-lg border font-bold';
+          c.style.background = 'var(--bg-card-solid)';
+          c.style.borderColor = 'var(--border-subtle)';
+          c.title = `Вихід P[${idx + 1}] ← біт S[${val}]`;
+          c.textContent = val;
+          tbl45Grid.appendChild(c);
+        });
+
+        /* ==================== LAB 3: DES KEY SCHEDULE (TABLES 4.6, 4.7, 4.8) ==================== */
+        let key64 = [
+          0,0,0,1,0,0,1,1, 0,0,1,1,0,1,0,0, 0,1,0,1,0,1,1,1, 0,1,1,1,1,0,0,1,
+          1,0,0,1,1,0,1,1, 1,0,1,1,1,1,0,0, 1,1,0,1,1,1,1,1, 1,1,1,1,0,0,0,1
+        ]; // Classic DES test key 0x133457799BBCDFF1
+        let ksRound = 1; // 1..16
+        let ksDecrypt = false;
+        let ksTimer = null;
+
+        function rotLeft28(arr, n) {
+          const s = n % 28;
+          return arr.slice(s).concat(arr.slice(0, s));
+        }
+        function rotRight28(arr, n) {
+          const s = n % 28;
+          return arr.slice(28 - s).concat(arr.slice(0, 28 - s));
+        }
+
+        function renderKeySchedule() {
+          // 1. Render 64-bit key with parity bits (8, 16, 24, 32, 40, 48, 56, 64)
+          const ks64Grid = document.getElementById('ks64Grid');
+          ks64Grid.innerHTML = '';
+          key64.forEach((b, idx) => {
+            const pos1 = idx + 1;
+            const isParity = (pos1 % 8 === 0);
+            const cell = document.createElement('div');
+            cell.className = 'py-1 rounded border font-bold';
+            if (isParity) {
+              cell.style.background = 'var(--rose-bg)';
+              cell.style.borderColor = 'var(--rose)';
+              cell.style.color = 'var(--rose)';
+              cell.style.textDecoration = 'line-through';
+              cell.title = `Біт #${pos1} — біт парності (вилучається)`;
+            } else {
+              cell.style.background = 'var(--bg-card-solid)';
+              cell.style.borderColor = 'var(--border-subtle)';
+              cell.style.color = 'var(--text-primary)';
+              cell.title = `Секретний біт #${pos1}`;
+            }
+            cell.innerHTML = `<div class="text-[8px] opacity-60">${pos1}</div><div>${b}</div>`;
+            ks64Grid.appendChild(cell);
+          });
+          document.getElementById('ksKeyHexBadge').textContent = `HEX: ${bits64ToHex(key64)}`;
+
+          // 2. Round buttons (1..16) with Table 4.7 shift value
+          const roundBtns = document.getElementById('ksRoundBtns');
+          roundBtns.innerHTML = '';
+          for (let r = 1; r <= 16; r++) {
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = 'py-1.5 rounded-lg border font-bold cursor-pointer transition';
+            if (r === ksRound) {
+              btn.style.background = 'var(--emerald)';
+              btn.style.color = '#ffffff';
+              btn.style.borderColor = 'var(--emerald)';
+            } else {
+              btn.style.background = 'var(--bg-card-solid)';
+              btn.style.color = 'var(--text-secondary)';
+              btn.style.borderColor = 'var(--border-subtle)';
+            }
+            btn.innerHTML = `<div class="text-[10px]">R${r}</div><div class="text-[9px] opacity-80">${ksDecrypt ? '≫' : '≪'}${SHIFTS[r - 1]}</div>`;
+            btn.addEventListener('click', () => {
+              ksRound = r;
+              renderKeySchedule();
+            });
+            roundBtns.appendChild(btn);
+          }
+
+          // 3. Apply PC-1 -> C0, D0
+          let C = PC1_C.map(pos1 => key64[pos1 - 1]);
+          let D = PC1_D.map(pos1 => key64[pos1 - 1]);
+          let cumShift = 0;
+
+          if (!ksDecrypt) {
+            for (let r = 1; r <= ksRound; r++) {
+              const sh = SHIFTS[r - 1];
+              C = rotLeft28(C, sh);
+              D = rotLeft28(D, sh);
+              cumShift += sh;
+            }
+          } else {
+            // Decryption: K_16 is generated first (no right shift from C_0,D_0 since total left shifts = 28 = 0 mod 28),
+            // then right shifts by SHIFTS[15], SHIFTS[14], ...
+            for (let step = 1; step <= ksRound; step++) {
+              const rIdx = 16 - step; // 15 down to 0
+              const sh = (step === 1) ? 0 : SHIFTS[rIdx + 1];
+              C = rotRight28(C, sh);
+              D = rotRight28(D, sh);
+              cumShift += sh;
+            }
+          }
+
+          const merged56 = C.concat(D);
+          const K48 = PC2_TABLE.map(pos1 => merged56[pos1 - 1]);
+
+          let kHex = '0x';
+          for (let i = 0; i < 48; i += 4) {
+            const nib = (K48[i] << 3) | (K48[i + 1] << 2) | (K48[i + 2] << 1) | K48[i + 3];
+            kHex += nib.toString(16).toUpperCase();
+          }
+
+          const subkeyLabel = ksDecrypt ? (17 - ksRound) : ksRound;
+          document.getElementById('ksCIdx').textContent = subkeyLabel;
+          document.getElementById('ksDIdx').textContent = subkeyLabel;
+          document.getElementById('ksKIdx').textContent = subkeyLabel;
+          document.getElementById('ksShiftThis').textContent = `Зсув раунду: ${SHIFTS[ksRound - 1]} біт`;
+          document.getElementById('ksCumShiftBadge').textContent = `Сумарний зсув: ${cumShift} / 28 біт`;
+          document.getElementById('ksCReg').textContent = C.join('');
+          document.getElementById('ksDReg').textContent = D.join('');
+          document.getElementById('ksKHex').textContent = kHex;
+          document.getElementById('ksK48Bin').textContent = K48.join('').match(/.{1,6}/g).join(' ');
+        }
+
+        document.getElementById('ksModeEnc').addEventListener('click', () => {
+          ksDecrypt = false;
+          document.getElementById('ksModeEnc').style.background = 'var(--cyan)';
+          document.getElementById('ksModeEnc').style.color = '#fff';
+          document.getElementById('ksModeDec').style.background = 'transparent';
+          document.getElementById('ksModeDec').style.color = 'var(--text-secondary)';
+          renderKeySchedule();
+        });
+        document.getElementById('ksModeDec').addEventListener('click', () => {
+          ksDecrypt = true;
+          document.getElementById('ksModeDec').style.background = 'var(--amber)';
+          document.getElementById('ksModeDec').style.color = '#fff';
+          document.getElementById('ksModeEnc').style.background = 'transparent';
+          document.getElementById('ksModeEnc').style.color = 'var(--text-secondary)';
+          renderKeySchedule();
+        });
+        document.getElementById('ksRandKeyBtn').addEventListener('click', () => {
+          key64 = Array.from({ length: 64 }, () => (Math.random() > 0.5 ? 1 : 0));
+          renderKeySchedule();
+        });
+        document.getElementById('ksAutoBtn').addEventListener('click', e => {
+          if (ksTimer) {
+            clearInterval(ksTimer); ksTimer = null; e.target.textContent = '▶ Авто 1→16';
+          } else {
+            e.target.textContent = '⏸ Пауза';
+            ksTimer = setInterval(() => {
+              ksRound = (ksRound % 16) + 1;
+              renderKeySchedule();
+            }, 650);
+          }
+        });
+
+        // Fill Reference Tables 4.6 & 4.8
+        const tbl46Ref = document.getElementById('tbl46Ref');
+        PC1_C.concat(PC1_D).forEach((v, i) => {
+          const d = document.createElement('div');
+          d.className = 'py-1 rounded border font-bold';
+          d.style.background = i < 28 ? 'var(--cyan-bg)' : 'var(--blue-bg)';
+          d.style.borderColor = 'var(--border-subtle)';
+          d.textContent = v;
+          tbl46Ref.appendChild(d);
+        });
+        const tbl48Ref = document.getElementById('tbl48Ref');
+        PC2_TABLE.forEach(v => {
+          const d = document.createElement('div');
+          d.className = 'py-1 rounded border font-bold';
+          d.style.background = 'var(--bg-card-solid)';
+          d.style.borderColor = 'var(--border-subtle)';
+          d.textContent = v;
+          tbl48Ref.appendChild(d);
+        });
+        renderKeySchedule();
+
+        /* ==================== «ПРОСТОЮ МОВОЮ» (8 CARDS) ==================== */
+        const plainCards = [
+          { icon: '🏷️', title: '64 біти, але ключ 56 біт?', text: 'У кожному байті (8 бітів) 7 бітів — це секретний ключ, а 8-й біт — як контрольна пломба (біт парності), яка перевіряє, чи не пошкодився ключ при передачі по проводах 1970-х років.' },
+          { icon: '🔀', title: 'Навіщо IP та IP⁻¹ («забілювання»)?', text: 'Вони не додають криптостійкості проти математиків, але на ранніх мікросхемах зручно «розкладали» біти по регістрах. А IP⁻¹ наприкінці точно збирає їх назад.' },
+          { icon: '🔄', title: 'Чому на Етапі 3 міняють L₁₆ і R₁₆?', text: 'У 16-му раунді сітка Фейстеля зробила обмін половин, а на Етапі 3 їх міняють назад, щоб процес розшифрування запускався тим самим конвеєром без жодної зайвої деталі.' },
+          { icon: '🔍', title: 'Чому 32 біти розширюють до 48?', text: 'Щоб узгодити розмір із 48-бітним ключем Kᵢ та створити «перекриття»: сусідні групи діляться крайніми бітами, тому зміна 1 біта впливає одразу на два сусідні S-бокси!' },
+          { icon: '🎲', title: 'S-бокси — головне серце DES', text: 'Перестановки й XOR — лінійні операції, які легко розвʼязати рівняннями. Саме 8 таблиць S-боксів вносять нелінійність і роблять DES справжнім шифром.' },
+          { icon: '🌪️', title: 'Навіщо P-перестановка після S-боксів?', text: 'Без перестановки P вихід 1-го S-бокса в наступному раунді знову потрапив би в 1-й S-бокс. P розкидає 4 вихідні біти по різних S-боксах, миттєво створюючи лавинний ефект.' },
+          { icon: '⏱️', title: 'Магія суми зсувів = 28 біт', text: 'За 16 раундів регістри C і D зсуваються вліво рівно на 28 позицій (4×1 + 12×2 = 28). Оскільки їхня довжина якраз 28 бітів, після 16-го раунду вони повертаються у вихідний стан C₀, D₀!' },
+          { icon: '💻', title: 'Чому DES замінили на AES?', text: 'У 1977 році перебір 2⁵⁶ ключів здавався фантастикою, але вже наприкінці 1990-х спеціалізована машина Deep Crack зламала DES за 56 годин. Сьогодні стандарт — 128/256-бітний AES та ДСТУ «Калина».' }
+        ];
+
+        const plainGrid = document.getElementById('plainGrid');
+        plainCards.forEach(item => {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'si-card rounded-2xl p-5 text-left cursor-pointer flex flex-col justify-between';
+          btn.innerHTML = `
+            <div class="flex items-center justify-between gap-2 w-full">
+              <span class="font-bold text-sm c-primary">${item.icon} ${item.title}</span>
+              <span class="p-arr font-mono text-xs c-cyan transition-transform">▼</span>
+            </div>
+            <p class="p-body hidden mt-3 pt-3 border-t text-xs c-secondary leading-relaxed" style="border-color: var(--border-subtle);">${item.text}</p>
+          `;
+          btn.addEventListener('click', () => {
+            const body = btn.querySelector('.p-body');
+            const arr = btn.querySelector('.p-arr');
+            body.classList.toggle('hidden');
+            arr.style.transform = body.classList.contains('hidden') ? 'rotate(0deg)' : 'rotate(180deg)';
+          });
+          plainGrid.appendChild(btn);
+        });
+
+        /* ==================== FINAL INTERACTIVE QUIZ (6 QUESTIONS) ==================== */
+        const quizData = [
+          {
+            q: '1. Яка ефективна секретна довжина ключа використовується в алгоритмі DES після вилучення бітів парності?',
+            opts: [
+              '64 біти',
+              '56 бітів (до яких додається 8 бітів парності на позиціях 8, 16, 24, 32, 40, 48, 56, 64)',
+              '48 бітів'
+            ],
+            ok: 1,
+            exp: 'Загальна довжина ключа становить 64 біти, з яких 56 бітів є секретними, а 8 бітів (кожен 8-й біт) — біти парності.'
+          },
+          {
+            q: '2. Що відбувається на 3-му етапі шифрування DES (одразу після 16-го раунду і перед кінцевою перестановкою IP⁻¹)?',
+            opts: [
+              'Додається ще один 64-бітний блок даних',
+              'Ліва і права половини виходу 16-ї ітерації міняються місцями',
+              'Виконується повторне розширення до 48 бітів'
+            ],
+            ok: 1,
+            exp: 'Чотири етапи DES: 1) IP; 2) 16 раундів; 3) перестановка місцями лівої та правої частин; 4) обернена перестановка IP⁻¹.'
+          },
+          {
+            q: '3. Яким чином у розширенні E (Таблиця 4.3) 32-бітна половина Ri перетворюється на 48-бітний масив?',
+            opts: [
+              'До кінця блоку просто дописується 16 нулів',
+              '32 біти розбиваються на 8 груп по 4 біти, і кожна розширюється до 6 бітів шляхом приєднання крайніх бітів із двох сусідніх груп',
+              'Кожен біт дублюється тричі'
+            ],
+            ok: 1,
+            exp: 'Приєднання крайніх бітів сусідніх груп (наприклад, ijkl → hijklm) збільшує довжину з 32 до 48 бітів та забезпечує дифузію між сусідніми S-боксами.'
+          },
+          {
+            q: '4. Як визначаються номер рядка та номер стовпчика S-бокса DES (4×16) для 6-бітової частини b₁b₂b₃b₄b₅b₆?',
+            opts: [
+              'Перший і останній біт (b₁b₆) визначають номер рядка (0…3), а чотири середні біти (b₂b₃b₄b₅) — номер стовпчика (0…15)',
+              'Перші 2 біти визначають рядок, а останні 4 — стовпчик',
+              'Усі 6 бітів додаються за модулем 16'
+            ],
+            ok: 0,
+            exp: 'У прикладі 110110 з лекції: крайні біти 10₂ = рядок 2, середні біти 1011₂ = стовпчик 11 → число 7 (0111).'
+          },
+          {
+            q: '5. На скільки позицій циклічно зсуваються регістри Cᵢ та Dᵢ у раундах 1, 2, 9 та 16 (згідно з Таблицею 4.7)?',
+            opts: [
+              'На 1 позицію (у всіх інших раундах — на 2 позиції)',
+              'На 2 позиції (у всіх інших раундах — на 1 позицію)',
+              'На 4 позиції'
+            ],
+            ok: 0,
+            exp: 'За Таблицею 4.7 зсув на 1 біт відбувається у циклах 1, 2, 9 і 16, а на 2 біти — у решті 12 циклів (разом 28 бітів).'
+          },
+          {
+            q: '6. Яку функцію виконує таблиця PC-2 (Таблиця 4.8) на 4-му кроці формування раундового ключа?',
+            opts: [
+              'Повертає 8 бітів парності назад у ключ',
+              'З обʼєднаних 56 бітів регістрів Cᵢ та Dᵢ вибирає 48 бітів раундового підключа Kᵢ',
+              'Шифрує відкритий текст безпосередньо'
+            ],
+            ok: 1,
+            exp: 'PC-2 (Permuted Choice-2) виконує вибірку та перемішування 48 бітів із 56-бітного блоку CᵢDᵢ для отримання підключа Kᵢ.'
+          }
+        ];
+
+        let qScore = 0, qAnswered = 0, qDone = {};
+        function renderQuiz() {
+          qScore = 0; qAnswered = 0; qDone = {};
+          document.getElementById('quizScore').textContent = 'Бали: 0 / 6';
+          document.getElementById('quizProgress').style.width = '0%';
+          const list = document.getElementById('quizList');
+          list.innerHTML = '';
+
+          quizData.forEach((item, qi) => {
+            const box = document.createElement('div');
+            box.className = 'si-inset rounded-2xl p-5 space-y-3';
+            let optsHtml = '';
+            item.opts.forEach((opt, oi) => {
+              optsHtml += `<button type="button" data-q="${qi}" data-o="${oi}" class="q-opt w-full text-left px-4 py-3 rounded-xl border text-xs sm:text-sm c-primary transition cursor-pointer" style="background: var(--bg-card-solid); border-color: var(--border-subtle);">${opt}</button>`;
+            });
+            box.innerHTML = `
+              <div class="font-bold c-primary text-sm sm:text-base">${item.q}</div>
+              <div class="space-y-2">${optsHtml}</div>
+              <div id="qExp${qi}" class="hidden rounded-xl px-4 py-2.5 text-xs leading-relaxed"></div>
+            `;
+            list.appendChild(box);
+          });
+
+          list.querySelectorAll('.q-opt').forEach(btn => {
+            btn.addEventListener('click', () => {
+              const qi = parseInt(btn.dataset.q, 10);
+              const oi = parseInt(btn.dataset.o, 10);
+              if (qDone[qi]) return;
+              qDone[qi] = true;
+              qAnswered++;
+
+              const qObj = quizData[qi];
+              const isOk = oi === qObj.ok;
+              if (isOk) qScore++;
+
+              list.querySelectorAll(`.q-opt[data-q="${qi}"]`).forEach((sb, idx) => {
+                sb.disabled = true;
+                sb.style.cursor = 'default';
+                if (idx === qObj.ok) {
+                  sb.style.background = 'var(--emerald-bg)';
+                  sb.style.borderColor = 'var(--emerald)';
+                  sb.style.color = 'var(--emerald)';
+                  sb.style.fontWeight = '700';
+                } else if (idx === oi && !isOk) {
+                  sb.style.background = 'var(--rose-bg)';
+                  sb.style.borderColor = 'var(--rose)';
+                  sb.style.color = 'var(--rose)';
+                } else {
+                  sb.style.opacity = '0.45';
+                }
+              });
+
+              const exp = document.getElementById(`qExp${qi}`);
+              exp.classList.remove('hidden');
+              exp.className = `rounded-xl px-4 py-2.5 text-xs leading-relaxed ${isOk ? 'b-emerald' : 'b-rose'}`;
+              exp.innerHTML = `<strong>${isOk ? '✓ Правильно!' : '✗ Не зовсім.'}</strong> ${qObj.exp}`;
+              document.getElementById('quizScore').textContent = `Бали: ${qScore} / 6`;
+              document.getElementById('quizProgress').style.width = `${Math.round((qAnswered / quizData.length) * 100)}%`;
+            });
+          });
+        }
+        document.getElementById('quizReset').addEventListener('click', renderQuiz);
+        renderQuiz();
+
+      } catch (err) {
+        console.error('Lecture 7 DES init error:', err);
+      }
+    });
+  </script>
+  <!-- Спільний помічник курсу: прогрес, зміст, тест, навігація -->
+  <script src="../../assets/js/lecture-kit.min.js" defer></script>
+</body>
+</html>

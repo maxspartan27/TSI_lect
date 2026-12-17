@@ -1,0 +1,1966 @@
+<!DOCTYPE html>
+<html lang="uk" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Лекція №12 (Пара №22): Основні види атак, принципи криптоаналізу | ТЗІ</title>
+  <!-- seo:start -->
+  <meta name="description" content="Загрози обміну даними, п'ять рівнів атак на симетричні шифри, Man-in-the-Middle, атаки на RSA, DFA, диференціальний криптоаналіз.">
+  <meta property="og:type" content="article">
+  <meta property="og:title" content="Лекція №12. Основні види атак, принципи криптоаналізу">
+  <meta property="og:description" content="Загрози обміну даними, п'ять рівнів атак на симетричні шифри, Man-in-the-Middle, атаки на RSA, DFA, диференціальний криптоаналіз.">
+  <meta property="og:locale" content="uk_UA">
+  <!-- seo:end -->
+  <link rel="icon" href="../../assets/img/icon.svg" type="image/svg+xml">
+  <link rel="preload" href="../../assets/fonts/inter-cyrillic-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="../../assets/fonts/fonts.css">
+  <style>
+    /* ================= ENIGMA ROTOR & CRYPTANALYTIC BLUEPRINT TOKENS ================= */
+    :root,
+    html[data-theme="dark"] {
+      --bg-main: #0B0D12;
+      --bg-elevated: #11151E;
+      --bg-card: rgba(19, 24, 34, 0.90);
+      --bg-card-solid: #131822;
+      --bg-inset: #0D1119;
+      --border-subtle: rgba(217, 155, 67, 0.18);
+      --border-strong: rgba(217, 155, 67, 0.52);
+
+      --text-primary: #F4F1EA;
+      --text-secondary: #A9B2C3;
+      --text-muted: #6C7689;
+
+      --brass: #D99B43;
+      --brass-bright: #F3B95F;
+      --brass-bg: rgba(217, 155, 67, 0.15);
+      --brass-glow: rgba(217, 155, 67, 0.28);
+
+      --crimson: #EF4444;
+      --crimson-bright: #F87171;
+      --crimson-bg: rgba(239, 68, 68, 0.15);
+
+      --cyan: #38BDF8;
+      --cyan-bg: rgba(56, 189, 248, 0.14);
+
+      --emerald: #10B981;
+      --emerald-bg: rgba(16, 185, 129, 0.15);
+
+      --grid-line: rgba(217, 155, 67, 0.042);
+      --grid-major: rgba(56, 189, 248, 0.055);
+      --shadow-card: 0 18px 42px -14px rgba(0, 0, 0, 0.84);
+
+      --svg-surface: #0E121B;
+      --svg-surface-2: #171E2C;
+      --svg-ink: #F4F1EA;
+      --svg-stroke: #333E54;
+    }
+
+    html[data-theme="light"] {
+      --bg-main: #F6F3EC;
+      --bg-elevated: #FCFBF8;
+      --bg-card: rgba(252, 251, 248, 0.95);
+      --bg-card-solid: #FCFBF8;
+      --bg-inset: #ECE6D8;
+      --border-subtle: rgba(138, 90, 26, 0.15);
+      --border-strong: rgba(161, 98, 7, 0.48);
+
+      --text-primary: #181B22;
+      --text-secondary: #434B59;
+      --text-muted: #6A7282;
+
+      --brass: #9A6414;
+      --brass-bright: #B4771B;
+      --brass-bg: rgba(154, 100, 20, 0.11);
+      --brass-glow: rgba(154, 100, 20, 0.16);
+
+      --crimson: #DC2626;
+      --crimson-bright: #B91C1C;
+      --crimson-bg: rgba(220, 38, 38, 0.10);
+
+      --cyan: #0369A1;
+      --cyan-bg: rgba(3, 105, 161, 0.10);
+
+      --emerald: #047857;
+      --emerald-bg: rgba(4, 120, 87, 0.11);
+
+      --grid-line: rgba(138, 90, 26, 0.048);
+      --grid-major: rgba(3, 105, 161, 0.055);
+      --shadow-card: 0 12px 30px -10px rgba(24, 27, 34, 0.09);
+
+      --svg-surface: #EFE9DC;
+      --svg-surface-2: #E4DCCB;
+      --svg-ink: #181B22;
+      --svg-stroke: #8C8270;
+    }
+
+    /* ================= RESET & BASE ================= */
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html { scroll-behavior: smooth; font-size: 16px; }
+    body {
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      background-color: var(--bg-main);
+      color: var(--text-primary);
+      line-height: 1.6;
+      background-image:
+        linear-gradient(var(--grid-major) 1px, transparent 1px),
+        linear-gradient(90deg, var(--grid-major) 1px, transparent 1px),
+        linear-gradient(var(--grid-line) 1px, transparent 1px),
+        linear-gradient(90deg, var(--grid-line) 1px, transparent 1px);
+      background-size: 120px 120px, 120px 120px, 24px 24px, 24px 24px;
+      transition: background-color 0.35s ease, color 0.35s ease;
+      overflow-x: hidden;
+    }
+
+    h1, h2, h3, h4, .font-display {
+      font-family: 'Space Grotesk', 'Inter', sans-serif;
+      letter-spacing: -0.02em;
+    }
+    .font-mono { font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace; }
+
+    /* ================= LAYOUT UTILITIES ================= */
+    .container {
+      width: 100%;
+      max-width: 1260px;
+      margin: 0 auto;
+      padding: 0 1.25rem;
+    }
+    .section-block { padding-top: 4.5rem; }
+    .section-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 0.75rem;
+      padding-bottom: 1rem;
+      margin-bottom: 1.75rem;
+      border-bottom: 1px solid var(--border-subtle);
+    }
+    .section-kicker {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.75rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--brass-bright);
+    }
+    .section-title {
+      font-size: clamp(1.5rem, 2.6vw, 2.05rem);
+      font-weight: 800;
+      color: var(--text-primary);
+      margin-top: 0.25rem;
+      line-height: 1.2;
+    }
+    .section-meta {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.75rem;
+      color: var(--text-muted);
+    }
+
+    /* ================= CARDS & SURFACES ================= */
+    .er-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border-subtle);
+      border-radius: 1.35rem;
+      box-shadow: var(--shadow-card);
+      backdrop-filter: blur(14px);
+      transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.25s ease, box-shadow 0.25s ease, background-color 0.35s ease;
+    }
+    .er-card:hover {
+      border-color: var(--border-strong);
+      box-shadow: 0 18px 42px -14px var(--brass-glow), var(--shadow-card);
+    }
+    .er-card-strong { border-color: var(--border-strong); }
+    .er-inset {
+      background: var(--bg-inset);
+      border: 1px solid var(--border-subtle);
+      border-radius: 1rem;
+      transition: background-color 0.35s ease, border-color 0.35s ease;
+    }
+
+    /* Badges & Text Accents */
+    .c-primary { color: var(--text-primary); }
+    .c-secondary { color: var(--text-secondary); }
+    .c-muted { color: var(--text-muted); }
+    .c-brass { color: var(--brass-bright); }
+    .c-crimson { color: var(--crimson-bright); }
+    .c-cyan { color: var(--cyan); }
+    .c-emerald { color: var(--emerald); }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.4rem;
+      padding: 0.28rem 0.68rem;
+      border-radius: 0.65rem;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.72rem;
+      font-weight: 700;
+    }
+    .b-brass { background: var(--brass-bg); border: 1px solid color-mix(in srgb, var(--brass) 45%, transparent); color: var(--brass-bright); }
+    .b-crimson { background: var(--crimson-bg); border: 1px solid color-mix(in srgb, var(--crimson) 45%, transparent); color: var(--crimson-bright); }
+    .b-cyan { background: var(--cyan-bg); border: 1px solid color-mix(in srgb, var(--cyan) 42%, transparent); color: var(--cyan); }
+    .b-emerald { background: var(--emerald-bg); border: 1px solid color-mix(in srgb, var(--emerald) 42%, transparent); color: var(--emerald); }
+
+    /* Grids */
+    .grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.25rem; }
+    .grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1.15rem; }
+    .grid-4 { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 1rem; }
+    .grid-5 { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 0.9rem; }
+    @media (max-width: 1024px) {
+      .grid-5, .grid-4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .grid-3 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+    @media (max-width: 680px) {
+      .grid-5, .grid-4, .grid-3, .grid-2 { grid-template-columns: 1fr; }
+    }
+
+    /* ================= PROGRESS BAR & STICKY NAV ================= */
+    .progress-wrap {
+      position: fixed;
+      top: 0; left: 0;
+      width: 100%; height: 4px;
+      z-index: 60;
+      background: var(--border-subtle);
+    }
+    .progress-bar {
+      height: 100%; width: 0%;
+      background: linear-gradient(90deg, var(--brass-bright), var(--crimson), var(--cyan));
+      transition: width 0.1s linear;
+    }
+
+    .sticky-header {
+      position: sticky;
+      top: 4px;
+      z-index: 50;
+      padding-top: 0.65rem;
+    }
+    .navbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem;
+      padding: 0.6rem 1rem;
+      border-radius: 1.1rem;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 0.65rem;
+      text-decoration: none;
+      color: var(--text-primary);
+      flex-shrink: 0;
+    }
+    .brand-num {
+      width: 2.25rem; height: 2.25rem;
+      border-radius: 0.7rem;
+      display: flex; align-items: center; justify-content: center;
+      font-family: 'JetBrains Mono', monospace;
+      font-weight: 800; font-size: 0.88rem;
+      color: #fff;
+      background: linear-gradient(135deg, var(--brass), var(--crimson));
+      box-shadow: 0 4px 14px var(--brass-glow);
+    }
+    .nav-links {
+      display: flex;
+      align-items: center;
+      gap: 0.25rem;
+      flex-wrap: wrap;
+    }
+    .nav-link {
+      text-decoration: none;
+      font-size: 0.75rem;
+      font-weight: 600;
+      color: var(--text-secondary);
+      padding: 0.4rem 0.65rem;
+      border-radius: 0.7rem;
+      border: 1px solid transparent;
+      transition: all 0.2s ease;
+    }
+    .nav-link:hover { color: var(--text-primary); }
+    .nav-link.active {
+      color: var(--brass-bright);
+      background: var(--brass-bg);
+      border-color: var(--border-strong);
+    }
+    @media (max-width: 1120px) {
+      .nav-links, .hide-tablet { display: none; }
+    }
+
+    /* Theme Toggle Button */
+    .theme-btn {
+      position: relative;
+      width: 3.5rem; height: 2rem;
+      border-radius: 999px;
+      padding: 0.25rem;
+      display: flex; align-items: center; justify-content: space-between;
+      background: var(--bg-inset);
+      border: 1px solid var(--border-strong);
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+    .theme-knob {
+      position: absolute;
+      left: 0.25rem; top: 0.22rem;
+      width: 1.48rem; height: 1.48rem;
+      border-radius: 50%;
+      background: var(--brass);
+      color: #fff;
+      font-size: 0.7rem;
+      display: flex; align-items: center; justify-content: center;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.4);
+      transition: transform 0.3s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    /* Mobile Menu */
+    .mob-btn {
+      display: none;
+      padding: 0.45rem;
+      border-radius: 0.7rem;
+      background: var(--bg-inset);
+      border: 1px solid var(--border-subtle);
+      color: var(--text-primary);
+      cursor: pointer;
+    }
+    @media (max-width: 1120px) { .mob-btn { display: inline-flex; } }
+    .mob-menu {
+      display: none;
+      margin-top: 0.5rem;
+      padding: 0.75rem;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 0.5rem;
+    }
+    .mob-menu.open { display: grid; }
+    .mob-menu a {
+      text-decoration: none;
+      font-size: 0.78rem;
+      font-weight: 600;
+      color: var(--text-primary);
+      padding: 0.55rem 0.75rem;
+      border-radius: 0.75rem;
+      background: var(--bg-inset);
+      border: 1px solid var(--border-subtle);
+    }
+
+    /* ================= HERO SECTION ================= */
+    .hero-grid {
+      display: grid;
+      grid-template-columns: 1.25fr 1fr;
+      gap: 2rem;
+      align-items: center;
+      padding-top: 2.5rem;
+      padding-bottom: 1.5rem;
+    }
+    @media (max-width: 960px) { .hero-grid { grid-template-columns: 1fr; padding-top: 1.75rem; } }
+    .hero-title {
+      font-size: clamp(2rem, 4vw, 3.15rem);
+      font-weight: 800;
+      line-height: 1.12;
+      margin: 1rem 0;
+    }
+    .hero-grad {
+      display: block;
+      margin-top: 0.35rem;
+      background: linear-gradient(90deg, var(--brass-bright), var(--crimson-bright), var(--cyan));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+    .plan-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 0.75rem;
+      margin-top: 1.5rem;
+    }
+    @media (max-width: 600px) { .plan-grid { grid-template-columns: 1fr; } }
+    .plan-link {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+      padding: 0.85rem 1rem;
+      text-decoration: none;
+    }
+
+    /* ================= CONTROLS, BUTTONS, INPUTS, TABLES ================= */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.4rem;
+      padding: 0.55rem 0.95rem;
+      border-radius: 0.75rem;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.75rem;
+      font-weight: 700;
+      border: 1px solid var(--border-subtle);
+      background: var(--bg-inset);
+      color: var(--text-secondary);
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+    .btn:hover { border-color: var(--border-strong); color: var(--text-primary); }
+    .btn-brass { background: var(--brass); color: #fff; border-color: var(--brass); }
+    .btn-brass:hover { opacity: 0.92; color: #fff; }
+    .btn-crimson { background: var(--crimson); color: #fff; border-color: var(--crimson); }
+    .btn-crimson:hover { opacity: 0.92; color: #fff; }
+    .btn-cyan { background: var(--cyan); color: #081018; border-color: var(--cyan); }
+    .btn-emerald { background: var(--emerald); color: #fff; border-color: var(--emerald); }
+
+    .input-box, .select-box {
+      width: 100%;
+      padding: 0.55rem 0.75rem;
+      border-radius: 0.7rem;
+      border: 1px solid var(--border-strong);
+      background: var(--bg-card-solid);
+      color: var(--text-primary);
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.82rem;
+      font-weight: 700;
+      outline: none;
+    }
+    input[type="range"] {
+      width: 100%;
+      accent-color: var(--brass-bright);
+      cursor: pointer;
+    }
+
+    .table-wrap {
+      width: 100%;
+      overflow-x: auto;
+      border-radius: 1rem;
+      border: 1px solid var(--border-subtle);
+    }
+    table.data-tbl {
+      width: 100%;
+      border-collapse: collapse;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.74rem;
+      text-align: center;
+    }
+    table.data-tbl th, table.data-tbl td {
+      padding: 0.45rem 0.5rem;
+      border: 1px solid var(--border-subtle);
+    }
+    table.data-tbl th {
+      background: var(--bg-inset);
+      color: var(--text-muted);
+      font-weight: 700;
+    }
+
+    /* Progress Meters */
+    .meter-track {
+      width: 100%;
+      height: 0.55rem;
+      border-radius: 999px;
+      background: var(--border-subtle);
+      overflow: hidden;
+    }
+    .meter-fill {
+      height: 100%;
+      border-radius: 999px;
+      transition: width 0.35s ease;
+    }
+
+    /* Bit Matrix */
+    .bit-grid-16 {
+      display: grid;
+      grid-template-columns: repeat(16, minmax(0, 1fr));
+      gap: 0.25rem;
+    }
+    .bit-grid-8 {
+      display: grid;
+      grid-template-columns: repeat(8, minmax(0, 1fr));
+      gap: 0.3rem;
+    }
+    .bit-cell {
+      height: 1.55rem;
+      border-radius: 0.35rem;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.68rem;
+      font-weight: 800;
+      border: 1px solid var(--border-subtle);
+    }
+
+    /* Accordion Cards */
+    .gloss-btn {
+      width: 100%;
+      text-align: left;
+      padding: 1.15rem;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+    .gloss-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.5rem;
+      width: 100%;
+    }
+    .gloss-body {
+      display: none;
+      margin-top: 0.75rem;
+      padding-top: 0.75rem;
+      border-top: 1px solid var(--border-subtle);
+      font-size: 0.8rem;
+      color: var(--text-secondary);
+      line-height: 1.55;
+    }
+    .gloss-btn.open .gloss-body { display: block; }
+    .gloss-btn.open .gloss-arr { transform: rotate(180deg); }
+    .gloss-arr { transition: transform 0.2s ease; color: var(--brass-bright); font-family: 'JetBrains Mono', monospace; font-size: 0.75rem; }
+
+    /* Quiz */
+    .quiz-opt {
+      width: 100%;
+      text-align: left;
+      padding: 0.8rem 1rem;
+      border-radius: 0.85rem;
+      border: 1px solid var(--border-subtle);
+      background: var(--bg-card-solid);
+      color: var(--text-primary);
+      font-size: 0.85rem;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+    .quiz-opt:hover:not(:disabled) { border-color: var(--border-strong); }
+    .quiz-opt:disabled { cursor: default; }
+
+    /* Scroll Reveal */
+    .reveal {
+      opacity: 0;
+      transform: translateY(22px);
+      transition: opacity 0.65s cubic-bezier(0.22, 1, 0.36, 1), transform 0.65s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .reveal.visible { opacity: 1; transform: translateY(0); }
+
+    /* ================= SVG ANIMATIONS ================= */
+    @keyframes spinCW { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+    @keyframes spinCCW { from { transform: rotate(360deg); } to { transform: rotate(0deg); } }
+    @keyframes dashFlow { to { stroke-dashoffset: -48; } }
+    @keyframes pulseBeacon {
+      0%, 100% { opacity: 0.55; transform: scale(0.95); }
+      50% { opacity: 1; transform: scale(1.15); }
+    }
+    @keyframes brassGlow {
+      0%, 100% { filter: drop-shadow(0 0 8px rgba(217, 155, 67, 0.4)); }
+      50% { filter: drop-shadow(0 0 20px rgba(239, 68, 68, 0.75)); }
+    }
+
+    .rotor-cw { transform-box: fill-box; transform-origin: center; animation: spinCW 22s linear infinite; }
+    .rotor-ccw { transform-box: fill-box; transform-origin: center; animation: spinCCW 15s linear infinite; }
+    .stream-fast { stroke-dasharray: 8 8; animation: dashFlow 0.95s linear infinite; }
+    .stream-med { stroke-dasharray: 6 10; animation: dashFlow 1.8s linear infinite; }
+    .beacon-pulse { transform-box: fill-box; transform-origin: center; animation: pulseBeacon 1.6s ease-in-out infinite; }
+    .vault-glow { animation: brassGlow 3.2s ease-in-out infinite; }
+
+    /* Spacing helpers */
+    .p-4 { padding: 1rem; }
+    .p-5 { padding: 1.25rem; }
+    .p-6 { padding: 1.5rem; }
+    .mt-1 { margin-top: 0.25rem; }
+    .mt-2 { margin-top: 0.5rem; }
+    .mt-3 { margin-top: 0.75rem; }
+    .mt-4 { margin-top: 1rem; }
+    .mb-2 { margin-bottom: 0.5rem; }
+    .mb-3 { margin-bottom: 0.75rem; }
+    .mb-4 { margin-bottom: 1rem; }
+    .space-y-3 > * + * { margin-top: 0.75rem; }
+    .space-y-4 > * + * { margin-top: 1rem; }
+    .space-y-5 > * + * { margin-top: 1.25rem; }
+    .flex-between { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.65rem; }
+    .flex-wrap-gap { display: flex; flex-wrap: wrap; gap: 0.45rem; align-items: center; }
+    .text-xs { font-size: 0.76rem; }
+    .text-sm { font-size: 0.875rem; }
+    .text-base { font-size: 1rem; }
+    .text-lg { font-size: 1.125rem; }
+    .text-xl { font-size: 1.3rem; }
+    .font-bold { font-weight: 700; }
+    .font-extrabold { font-weight: 800; }
+    .hidden { display: none !important; }
+  </style>
+  <link rel="stylesheet" href="../../assets/lecture/fx.min.css">
+  <link rel="stylesheet" href="../../assets/lecture/scenes.min.css">
+  <link rel="stylesheet" href="../../assets/lecture/reader.min.css">
+</head>
+<body>
+
+  <!-- TOP READING PROGRESS BAR -->
+  <div class="progress-wrap">
+    <div id="readingProgress" class="progress-bar"></div>
+  </div>
+
+  <!-- STICKY HEADER & SCROLLSPY NAVIGATION -->
+  <header class="sticky-header">
+    <div class="container">
+      <nav class="er-card navbar">
+        <a href="#hero" class="brand">
+          <span class="brand-num">12</span>
+          <div>
+            <div class="font-mono text-xs c-brass font-bold" style="font-size:0.68rem;">ТЗІ · ПАРА №22</div>
+            <div class="text-sm font-extrabold c-primary">Принципи криптоаналізу</div>
+          </div>
+        </a>
+
+        <!-- ScrollSpy Desktop Links -->
+        <div class="nav-links">
+          <a href="#sec-intro" class="nav-link">Вступ &amp; Загрози</a>
+          <a href="#sec-01" class="nav-link">І. Симетричні</a>
+          <a href="#sec-02" class="nav-link">ІІ. Асиметричні &amp; RSA</a>
+          <a href="#sec-03" class="nav-link">ІІІ. Диференціальний &amp; DFA</a>
+          <a href="#sec-04" class="nav-link">ІV. Лінійний</a>
+          <a href="#sec-plain" class="nav-link">Простою мовою</a>
+          <a href="#sec-quiz" class="nav-link">Тест (6)</a>
+        </div>
+
+        <div class="flex-wrap-gap">
+          <span class="badge b-brass hide-tablet">Микола Пошивак</span>
+          <button id="themeToggle" type="button" class="theme-btn" aria-label="Перемкнути темну або світлу тему" title="Змінити тему">
+            <span aria-hidden="true">🌙</span>
+            <span aria-hidden="true">☀️</span>
+            <span id="themeKnob" class="theme-knob">☾</span>
+          </button>
+          <button id="mobileMenuBtn" type="button" class="mob-btn" aria-label="Відкрити меню">☰</button>
+        </div>
+      </nav>
+
+      <!-- Mobile Menu -->
+      <div id="mobileMenu" class="er-card mob-menu">
+        <a href="#sec-intro" class="mob-item">Вступ: 4 загрози та безпека</a>
+        <a href="#sec-01" class="mob-item">І. 5 атак на симетричні шифри</a>
+        <a href="#sec-02" class="mob-item">ІІ. MITM (Рис. 8.1) &amp; 5 атак RSA</a>
+        <a href="#sec-03" class="mob-item">ІІІ. Диференціальний &amp; DFA</a>
+        <a href="#sec-04" class="mob-item">ІV. Лінійний криптоаналіз</a>
+        <a href="#sec-plain" class="mob-item">💡 Простою мовою (8 карток)</a>
+        <a href="#sec-quiz" class="mob-item" style="grid-column: span 2; text-align:center; color: var(--brass-bright);">🎯 Інтерактивний самоконтроль (6)</a>
+      </div>
+    </div>
+  </header>
+
+  <main class="container" style="padding-bottom: 5rem;">
+
+    <!-- ==================== HERO SECTION ==================== -->
+    <section id="hero" class="hero-grid">
+      <div>
+        <div class="flex-wrap-gap">
+          <span class="badge b-brass">Дисципліна: Технології захисту інформації</span>
+          <span class="badge b-cyan">Лекція №12 · Пара №22</span>
+          <span class="badge b-emerald">Викладач: Микола Пошивак</span>
+        </div>
+
+        <h1 class="hero-title">
+          Лекція №12 «Основні види атак,
+          <span class="hero-grad">принципи криптоаналізу»</span>
+        </h1>
+
+        <p class="c-secondary text-base" style="max-width: 640px;">
+          Повний інженерний розбір без жодної води: 4 загрози сучасному обміну даними, 5 рівнів атак на симетричні алгоритми, механіка <strong class="c-primary">Man-in-the-Middle</strong>, 5 математичних атак на <strong class="c-brass">RSA</strong>, апаратний збій <strong class="c-crimson">DFA (Bellcore)</strong> та рекорди <strong class="c-cyan">диференціального й лінійного криптоаналізу</strong>.
+        </p>
+
+        <div class="plan-grid">
+          <a href="#sec-01" class="er-card plan-link">
+            <span class="badge b-brass">І</span>
+            <div>
+              <div class="text-sm font-bold c-primary">Атаки на симетричні алгоритми</div>
+              <div class="text-xs c-muted">COA → KPA → CPA → CCA → Chosen-Text</div>
+            </div>
+          </a>
+          <a href="#sec-02" class="er-card plan-link">
+            <span class="badge b-crimson">ІІ</span>
+            <div>
+              <div class="text-sm font-bold c-primary">Атаки на асиметричні системи</div>
+              <div class="text-xs c-muted">MITM (Рис. 8.1) &amp; 5 атак на RSA</div>
+            </div>
+          </a>
+          <a href="#sec-03" class="er-card plan-link">
+            <span class="badge b-cyan">ІІІ</span>
+            <div>
+              <div class="text-sm font-bold c-primary">Диференціальний криптоаналіз</div>
+              <div class="text-xs c-muted">Біхам і Шамір (1990) &amp; DFA Bellcore (1996)</div>
+            </div>
+          </a>
+          <a href="#sec-04" class="er-card plan-link">
+            <span class="badge b-emerald">ІV</span>
+            <div>
+              <div class="text-sm font-bold c-primary">Лінійний криптоаналіз</div>
+              <div class="text-xs c-muted">P ⊕ C = K (p ≠ 1/2) · 2⁴³ блоків · HP 9735</div>
+            </div>
+          </a>
+        </div>
+      </div>
+
+      <!-- Hero Animated SVG: Enigma Rotor Cryptanalytic Machine & Vault -->
+      <div class="er-card p-5 vault-glow">
+        <div class="flex-between text-xs font-mono c-muted mb-2">
+          <span>ENIGMA ROTOR // CRYPTANALYSIS L12</span>
+          <span class="c-brass font-bold">2ⁿ · ΔX→ΔY · P⊕C=K</span>
+        </div>
+
+        <svg viewBox="0 0 430 390" style="width:100%; height:auto;" role="img" aria-label="Анімована роторна криптомашина та сейф криптоаналізу">
+          <defs>
+            <radialGradient id="enigmaHalo" cx="50%" cy="50%" r="50%">
+              <stop offset="0%" stop-color="#D99B43" stop-opacity="0.34" />
+              <stop offset="60%" stop-color="#EF4444" stop-opacity="0.12" />
+              <stop offset="100%" stop-color="#0B0D12" stop-opacity="0" />
+            </radialGradient>
+          </defs>
+
+          <circle cx="215" cy="195" r="175" fill="url(#enigmaHalo)" />
+
+          <!-- Outer Blueprint Reticle -->
+          <circle cx="215" cy="195" r="160" fill="none" stroke="var(--svg-stroke)" stroke-opacity="0.45" stroke-dasharray="5 7" />
+
+          <!-- Interception Probe Beams -->
+          <line x1="16" y1="78" x2="112" y2="140" stroke="var(--crimson)" stroke-width="2.2" class="stream-fast" />
+          <circle cx="112" cy="140" r="5.5" fill="var(--crimson)" class="beacon-pulse" />
+          <text x="16" y="66" fill="var(--crimson-bright)" font-family="JetBrains Mono" font-size="9.5" font-weight="800">MITM PROBE</text>
+
+          <line x1="414" y1="78" x2="318" y2="140" stroke="var(--cyan)" stroke-width="2.2" class="stream-fast" />
+          <circle cx="318" cy="140" r="5.5" fill="var(--cyan)" class="beacon-pulse" />
+          <text x="330" y="66" fill="var(--cyan)" font-family="JetBrains Mono" font-size="9.5" font-weight="800">ΔX ⊕ ΔY</text>
+
+          <line x1="16" y1="312" x2="112" y2="250" stroke="var(--emerald)" stroke-width="2" class="stream-med" />
+          <text x="16" y="330" fill="var(--emerald)" font-family="JetBrains Mono" font-size="9.5" font-weight="800">p ≠ 1/2 BIAS</text>
+
+          <line x1="414" y1="312" x2="318" y2="250" stroke="var(--brass-bright)" stroke-width="2" class="stream-med" />
+          <text x="316" y="330" fill="var(--brass-bright)" font-family="JetBrains Mono" font-size="9.5" font-weight="800">DFA FAULT</text>
+
+          <!-- Outer Brass Rotor Ring (CW) -->
+          <g class="rotor-cw">
+            <circle cx="215" cy="195" r="134" fill="none" stroke="var(--brass)" stroke-width="5" stroke-opacity="0.65" stroke-dasharray="18 8 4 8" />
+            <circle cx="215" cy="195" r="120" fill="none" stroke="var(--brass-bright)" stroke-width="1.4" stroke-dasharray="3 6" />
+          </g>
+
+          <!-- Inner Counter-Rotating Rotor Wheel (CCW) -->
+          <g class="rotor-ccw">
+            <circle cx="215" cy="195" r="96" fill="var(--svg-surface)" stroke="var(--crimson)" stroke-width="2.2" stroke-dasharray="12 6" />
+            <circle cx="215" cy="99" r="5" fill="var(--crimson)" />
+            <circle cx="311" cy="195" r="5" fill="var(--brass-bright)" />
+            <circle cx="215" cy="291" r="5" fill="var(--cyan)" />
+            <circle cx="119" cy="195" r="5" fill="var(--emerald)" />
+          </g>
+
+          <!-- Central Mechanical Rotor Drum Stack -->
+          <g transform="translate(215, 195)">
+            <rect x="-66" y="-44" width="132" height="88" rx="14" fill="var(--svg-surface-2)" stroke="var(--brass-bright)" stroke-width="2.4" />
+            <!-- 4 Rotor Wheels -->
+            <rect x="-54" y="-34" width="22" height="68" rx="4" fill="var(--svg-surface)" stroke="var(--brass)" stroke-width="1.6" />
+            <rect x="-26" y="-34" width="22" height="68" rx="4" fill="var(--crimson-bg)" stroke="var(--crimson)" stroke-width="1.8" />
+            <rect x="2" y="-34" width="22" height="68" rx="4" fill="var(--svg-surface)" stroke="var(--brass)" stroke-width="1.6" />
+            <rect x="30" y="-34" width="22" height="68" rx="4" fill="var(--cyan-bg)" stroke="var(--cyan)" stroke-width="1.8" />
+
+            <!-- Rotor Characters -->
+            <g font-family="JetBrains Mono" font-size="11" font-weight="800" text-anchor="middle">
+              <text x="-43" y="4" fill="var(--brass-bright)">А</text>
+              <text x="-15" y="4" fill="var(--crimson-bright)">⊕</text>
+              <text x="13" y="4" fill="var(--brass-bright)">К</text>
+              <text x="41" y="4" fill="var(--cyan)">2ⁿ</text>
+            </g>
+          </g>
+
+          <text x="215" y="374" text-anchor="middle" fill="var(--text-muted)" font-family="JetBrains Mono" font-size="9.5">
+            CRYPTANALYSIS · BRUTE FORCE · MITM · DIFFERENTIAL · LINEAR
+          </text>
+        </svg>
+      </div>
+    </section>
+
+    <!-- ==================== ВСТУП: 4 ЗАГРОЗИ ТА ОБЧИСЛЮВАЛЬНА БЕЗПЕКА ==================== -->
+    <section id="sec-intro" class="section-block reveal">
+      <div class="section-header">
+        <div>
+          <div class="section-kicker">Базові принципи криптоаналізу</div>
+          <h2 class="section-title">Еволюція загроз, дешифрування та два критерії обчислювальної безпеки</h2>
+        </div>
+        <span class="section-meta">2ⁿ ключів · Безключове читання</span>
+      </div>
+
+      <!-- Evolution + Deciphering Concepts -->
+      <div class="grid-2 mb-4">
+        <div class="er-card p-6 space-y-3">
+          <span class="badge b-brass">Від дипломатії до електронної комерції</span>
+          <p class="text-sm c-secondary">
+            Раніше сторонами обміну були переважно <strong class="c-primary">дипломати та військові</strong>, які повністю довіряли один одному: головним завданням була лише <em>конфіденційність</em> від третіх осіб. Сьогодні інформацією обмінюються <strong class="c-primary">суб'єкти комерційної діяльності</strong>, які можуть не довіряти один одному — критичними стали цілісність, юридична чинність і захист від підробки.
+          </p>
+          <div class="er-inset p-4 text-xs c-secondary space-y-1.5">
+            <div><strong class="c-brass">Криптоаналіз:</strong> процес спроби отримати відкритий текст, ключ або й те, й інше.</div>
+            <div><strong class="c-cyan">Дешифрування:</strong> можливе через <em>обчислення ключа</em> або <em>«безключове читання»</em> (знаходження еквівалентного алгоритму, що не вимагає ключа).</div>
+            <div><strong class="c-crimson">Атака грубою силою (лобова атака):</strong> повне перебирання всіх <span class="font-mono c-primary font-bold">2ⁿ</span> можливих ключів (для ключа довжиною <em>n</em> бітів).</div>
+          </div>
+        </div>
+
+        <!-- 4 Types of Threats + 2 Criteria of Computational Security -->
+        <div class="space-y-4">
+          <div class="er-card p-5 space-y-3">
+            <div class="font-mono text-xs font-bold c-crimson">Чотири можливі типи загроз з боку зловмисників:</div>
+            <div class="grid-2 text-xs" style="gap:0.65rem;">
+              <div class="er-inset p-3"><strong class="c-crimson">1. Конфіденційності:</strong> повне чи часткове дешифрування або витік даних про зміст.</div>
+              <div class="er-inset p-3"><strong class="c-brass">2. Цілісності:</strong> несанкціоноване внесення змін у повідомлення.</div>
+              <div class="er-inset p-3"><strong class="c-cyan">3. Відмова від дій:</strong> заперечення факту відправлення чи отримання повідомлення.</div>
+              <div class="er-inset p-3"><strong class="c-emerald">4. Істинності:</strong> нав'язування хибних повідомлень під виглядом легального партнера.</div>
+            </div>
+          </div>
+
+          <div class="er-card p-5 space-y-2.5 er-card-strong">
+            <div class="font-mono text-xs font-bold c-emerald">Два критерії обчислювальної безпеки схеми:</div>
+            <div class="er-inset p-3 text-xs"><strong class="c-emerald font-mono">Критерій 1:</strong> Вартість розшифрування повідомлення <strong>більша</strong> від вартості інформації у відкритому повідомленні.</div>
+            <div class="er-inset p-3 text-xs"><strong class="c-emerald font-mono">Критерій 2:</strong> Час, необхідний для розшифрування повідомлення, <strong>більший</strong> за період життя повідомлення.</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== РОЗДІЛ І. КЛАСИФІКАЦІЯ АТАК НА СИМЕТРИЧНІ КРИПТОАЛГОРИТМИ ==================== -->
+    <section id="sec-01" class="section-block reveal">
+      <div class="section-header">
+        <div>
+          <div class="section-kicker">Розділ І</div>
+          <h2 class="section-title">Класифікація атак на симетричні криптоалгоритми</h2>
+        </div>
+        <span class="section-meta">5 рівнів у порядку зростання небезпеки</span>
+      </div>
+
+      <!-- Custom Animated SVG: Escalation Staircase of 5 Symmetric Attacks -->
+      <div class="er-card p-5 mb-4">
+        <div class="flex-between text-xs font-mono c-muted mb-3">
+          <span class="font-bold c-brass">ЕСКАЛАЦІЯ МОЖЛИВОСТЕЙ КРИПТОАНАЛІТИКА (ВІД НАЙСЛАБШОЇ ДО НАЙНЕБЕЗПЕЧНІШОЇ АТАКИ)</span>
+          <span class="c-crimson font-bold">COA ➔ KPA ➔ CPA ➔ CCA ➔ CHOSEN-TEXT</span>
+        </div>
+        <div style="overflow-x:auto;">
+          <svg viewBox="0 0 900 185" style="width:100%; min-width:680px; height:auto;" role="img" aria-label="Сходи зростання небезпеки 5 видів атак на симетричні криптоалгоритми">
+            <!-- Escalation Arrow -->
+            <line x1="40" y1="158" x2="860" y2="28" stroke="var(--crimson)" stroke-width="2" stroke-dasharray="6 5" class="stream-fast" />
+
+            <!-- Step 1 -->
+            <rect x="20" y="116" width="160" height="54" rx="10" fill="var(--svg-surface)" stroke="var(--cyan)" stroke-width="2" />
+            <text x="100" y="138" text-anchor="middle" fill="var(--cyan)" font-family="JetBrains Mono" font-size="10.5" font-weight="800">1. CIPHERTEXT-ONLY</text>
+            <text x="100" y="156" text-anchor="middle" fill="var(--text-secondary)" font-family="Inter" font-size="9.5">Лише шифротексти (C)</text>
+
+            <!-- Step 2 -->
+            <rect x="195" y="94" width="160" height="76" rx="10" fill="var(--svg-surface)" stroke="var(--emerald)" stroke-width="2" />
+            <text x="275" y="118" text-anchor="middle" fill="var(--emerald)" font-family="JetBrains Mono" font-size="10.5" font-weight="800">2. KNOWN-PLAINTEXT</text>
+            <text x="275" y="136" text-anchor="middle" fill="var(--text-secondary)" font-family="Inter" font-size="9.5">Невибрані пари (M, C)</text>
+
+            <!-- Step 3 -->
+            <rect x="370" y="72" width="160" height="98" rx="10" fill="var(--brass-bg)" stroke="var(--brass-bright)" stroke-width="2" />
+            <text x="450" y="96" text-anchor="middle" fill="var(--brass-bright)" font-family="JetBrains Mono" font-size="10.5" font-weight="800">3. CHOSEN-PLAINTEXT</text>
+            <text x="450" y="114" text-anchor="middle" fill="var(--text-primary)" font-family="Inter" font-size="9.5">Обраний M → C</text>
+            <text x="450" y="130" text-anchor="middle" fill="var(--text-muted)" font-family="JetBrains Mono" font-size="8.5">(проста / адаптивна)</text>
+
+            <!-- Step 4 -->
+            <rect x="545" y="50" width="160" height="120" rx="10" fill="var(--brass-bg)" stroke="var(--brass-bright)" stroke-width="2" />
+            <text x="625" y="74" text-anchor="middle" fill="var(--brass-bright)" font-family="JetBrains Mono" font-size="10.5" font-weight="800">4. CHOSEN-CIPHERTEXT</text>
+            <text x="625" y="92" text-anchor="middle" fill="var(--text-primary)" font-family="Inter" font-size="9.5">Обраний C → M</text>
+            <text x="625" y="108" text-anchor="middle" fill="var(--text-muted)" font-family="JetBrains Mono" font-size="8.5">(проста / адаптивна)</text>
+
+            <!-- Step 5 -->
+            <rect x="720" y="24" width="164" height="146" rx="10" fill="var(--crimson-bg)" stroke="var(--crimson)" stroke-width="2.4" />
+            <text x="802" y="48" text-anchor="middle" fill="var(--crimson-bright)" font-family="JetBrains Mono" font-size="10.5" font-weight="800">5. CHOSEN-TEXT</text>
+            <text x="802" y="66" text-anchor="middle" fill="var(--text-primary)" font-family="Inter" font-size="9.5">Найнебезпечніша!</text>
+            <text x="802" y="84" text-anchor="middle" fill="var(--crimson-bright)" font-family="JetBrains Mono" font-size="9">«АБВГД…ЬЮЯ»</text>
+          </svg>
+        </div>
+      </div>
+
+      <!-- 5 Detailed Cards -->
+      <div class="grid-5 mb-4">
+        <div class="er-card p-4 space-y-2">
+          <span class="badge b-cyan">1. Ciphertext-only</span>
+          <div class="text-sm font-bold c-primary">На основі лише шифротексту</div>
+          <p class="text-xs c-secondary">Відомі лише шифротексти на одному ключі. Найслабший тип; арсенал — груба сила та частотний аналіз після збору 7 розвідувальних ознак.</p>
+        </div>
+        <div class="er-card p-4 space-y-2">
+          <span class="badge b-emerald">2. Known-plaintext</span>
+          <div class="text-sm font-bold c-primary">Невибраний відкритий текст</div>
+          <p class="text-xs c-secondary">Супротивник знає або встановлює частини відкритого тексту в криптограмі та покроково обчислює ключ.</p>
+        </div>
+        <div class="er-card p-4 space-y-2">
+          <span class="badge b-brass">3. Chosen-plaintext</span>
+          <div class="text-sm font-bold c-primary">Обраний відкритий текст</div>
+          <p class="text-xs c-secondary">Зловмисник обирає будь-який M і отримує C. <em>Проста</em> (усі M до першого перехоплення) та <em>адаптивна</em> (вибір кожного наступного M за попередніми C).</p>
+        </div>
+        <div class="er-card p-4 space-y-2">
+          <span class="badge b-brass">4. Chosen-ciphertext</span>
+          <div class="text-sm font-bold c-primary">Обраний шифротекст</div>
+          <p class="text-xs c-secondary">Зловмисник подає обрані криптограми C і отримує їх розшифровані тексти M (також проста й адаптивна).</p>
+        </div>
+        <div class="er-card p-4 space-y-2" style="border-color: var(--crimson);">
+          <span class="badge b-crimson">5. Chosen-text</span>
+          <div class="text-sm font-bold c-primary">Обраний текст (Максимум)</div>
+          <p class="text-xs c-secondary">Найнебезпечніша атака (проста й адаптивна): спеціально підготовлені тексти типу <strong>«АБВГД…ЬЮЯ»</strong> миттєво розкривають підстановку.</p>
+        </div>
+      </div>
+
+      <!-- 7 Reconnaissance Items before Ciphertext-only Attack -->
+      <div class="er-card p-5 mb-4">
+        <div class="font-mono text-xs font-bold c-brass mb-2">7 пунктів попереднього збору інформації про відкритий текст (перед Ciphertext-only атакою):</div>
+        <div class="flex-wrap-gap text-xs">
+          <span class="er-inset px-3 py-1.5">1. Мова оригіналу</span>
+          <span class="er-inset px-3 py-1.5">2. Лінгвістичні особливості мови</span>
+          <span class="er-inset px-3 py-1.5">3. Очікувані слова, фрази та їх послідовність</span>
+          <span class="er-inset px-3 py-1.5">4. Приблизна довжина оригіналу</span>
+          <span class="er-inset px-3 py-1.5">5. Можливі методи шифрування</span>
+          <span class="er-inset px-3 py-1.5">6. Службова інформація (дата, контрольна сума, адреси)</span>
+          <span class="er-inset px-3 py-1.5">7. Апаратура шифрування</span>
+        </div>
+      </div>
+
+      <!-- INTERACTIVE LAB 1: SYMMETRIC ATTACK ORACLE & COMPUTATIONAL SECURITY CALCULATOR -->
+      <div id="lab-1" class="er-card er-card-strong p-6 space-y-5">
+        <div class="flex-between">
+          <div>
+            <span class="badge b-brass">Лабораторія 1 · Оракул атак (COA / KPA / Chosen-Text) &amp; Критерії безпеки</span>
+            <h3 class="text-xl font-extrabold c-primary mt-1">Інтерактивний криптоаналіз шифру заміни та калькулятор обчислювальної безпеки</h3>
+          </div>
+          <div class="flex-wrap-gap">
+            <button type="button" data-sym="coa" class="sym-btn btn btn-brass">1. Ciphertext-only (Частоти)</button>
+            <button type="button" data-sym="kpa" class="sym-btn btn">2. Known-plaintext</button>
+            <button type="button" data-sym="cta" class="sym-btn btn">5. Chosen-Text («АБВГД…ЬЮЯ»)</button>
+          </div>
+        </div>
+
+        <div class="grid-2">
+          <!-- Left: Live Cryptanalysis Oracle -->
+          <div class="er-inset p-4 space-y-3 font-mono text-xs">
+            <div id="symModeTitle" class="font-bold c-brass">Режим 1: Лише шифротекст (Ciphertext-only)</div>
+            <div class="p-3 rounded-lg" style="background: var(--bg-card-solid);">
+              <div class="c-muted" style="font-size:0.68rem;">Перехоплена криптограма C:</div>
+              <div id="symCipherOut" class="c-crimson font-bold mt-1" style="word-break:break-all;">—</div>
+            </div>
+            <div class="p-3 rounded-lg" style="background: var(--bg-card-solid);">
+              <div class="c-muted" style="font-size:0.68rem;">Результат криптоаналізу (відновлено літер: <strong id="symRecoveredPct" class="c-emerald">0%</strong>):</div>
+              <div id="symPlainOut" class="c-primary font-bold mt-1" style="word-break:break-all;">—</div>
+            </div>
+            <p id="symHint" class="text-xs c-secondary" style="font-family: 'Inter', sans-serif;"></p>
+          </div>
+
+          <!-- Right: 2 Criteria of Computational Security Calculator -->
+          <div class="er-inset p-4 space-y-3 text-xs">
+            <div class="font-mono font-bold c-emerald">Калькулятор 2 критеріїв обчислювальної безпеки:</div>
+
+            <div class="space-y-1 font-mono">
+              <div class="flex-between"><span>Довжина ключа (n): <strong id="secKeyLenVal" class="c-brass">64 біти</strong></span><span>Перебір: <strong id="secOpsVal">2⁶⁴</strong></span></div>
+              <input id="secKeyLenSlider" type="range" min="32" max="128" step="8" value="64" />
+            </div>
+
+            <div class="grid-2" style="gap:0.6rem;">
+              <div>
+                <label for="secInfoVal" class="font-mono c-muted block mb-1">Цінність даних ($):</label>
+                <input id="secInfoVal" type="number" min="10" max="100000000" value="50000" class="input-box" />
+              </div>
+              <div>
+                <label for="secLifeHours" class="font-mono c-muted block mb-1">Період життя (год):</label>
+                <input id="secLifeHours" type="number" min="1" max="100000" value="720" class="input-box" />
+              </div>
+            </div>
+
+            <div id="secVerdictBox" class="p-3 rounded-lg b-emerald font-semibold leading-relaxed"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== РОЗДІЛ ІІ. КЛАСИФІКАЦІЯ АТАК НА АСИМЕТРИЧНІ КРИПТОАЛГОРИТМИ ==================== -->
+    <section id="sec-02" class="section-block reveal">
+      <div class="section-header">
+        <div>
+          <div class="section-kicker">Розділ ІІ</div>
+          <h2 class="section-title">Класифікація атак на асиметричні криптоалгоритми</h2>
+        </div>
+        <span class="section-meta">Man-in-the-Middle (Рис. 8.1) &amp; 5 атак на RSA</span>
+      </div>
+
+      <!-- INTERACTIVE LAB 2A: MAN-IN-THE-MIDDLE SIMULATOR (FIG 8.1) -->
+      <div id="lab-2a" class="er-card er-card-strong p-6 space-y-5 mb-5">
+        <div class="flex-between">
+          <div>
+            <span class="badge b-crimson">Лабораторія 2А · Рис. 8.1 (Схема атаки Man-in-the-Middle)</span>
+            <h3 class="text-xl font-extrabold c-primary mt-1">Інтерактивний симулятор атаки «Посередництво» (А ↔ З ↔ В) та захисту PKI + ЕЦП</h3>
+          </div>
+          <div class="flex-wrap-gap">
+            <button id="mitmModeRaw" type="button" class="btn btn-crimson">Без захисту (4 ключі у З)</button>
+            <button id="mitmModePki" type="button" class="btn">Захист: PKI + Геш + ЕЦП</button>
+            <button id="mitmStepBtn" type="button" class="btn btn-brass">▶ Наступний етап</button>
+          </div>
+        </div>
+
+        <!-- Interactive SVG Fig 8.1 -->
+        <div class="er-inset p-4" style="overflow-x:auto;">
+          <svg viewBox="0 0 880 225" style="width:100%; min-width:680px; height:auto;" role="img" aria-label="Рис. 8.1 Схема атаки Man-in-Middle при обміні криптографічними ключами">
+            <!-- PKI / CA Banner (Lit when PKI is enabled) -->
+            <g id="mitmCaBox" opacity="0.25" style="transition: opacity 0.3s ease;">
+              <rect x="655" y="10" width="205" height="38" rx="10" fill="var(--emerald-bg)" stroke="var(--emerald)" stroke-width="2" />
+              <text x="757" y="34" text-anchor="middle" fill="var(--emerald)" font-family="JetBrains Mono" font-size="11" font-weight="800">🏛️ PKI Сертифікат + ЕЦП(H)</text>
+            </g>
+
+            <!-- Attacker Z (Top Center) -->
+            <rect id="mitmZRect" x="350" y="10" width="180" height="58" rx="12" fill="var(--crimson-bg)" stroke="var(--crimson)" stroke-width="2.2" />
+            <text x="440" y="35" text-anchor="middle" fill="var(--crimson-bright)" font-family="JetBrains Mono" font-size="13" font-weight="800">З (Зловмисник)</text>
+            <text id="mitmZKeys" x="440" y="55" text-anchor="middle" fill="var(--text-primary)" font-family="JetBrains Mono" font-size="9.5">Має: K_AB, K_ЗВ, K_BA, K_ЗА</text>
+
+            <!-- Party A (Left) -->
+            <rect x="24" y="128" width="170" height="72" rx="12" fill="var(--svg-surface-2)" stroke="var(--brass-bright)" stroke-width="2.2" />
+            <text x="109" y="156" text-anchor="middle" fill="var(--brass-bright)" font-family="JetBrains Mono" font-size="15" font-weight="800">Сторона А</text>
+            <text id="mitmASub" x="109" y="180" text-anchor="middle" fill="var(--text-secondary)" font-family="JetBrains Mono" font-size="10">Вважає, що має K_BA</text>
+
+            <!-- Party B (Right) -->
+            <rect x="686" y="128" width="170" height="72" rx="12" fill="var(--svg-surface-2)" stroke="var(--cyan)" stroke-width="2.2" />
+            <text x="771" y="156" text-anchor="middle" fill="var(--cyan)" font-family="JetBrains Mono" font-size="15" font-weight="800">Сторона В</text>
+            <text id="mitmBSub" x="771" y="180" text-anchor="middle" fill="var(--text-secondary)" font-family="JetBrains Mono" font-size="10">Вважає, що має K_AB</text>
+
+            <!-- 4 Key Exchange Paths matching Fig. 8.1 -->
+            <!-- A -> Z (K_AB) -->
+            <polyline points="194,144 395,144 395,68" fill="none" stroke="var(--brass-bright)" stroke-width="2.2" class="stream-fast" />
+            <rect x="248" y="112" width="64" height="24" rx="6" fill="var(--svg-surface)" stroke="var(--brass)" />
+            <text x="280" y="128" text-anchor="middle" fill="var(--brass-bright)" font-family="JetBrains Mono" font-size="10.5" font-weight="800">K_AB</text>
+
+            <!-- Z -> A (K_ЗА) -->
+            <polyline points="420,68 420,182 194,182" fill="none" stroke="var(--crimson)" stroke-width="2.2" class="stream-fast" />
+            <rect x="248" y="190" width="64" height="24" rx="6" fill="var(--crimson-bg)" stroke="var(--crimson)" />
+            <text x="280" y="206" text-anchor="middle" fill="var(--crimson-bright)" font-family="JetBrains Mono" font-size="10.5" font-weight="800">K_ЗА</text>
+
+            <!-- Z -> B (K_ЗВ) -->
+            <polyline points="460,68 460,144 686,144" fill="none" stroke="var(--crimson)" stroke-width="2.2" class="stream-fast" />
+            <rect x="568" y="112" width="64" height="24" rx="6" fill="var(--crimson-bg)" stroke="var(--crimson)" />
+            <text x="600" y="128" text-anchor="middle" fill="var(--crimson-bright)" font-family="JetBrains Mono" font-size="10.5" font-weight="800">K_ЗВ</text>
+
+            <!-- B -> Z (K_BA) -->
+            <polyline points="686,182 485,182 485,68" fill="none" stroke="var(--cyan)" stroke-width="2.2" class="stream-fast" />
+            <rect x="568" y="190" width="64" height="24" rx="6" fill="var(--svg-surface)" stroke="var(--cyan)" />
+            <text x="600" y="206" text-anchor="middle" fill="var(--cyan)" font-family="JetBrains Mono" font-size="10.5" font-weight="800">K_BA</text>
+          </svg>
+        </div>
+
+        <div id="mitmStepDesc" class="p-4 rounded-xl b-crimson text-xs sm:text-sm font-medium leading-relaxed"></div>
+      </div>
+
+      <!-- 5 Specific Attacks on RSA -->
+      <div class="grid-3 mb-4">
+        <div class="er-card p-5 space-y-2">
+          <span class="badge b-brass">Атака RSA #1</span>
+          <h3 class="text-base font-extrabold c-primary">Близькі значення p і q</h3>
+          <p class="text-xs c-secondary">Якщо <span class="font-mono">x = (p+q)/2</span>, <span class="font-mono">y = (p−q)/2</span>, то <span class="font-mono c-brass font-bold">n = x² − y²</span>. Коли <em>p</em> і <em>q</em> близькі, <em>y</em> мале, і перебір <em>x</em> від ⌈√n⌉ миттєво розкладає модуль <em>n</em>.</p>
+        </div>
+
+        <div class="er-card p-5 space-y-2">
+          <span class="badge b-crimson">Атака RSA #2</span>
+          <h3 class="text-base font-extrabold c-primary">З вибраним шифротекстом</h3>
+          <p class="text-xs c-secondary">Для <span class="font-mono">C = Eₑ(M)</span> беруть <span class="font-mono">r &lt; n</span>, <span class="font-mono">x = rᵉ mod n</span>, <span class="font-mono">y = xC mod n</span>, <span class="font-mono">t = r⁻¹ mod n</span>. Просять підписати <span class="font-mono">u = yᵈ mod n</span>, тоді <span class="font-mono c-crimson font-bold">tu mod n = M</span>. <strong>Захист:</strong> 1) різні ключі для шифрування та ЕЦП; 2) підписувати лише геш-образ.</p>
+        </div>
+
+        <div class="er-card p-5 space-y-2">
+          <span class="badge b-cyan">Атака RSA #3</span>
+          <h3 class="text-base font-extrabold c-primary">Атака на електронний підпис</h3>
+          <p class="text-xs c-secondary">Через мультиплікативність RSA: якщо <span class="font-mono">M = M₁·M₂ mod n</span>, і власник підписав окремо <span class="font-mono">M₁</span> та <span class="font-mono">M₂</span>, то підпис для <span class="font-mono">M</span> обчислюється як <span class="font-mono c-cyan font-bold">Mᵈ ≡ (M₁ᵈ mod n)(M₂ᵈ mod n)</span>.</p>
+        </div>
+
+        <div class="er-card p-5 space-y-2">
+          <span class="badge b-brass">Атака RSA #4</span>
+          <h3 class="text-base font-extrabold c-primary">Атака на спільний модуль n</h3>
+          <p class="text-xs c-secondary">Небезпечно роздавати групі користувачів спільний модуль <span class="font-mono">n</span> із різними ключами: якщо однакове повідомлення зашифрують на взаємно простих <span class="font-mono">e₁</span> і <span class="font-mono">e₂</span>, відкритий текст відновлюється без приватного ключа.</p>
+        </div>
+
+        <div class="er-card p-5 space-y-2" style="grid-column: span 2;">
+          <span class="badge b-emerald">Атака RSA #5 · Приклад із лекції</span>
+          <h3 class="text-base font-extrabold c-primary">Дешифрування ітераціями (повторне шифрування на публічному ключі)</h3>
+          <p class="text-xs c-secondary">
+            Приклад: <span class="font-mono">p = 3, q = 11, n = 33, e = 7, d = 3, m = 02</span>. Шифрограма: <span class="font-mono c-brass font-bold">C = 2⁷ mod 33 = 29</span>. Повторно шифруємо на публічному ключі <span class="font-mono">(7, 33)</span>: 1-ша ітерація <span class="font-mono">C₁ = 29⁷ mod 33 = 17</span>; 2-га <span class="font-mono">C₂ = 17⁷ mod 33 = 8</span>; 3-тя <span class="font-mono c-emerald font-bold">C₃ = 8⁷ mod 33 = 2 = m</span>!
+          </p>
+        </div>
+      </div>
+
+      <!-- INTERACTIVE LAB 2B: LIVE BIGINT RSA ATTACKS CALCULATOR -->
+      <div id="lab-2b" class="er-card er-card-strong p-6 space-y-5">
+        <div class="flex-between">
+          <div>
+            <span class="badge b-brass">Лабораторія 2Б · Живий калькулятор атак на RSA (BigInt)</span>
+            <h3 class="text-xl font-extrabold c-primary mt-1">Інтерактивна перевірка математичних атак на RSA</h3>
+          </div>
+          <div class="flex-wrap-gap">
+            <button type="button" data-rsatk="iter" class="rsatk-btn btn btn-brass">1. Ітераційне дешифрування (p=3, q=11)</button>
+            <button type="button" data-rsatk="fermat" class="rsatk-btn btn">2. Близькі p і q (n = x² − y²)</button>
+            <button type="button" data-rsatk="cca" class="rsatk-btn btn">3. Вибраний шифротекст (y = xC)</button>
+          </div>
+        </div>
+
+        <!-- Panel 1: Iterative Decryption -->
+        <div id="rsaAtkPanelIter" class="er-inset p-4 space-y-3 font-mono text-xs">
+          <div class="flex-between">
+            <span>Параметри лекції: <strong>p = 3, q = 11 → n = 33, e = 7, d = 3</strong></span>
+            <div class="flex-wrap-gap">
+              <label for="iterMInput">Повідомлення m ∈ [2..31]:</label>
+              <input id="iterMInput" type="number" min="2" max="31" value="2" class="input-box" style="width:5rem;" />
+            </div>
+          </div>
+          <div id="iterStepsOut" class="p-3 rounded-lg space-y-1" style="background: var(--bg-card-solid);"></div>
+        </div>
+
+        <!-- Panel 2: Close Primes Fermat Factorization -->
+        <div id="rsaAtkPanelFermat" class="er-inset p-4 space-y-3 font-mono text-xs hidden">
+          <div class="flex-between">
+            <span>Факторизація через <strong>n = x² − y²</strong> (близькі прості p і q):</span>
+            <div class="flex-wrap-gap">
+              <label for="fermatNInput">Складене n = p·q:</label>
+              <input id="fermatNInput" type="number" min="15" max="99999999" value="10403" class="input-box" style="width:7.5rem;" />
+            </div>
+          </div>
+          <div id="fermatOut" class="p-3 rounded-lg space-y-1" style="background: var(--bg-card-solid);"></div>
+        </div>
+
+        <!-- Panel 3: Chosen-Ciphertext Blinding Attack -->
+        <div id="rsaAtkPanelCca" class="er-inset p-4 space-y-3 font-mono text-xs hidden">
+          <div class="flex-between">
+            <span>Атака з вибраним шифротекстом (<strong>n = 77, e = 13, d = 37</strong>):</span>
+            <div class="flex-wrap-gap">
+              <label for="ccaMInput">Секрет M:</label>
+              <input id="ccaMInput" type="number" min="2" max="75" value="19" class="input-box" style="width:4.5rem;" />
+              <label for="ccaRInput">Випадкове r:</label>
+              <input id="ccaRInput" type="number" min="2" max="75" value="3" class="input-box" style="width:4.5rem;" />
+            </div>
+          </div>
+          <div id="ccaOut" class="p-3 rounded-lg space-y-1" style="background: var(--bg-card-solid);"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== РОЗДІЛ ІІІ. ДИФЕРЕНЦІАЛЬНИЙ КРИПТОАНАЛІЗ ТА DFA ==================== -->
+    <section id="sec-03" class="section-block reveal">
+      <div class="section-header">
+        <div>
+          <div class="section-kicker">Розділ ІІІ</div>
+          <h2 class="section-title">Диференціальний криптоаналіз та атака на основі відмов (DFA)</h2>
+        </div>
+        <span class="section-meta">Е. Біхам і А. Шамір (1990) · Bellcore DFA (1996)</span>
+      </div>
+
+      <!-- Classical Differential vs DFA Bellcore -->
+      <div class="grid-2 mb-4">
+        <div class="er-card p-6 space-y-3 border-t-4" style="border-top-color: var(--cyan);">
+          <div class="flex-between">
+            <span class="badge b-cyan">Біхам і Шамір · 1990 р.</span>
+            <span class="font-mono text-xs c-muted">ΔX = X₁ ⊕ X₂ → ΔY</span>
+          </div>
+          <h3 class="text-lg font-extrabold c-primary">Класичний диференціальний криптоаналіз</h3>
+          <p class="text-xs sm:text-sm c-secondary">
+            Атака на симетричні криптосистеми (зокрема сітку Фейстеля), що використовує статистичні властивості S-блоків для знаходження підключів раундів. Обираються пари відкритих текстів із фіксованою XOR-відмінністю <span class="font-mono c-cyan font-bold">ΔX</span>, після чого аналізуються відмінності виходів <span class="font-mono c-brass font-bold">ΔY</span>.
+          </p>
+          <p class="text-xs c-secondary">
+            Якщо для багатьох пар із різницею <span class="font-mono">ΔX</span> на конкретному підключі стабільно з'являється різниця <span class="font-mono">ΔY</span>, підключ визначається з високою ймовірністю. Загальна ймовірність дорівнює <strong class="c-primary">добутку ймовірностей незалежних раундів</strong>. Використовується при проєктуванні S-блоків і виборі числа раундів.
+          </p>
+        </div>
+
+        <div class="er-card p-6 space-y-3 border-t-4" style="border-top-color: var(--crimson);">
+          <div class="flex-between">
+            <span class="badge b-crimson">Bellcore · Вересень 1996 р.</span>
+            <span class="font-mono text-xs c-crimson font-bold">&lt; 200 шифротекстів!</span>
+          </div>
+          <h3 class="text-lg font-extrabold c-primary">Диференціальний криптоаналіз на основі відмов (DFA)</h3>
+          <p class="text-xs sm:text-sm c-secondary">
+            Атака на портативне обладнання (<strong class="c-primary">Smart Card, PCMCIA, Clipper / Fortezza</strong> з захистом TEMPEST): криптоаналітик піддає пристрій радіоактивному або електромагнітному опроміненню, викликаючи штучну <strong class="c-crimson">інверсію 1 біта</strong> у регістрі на проміжному циклі (наприклад, на <strong class="c-primary">16-му циклі DES</strong> у правій половині до заключної перестановки).
+          </p>
+          <p class="text-xs c-secondary">
+            Порівняння правильного <em>C</em> і спотвореного <em>C*</em> шифротекстів виявляє активні S-блоки та розкриває <strong class="c-crimson">6 бітів підключа</strong> на кожен S-блок менш ніж за <strong>200 шифротекстів</strong>. Далі 48-бітний підключ доповнюється до 56-бітного ключа DES перебором лише <span class="font-mono c-brass font-bold">2⁸ = 256</span> кандидатів! Ламає навіть <strong>3DES EDE на 3 ключах</strong>, шифри <strong>IDEA, RC5, FEAL</strong>, а в <strong>Khufu, Khafre, Blowfish</strong> розкриває навіть секретні S-блоки та засекречені алгоритми (Fortezza АНБ США).
+          </p>
+        </div>
+      </div>
+
+      <!-- INTERACTIVE LAB 3: S-BOX DIFFERENCE DISTRIBUTION TABLE (DDT) & DFA FAULT INJECTOR -->
+      <div id="lab-3" class="er-card er-card-strong p-6 space-y-5">
+        <div class="flex-between">
+          <div>
+            <span class="badge b-cyan">Лабораторія 3 · Таблиця розподілу різниць (DDT) &amp; Симулятор збою Bellcore DFA</span>
+            <h3 class="text-xl font-extrabold c-primary mt-1">Диференціальний аналіз S-блоку (ΔX → ΔY) та ін'єкція збою на 16-му раунді DES</h3>
+          </div>
+          <div class="flex-wrap-gap">
+            <button type="button" id="dfaInjectBtn" class="btn btn-crimson">☢️ Викликати інверсію біта (16-й цикл DES)</button>
+          </div>
+        </div>
+
+        <div class="grid-2">
+          <!-- Left: Real 4-bit S-box Difference Distribution Table (DDT) -->
+          <div class="er-inset p-4 space-y-3">
+            <div class="flex-between font-mono text-xs">
+              <span class="font-bold c-cyan">Таблиця розподілу різниць S-блоку (ΔX → ΔY):</span>
+              <div class="flex-wrap-gap">
+                <label for="ddtDxSelect">Вхідна ΔX:</label>
+                <select id="ddtDxSelect" class="select-box" style="width:5.5rem; padding:0.25rem 0.5rem;"></select>
+              </div>
+            </div>
+            <div class="table-wrap">
+              <table id="ddtTable" class="data-tbl"></table>
+            </div>
+            <p id="ddtExplain" class="text-xs c-secondary"></p>
+          </div>
+
+          <!-- Right: DFA Fault Injection Panel -->
+          <div class="er-inset p-4 space-y-3 font-mono text-xs">
+            <div class="flex-between">
+              <span class="font-bold c-crimson">Панель апаратної атаки Bellcore DFA (16-й раунд DES):</span>
+              <span id="dfaSampleCount" class="badge b-brass">Зібрано пар (C, C*): 0 / 200</span>
+            </div>
+
+            <div class="p-3 rounded-lg space-y-1.5" style="background: var(--bg-card-solid);">
+              <div>Еталонний шифротекст C: <strong class="c-emerald">0x85E813540F0AB405</strong></div>
+              <div>Спотворений збоєм C*: <strong id="dfaCorruptHex" class="c-crimson">0x85E813540F0AB405 (без збою)</strong></div>
+              <div>XOR-різниця ΔC = C ⊕ C*: <strong id="dfaXorHex" class="c-brass">0x0000000000000000</strong></div>
+            </div>
+
+            <div class="space-y-1">
+              <div class="flex-between">
+                <span>Залишковий простір ключа DES:</span>
+                <strong id="dfaKeySpace" class="c-crimson">2⁵⁶ (7.2 × 10¹⁶ кандидатів)</strong>
+              </div>
+              <div class="meter-track">
+                <div id="dfaKeyBar" class="meter-fill" style="width:100%; background: var(--crimson);"></div>
+              </div>
+            </div>
+
+            <p id="dfaVerdict" class="text-xs c-secondary" style="font-family:'Inter',sans-serif;">
+              Натисніть кнопку <strong>«Викликати інверсію біта»</strong>, щоб зімітувати радіаційний/ЕМ-імпульс на 16-му циклі DES та звузити пошук 56-бітного ключа до <strong>2⁸ = 256</strong> варіантів!
+            </p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== РОЗДІЛ ІV. ЛІНІЙНИЙ КРИПТОАНАЛІЗ ==================== -->
+    <section id="sec-04" class="section-block reveal">
+      <div class="section-header">
+        <div>
+          <div class="section-kicker">Розділ ІV</div>
+          <h2 class="section-title">Лінійний криптоаналіз (Міцуру Мацуї)</h2>
+        </div>
+        <span class="section-meta">FEAL → DES · 2⁴³ блоків · 12 станцій HP 9735 за 50 днів</span>
+      </div>
+
+      <!-- Theory + Comparative SVG -->
+      <div class="grid-2 mb-4">
+        <div class="er-card p-6 space-y-3 border-t-4" style="border-top-color: var(--emerald);">
+          <div class="flex-between">
+            <span class="badge b-emerald">Лінійні наближення</span>
+            <span class="font-mono text-xs c-brass font-bold">Ймовірність p ≠ 1/2</span>
+          </div>
+          <p class="text-xs sm:text-sm c-secondary">
+            Вперше застосований для атаки блокового шифру <strong class="c-primary">FEAL</strong>, а пізніше — <strong class="c-primary">DES</strong>. Метод будує лінійне рівняння: виконується <span class="font-mono">XOR</span> над деякими бітами відкритого тексту <span class="font-mono">Pᵢ</span> та шифротексту <span class="font-mono">Cⱼ</span>, що дорівнює сумі <span class="font-mono">XOR</span> бітів ключа <span class="font-mono">Kₗ</span> із ймовірністю <strong class="font-mono c-emerald">p ≠ 1/2</strong>:
+          </p>
+          <div class="er-inset p-3.5 font-mono text-center text-xs sm:text-sm font-extrabold c-primary">
+            (P<sub>i₁</sub> ⊕ … ⊕ P<sub>iₐ</sub>) ⊕ (C<sub>j₁</sub> ⊕ … ⊕ C<sub>jᵦ</sub>) = K<sub>l₁</sub> ⊕ … ⊕ K<sub>l꜀</sub> &nbsp;(p ≠ 1/2)
+          </div>
+          <p class="text-xs c-secondary">
+            Успіх сильно залежить від структури S-блоків: виявилося, що <strong class="c-crimson">S-блоки DES не оптимізовані проти лінійного криптоаналізу</strong> (розробники або не знали про цей метод, або зосередилися лише на захисті від диференціального аналізу).
+          </p>
+        </div>
+
+        <!-- Custom Animated SVG: Differential vs Linear Cryptanalysis -->
+        <div class="er-card p-5">
+          <div class="flex-between text-xs font-mono c-muted mb-2">
+            <span class="font-bold c-emerald">ПОРІВНЯННЯ: ДИФЕРЕНЦІАЛЬНИЙ VS ЛІНІЙНИЙ КРИПТОАНАЛІЗ</span>
+          </div>
+          <svg viewBox="0 0 500 230" style="width:100%; height:auto;" role="img" aria-label="Порівняльна схема диференціального та лінійного криптоаналізу">
+            <!-- Top Half: Differential -->
+            <rect x="10" y="10" width="480" height="96" rx="12" fill="var(--svg-surface)" stroke="var(--cyan)" stroke-width="1.8" />
+            <text x="24" y="31" fill="var(--cyan)" font-family="JetBrains Mono" font-size="10.5" font-weight="800">ДИФЕРЕНЦІАЛЬНИЙ (Chosen-Plaintext · Пари з різницею ΔX)</text>
+
+            <rect x="24" y="44" width="110" height="46" rx="8" fill="var(--svg-surface-2)" stroke="var(--cyan)" />
+            <text x="79" y="64" text-anchor="middle" fill="var(--svg-ink)" font-family="JetBrains Mono" font-size="10" font-weight="700">M₁ ⊕ M₂ = ΔX</text>
+            <text x="79" y="80" text-anchor="middle" fill="var(--cyan)" font-family="JetBrains Mono" font-size="8.5">Фіксована різн.</text>
+
+            <line x1="134" y1="67" x2="195" y2="67" stroke="var(--cyan)" stroke-width="2" class="stream-fast" />
+            <rect x="195" y="44" width="110" height="46" rx="8" fill="var(--brass-bg)" stroke="var(--brass-bright)" />
+            <text x="250" y="71" text-anchor="middle" fill="var(--brass-bright)" font-family="JetBrains Mono" font-size="11" font-weight="800">S-блоки (Kᵢ)</text>
+
+            <line x1="305" y1="67" x2="365" y2="67" stroke="var(--cyan)" stroke-width="2" class="stream-fast" />
+            <rect x="365" y="44" width="110" height="46" rx="8" fill="var(--emerald-bg)" stroke="var(--emerald)" />
+            <text x="420" y="64" text-anchor="middle" fill="var(--emerald)" font-family="JetBrains Mono" font-size="10" font-weight="800">C₁ ⊕ C₂ = ΔY</text>
+            <text x="420" y="80" text-anchor="middle" fill="var(--text-primary)" font-family="JetBrains Mono" font-size="8.5">Макс. ймовірн.</text>
+
+            <!-- Bottom Half: Linear -->
+            <rect x="10" y="122" width="480" height="98" rx="12" fill="var(--svg-surface)" stroke="var(--emerald)" stroke-width="1.8" />
+            <text x="24" y="143" fill="var(--emerald)" font-family="JetBrains Mono" font-size="10.5" font-weight="800">ЛІНІЙНИЙ (Known-Plaintext · Відхилення ймовірності |p − 1/2|)</text>
+
+            <rect x="24" y="156" width="124" height="48" rx="8" fill="var(--svg-surface-2)" stroke="var(--emerald)" />
+            <text x="86" y="177" text-anchor="middle" fill="var(--svg-ink)" font-family="JetBrains Mono" font-size="10" font-weight="700">Біти Pᵢ та Cⱼ</text>
+            <text x="86" y="193" text-anchor="middle" fill="var(--emerald)" font-family="JetBrains Mono" font-size="8.5">2⁴³ відкритих текстів</text>
+
+            <line x1="148" y1="180" x2="205" y2="180" stroke="var(--emerald)" stroke-width="2" class="stream-fast" />
+            <rect x="205" y="156" width="120" height="48" rx="8" fill="var(--brass-bg)" stroke="var(--brass-bright)" />
+            <text x="265" y="177" text-anchor="middle" fill="var(--brass-bright)" font-family="JetBrains Mono" font-size="10.5" font-weight="800">ΣPᵢ ⊕ ΣCⱼ = ΣKₗ</text>
+            <text x="265" y="193" text-anchor="middle" fill="var(--text-primary)" font-family="JetBrains Mono" font-size="8.5">p ≠ 0.5 (Зсув)</text>
+
+            <line x1="325" y1="180" x2="375" y2="180" stroke="var(--emerald)" stroke-width="2" class="stream-fast" />
+            <rect x="375" y="156" width="100" height="48" rx="8" fill="var(--crimson-bg)" stroke="var(--crimson)" />
+            <text x="425" y="177" text-anchor="middle" fill="var(--crimson-bright)" font-family="JetBrains Mono" font-size="10" font-weight="800">12 + 13 + 30</text>
+            <text x="425" y="193" text-anchor="middle" fill="var(--text-primary)" font-family="JetBrains Mono" font-size="8.5">= 55/56 біт K</text>
+          </svg>
+        </div>
+      </div>
+
+      <!-- INTERACTIVE LAB 4: LINEAR CRYPTANALYSIS BIAS DETECTOR & 56-BIT DES KEY BREAKDOWN -->
+      <div id="lab-4" class="er-card er-card-strong p-6 space-y-5">
+        <div class="flex-between">
+          <div>
+            <span class="badge b-emerald">Лабораторія 4 · Лінійний детектор біта ключа &amp; Розбиття атаки на 16-раундовий DES</span>
+            <h3 class="text-xl font-extrabold c-primary mt-1">Калькулятор обсягу текстів N ≈ |p − 1/2|⁻² та анатомія злому 56-бітного ключа DES</h3>
+          </div>
+        </div>
+
+        <div class="grid-2">
+          <!-- Left: Probability Bias Simulator -->
+          <div class="er-inset p-4 space-y-3 font-mono text-xs">
+            <div class="flex-between">
+              <span class="font-bold c-emerald">Ймовірність лінійного рівняння p:</span>
+              <strong id="linProbDisp" class="c-brass text-sm">p = 0.62 (|p − 1/2| = 0.12)</strong>
+            </div>
+            <input id="linProbSlider" type="range" min="50" max="85" value="62" />
+
+            <div class="p-3 rounded-lg space-y-1.5" style="background: var(--bg-card-solid);">
+              <div>Необхідна кількість пар (P, C): <strong id="linSamplesNeeded" class="c-cyan">~69 текстів</strong></div>
+              <div>Впевненість визначення суми бітів ключа ΣKₗ: <strong id="linConfidence" class="c-emerald">99.4%</strong></div>
+            </div>
+            <p id="linBiasNote" class="text-xs c-secondary" style="font-family:'Inter',sans-serif;"></p>
+          </div>
+
+          <!-- Right: 56-bit DES Key Breakdown (12 + 13 + 30) -->
+          <div class="er-inset p-4 space-y-3 font-mono text-xs">
+            <div class="flex-between">
+              <span class="font-bold c-brass">Розбиття 56-бітного ключа DES (2⁴³ текстів · 50 днів на 12 HP 9735):</span>
+            </div>
+
+            <!-- Stacked Visual Bar -->
+            <div style="display:flex; height:1.6rem; border-radius:0.55rem; overflow:hidden; border:1px solid var(--border-subtle); font-size:0.68rem; font-weight:800;">
+              <div style="width:22%; background:var(--cyan); color:#051018; display:flex; align-items:center; justify-content:center;">12 біт</div>
+              <div style="width:24%; background:var(--emerald); color:#fff; display:flex; align-items:center; justify-content:center;">13 біт</div>
+              <div style="width:54%; background:var(--brass); color:#fff; display:flex; align-items:center; justify-content:center;">30 біт (Brute Force)</div>
+            </div>
+
+            <div class="space-y-1.5 text-xs" style="font-family:'Inter',sans-serif;">
+              <div>• <strong class="c-cyan font-mono">12 бітів ключа:</strong> отримуються паралельним запуском лінійного аналізу <span class="font-mono">2¹²</span> разів із вибором за найбільшою ймовірністю.</div>
+              <div>• <strong class="c-emerald font-mono">13 бітів ключа:</strong> отримуються при зміні напряму (аналіз шифротексту та розшифрування замість шифрування).</div>
+              <div>• <strong class="c-brass font-mono">Решта 30 бітів:</strong> знаходяться «грубою силою» (повним перебиранням <span class="font-mono">2³⁰</span> варіантів) за 50 днів на 12 робочих станціях HP 9735.</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== АНІМОВАНИЙ РОЗБІР ==================== -->
+    <section id="sec-anim" class="tzs-section reveal">
+      <div class="tzs-head">
+        <span class="tzs-kicker">Анімований розбір</span>
+        <h2 class="tzs-title">Повний перебір ключів: гонка проти часу</h2>
+        <p class="tzs-lead">Чотири ключі різної довжини атакують з однаковою швидкістю 10¹² спроб за секунду. Обчислювальна безпека — це коли середній час перебору перевищує строк життя секрету.</p>
+      </div>
+      <div class="tzs-root" data-tzs="12"><p class="tzs-lead">Завантаження анімації…</p></div>
+    </section>
+
+    <!-- ==================== СЕКЦІЯ «ПРОСТОЮ МОВОЮ» (8 КАРТОК) ==================== -->
+    <section id="sec-plain" class="section-block reveal">
+      <div class="section-header">
+        <div>
+          <div class="section-kicker">На зрозумілість</div>
+          <h2 class="section-title">Простою мовою (8 карток-аналогій криптоаналізу)</h2>
+        </div>
+        <span class="section-meta">Клікніть по картці для пояснення</span>
+      </div>
+      <div id="plainGrid" class="grid-4"></div>
+    </section>
+
+    <!-- ==================== ІНТЕРАКТИВНИЙ ТЕСТ САМОКОНТРОЛЮ (6 ЗАПИТАНЬ) ==================== -->
+    <section id="sec-quiz" class="section-block reveal">
+      <div class="er-card er-card-strong p-6 space-y-5">
+        <div class="flex-between pb-3" style="border-bottom:1px solid var(--border-subtle);">
+          <div>
+            <div class="section-kicker">Перевірка знань</div>
+            <h2 class="section-title">Інтерактивний тест самоконтролю (6 запитань)</h2>
+          </div>
+          <div class="flex-wrap-gap">
+            <span id="quizScore" class="badge b-brass">Бали: 0 / 6</span>
+            <button id="quizReset" type="button" class="btn">↺ Пройти ще раз</button>
+          </div>
+        </div>
+
+        <div class="meter-track">
+          <div id="quizProgress" class="meter-fill" style="width:0%; background: linear-gradient(90deg, var(--brass-bright), var(--crimson), var(--emerald));"></div>
+        </div>
+
+        <div id="quizList" class="space-y-4"></div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- FOOTER -->
+  <footer style="border-top:1px solid var(--border-subtle); background: var(--bg-elevated); padding: 1.75rem 0;">
+    <div class="container flex-between text-xs font-mono c-muted">
+      <div>Дисципліна: <strong class="c-primary">Технології захисту інформації</strong> · Лекція №12 (Пара №22)</div>
+      <div>Викладач: <strong class="c-brass">Микола Пошивак</strong> · Основні види атак, принципи криптоаналізу</div>
+    </div>
+  </footer>
+
+  <!-- ==================== VANILLA JAVASCRIPT (REAL CRYPTOANALYSIS ENGINES) ==================== -->
+  <script>
+    document.addEventListener('DOMContentLoaded', () => {
+      try {
+        /* 1. DARK / LIGHT THEME SWITCHER (localStorage) */
+        const htmlEl = document.documentElement;
+        const themeToggle = document.getElementById('themeToggle');
+        const themeKnob = document.getElementById('themeKnob');
+
+        function applyTheme(mode) {
+          htmlEl.setAttribute('data-theme', mode);
+          if (mode === 'light') {
+            themeKnob.style.transform = 'translateX(1.5rem)';
+            themeKnob.textContent = '☀';
+          } else {
+            themeKnob.style.transform = 'translateX(0rem)';
+            themeKnob.textContent = '☾';
+          }
+          try { localStorage.setItem('tzi_lec12_theme', mode); } catch (_) {}
+        }
+
+        let savedTheme = 'dark';
+        try { savedTheme = localStorage.getItem('tzi_lec12_theme') || 'dark'; } catch (_) {}
+        applyTheme(savedTheme);
+
+        themeToggle.addEventListener('click', () => {
+          applyTheme(htmlEl.getAttribute('data-theme') === 'light' ? 'dark' : 'light');
+        });
+
+        /* 2. READING PROGRESS & MOBILE MENU */
+        const progressEl = document.getElementById('readingProgress');
+        window.addEventListener('scroll', () => {
+          const st = window.scrollY;
+          const dh = document.documentElement.scrollHeight - window.innerHeight;
+          progressEl.style.width = (dh > 0 ? Math.min(100, (st / dh) * 100) : 0) + '%';
+        }, { passive: true });
+
+        const mobileBtn = document.getElementById('mobileMenuBtn');
+        const mobileMenu = document.getElementById('mobileMenu');
+        mobileBtn.addEventListener('click', () => mobileMenu.classList.toggle('open'));
+        document.querySelectorAll('.mob-item').forEach(a => {
+          a.addEventListener('click', () => mobileMenu.classList.remove('open'));
+        });
+
+        /* 3. SCROLL REVEAL & SCROLLSPY */
+        const revealObs = new IntersectionObserver(entries => {
+          entries.forEach(e => { if (e.isIntersecting) e.target.classList.add('visible'); });
+        }, { threshold: 0.06 });
+        document.querySelectorAll('.reveal').forEach(el => revealObs.observe(el));
+
+        const navLinks = document.querySelectorAll('.nav-link');
+        const spyIds = ['sec-intro', 'sec-01', 'sec-02', 'sec-03', 'sec-04', 'sec-plain', 'sec-quiz'];
+        const spyObs = new IntersectionObserver(entries => {
+          entries.forEach(e => {
+            if (e.isIntersecting) {
+              navLinks.forEach(l => l.classList.remove('active'));
+              const active = document.querySelector(`.nav-link[href="#${e.target.id}"]`);
+              if (active) active.classList.add('active');
+            }
+          });
+        }, { rootMargin: '-28% 0px -58% 0px' });
+        spyIds.forEach(id => { const el = document.getElementById(id); if (el) spyObs.observe(el); });
+
+        /* ==================== LAB 1: SYMMETRIC ATTACK ORACLE & SECURITY CALCULATOR ==================== */
+        const ALPHABET = 'АБВГҐДЕЄЖЗИІЇЙКЛМНОПРСТУФХЦЧШЩЬЮЯ';
+        const KEY_PERM = 'КРИПТОАНАЛІЗБВГҐДЕЄЖЙМСУФХЦЧШЩЬЮЯ'; // 33-char substitution
+        const SAMPLE_PLAIN = 'БЕЗПЕКА ІНФОРМАЦІЇ ТА ЗАХИСТ ДАНИХ В МЕРЕЖАХ';
+
+        function encryptSub(txt) {
+          return txt.split('').map(ch => {
+            const idx = ALPHABET.indexOf(ch);
+            return idx >= 0 ? KEY_PERM[idx] : ch;
+          }).join('');
+        }
+        const SAMPLE_CIPHER = encryptSub(SAMPLE_PLAIN);
+
+        function renderSymOracle(mode) {
+          const title = document.getElementById('symModeTitle');
+          const cOut = document.getElementById('symCipherOut');
+          const pOut = document.getElementById('symPlainOut');
+          const pctEl = document.getElementById('symRecoveredPct');
+          const hint = document.getElementById('symHint');
+
+          if (mode === 'coa') {
+            title.textContent = '1. Ciphertext-only (Лише шифротекст + частотний аналіз)';
+            cOut.textContent = SAMPLE_CIPHER;
+            // Only the 3 most frequent letters ('А', 'И', 'Е') guessed statistically
+            const guessed = new Set(['А', 'И', 'Е']);
+            pOut.textContent = SAMPLE_PLAIN.split('').map(ch => (ch === ' ' || guessed.has(ch)) ? ch : '·').join('');
+            pctEl.textContent = '18%';
+            hint.textContent = 'Маючи лише шифротекст, аналітик спирається на частоту найпопулярніших літер мови (А, И, Е) та 7 розвідувальних ознак формату.';
+          } else if (mode === 'kpa') {
+            title.textContent = '2. Known-plaintext (Відомий фрагмент «БЕЗПЕКА ІНФОРМАЦІЇ»)';
+            cOut.textContent = SAMPLE_CIPHER;
+            const knownChars = new Set('БЕЗПЕКА ІНФОРМАЦІЇ'.split(''));
+            pOut.textContent = SAMPLE_PLAIN.split('').map(ch => (ch === ' ' || knownChars.has(ch)) ? ch : '·').join('');
+            pctEl.textContent = '64%';
+            hint.textContent = 'Знання типового заголовка «БЕЗПЕКА ІНФОРМАЦІЇ» миттєво відкриває 11 літер абетки та дозволяє прочитати більшу частину решти криптограми!';
+          } else {
+            title.textContent = '5. Chosen-Text (Оракул шифрує рядок «АБВГҐДЕЄЖЗИІЇЙКЛМНОПРСТУФХЦЧШЩЬЮЯ»)';
+            cOut.textContent = `Вхід: "${ALPHABET}" ➔ Вихід: "${KEY_PERM}"`;
+            pOut.textContent = SAMPLE_PLAIN;
+            pctEl.textContent = '100% (ПОВНИЙ ЗЛАМ!)';
+            hint.textContent = 'Як зазначено в лекції: можливість зашифрувати рядок «АБВГД…ЬЮЯ» миттєво відновлює всю таблицю ключа та розкриває будь-який текст!';
+          }
+        }
+
+        document.querySelectorAll('.sym-btn').forEach(btn => {
+          btn.addEventListener('click', () => {
+            document.querySelectorAll('.sym-btn').forEach(b => b.classList.remove('btn-brass'));
+            btn.classList.add('btn-brass');
+            renderSymOracle(btn.dataset.sym);
+          });
+        });
+        renderSymOracle('coa');
+
+        // 2 Criteria of Computational Security Calculator
+        const secKeySlider = document.getElementById('secKeyLenSlider');
+        const secInfoVal = document.getElementById('secInfoVal');
+        const secLifeHours = document.getElementById('secLifeHours');
+
+        function updateSecCriteria() {
+          const bits = parseInt(secKeySlider.value, 10);
+          const infoCost = Math.max(1, parseFloat(secInfoVal.value || '50000'));
+          const lifeHours = Math.max(1, parseFloat(secLifeHours.value || '720'));
+
+          document.getElementById('secKeyLenVal').textContent = `${bits} біт`;
+          document.getElementById('secOpsVal').textContent = `2^${bits}`;
+
+          // Assume cluster at 10^13 keys/sec (~3.6e16 keys/hour) costing $500/hour
+          const keysPerHour = 3.6e16;
+          const totalKeys = Math.pow(2, bits);
+          const avgKeys = totalKeys / 2;
+          const crackHours = avgKeys / keysPerHour;
+          const crackCost = crackHours * 500;
+
+          const crit1 = crackCost > infoCost;
+          const crit2 = crackHours > lifeHours;
+          const vBox = document.getElementById('secVerdictBox');
+
+          if (crit1 && crit2) {
+            vBox.className = 'p-3 rounded-lg b-emerald font-semibold leading-relaxed';
+            vBox.innerHTML = `✅ <strong>СХЕМА ОБЧИСЛЮВАЛЬНО БЕЗПЕЧНА:</strong><br>1) Вартість зламу (~$${crackCost.toExponential(1)}) &gt; Цінності даних ($${infoCost.toLocaleString()}).<br>2) Час зламу (~${crackHours.toExponential(1)} год) &gt; Періоду життя (${lifeHours} год).`;
+          } else {
+            vBox.className = 'p-3 rounded-lg b-crimson font-semibold leading-relaxed';
+            vBox.innerHTML = `⛔ <strong>СХЕМА НЕБЕЗПЕЧНА (ЗЛАМАЄТЬСЯ):</strong><br>Час підбору (~${crackHours < 1 ? (crackHours * 60).toFixed(1) + ' хв' : crackHours.toFixed(1) + ' год'}) або вартість (~$${crackCost.toFixed(0)}) менші за поріг захисту! Збільште довжину ключа.`;
+          }
+        }
+        [secKeySlider, secInfoVal, secLifeHours].forEach(el => el.addEventListener('input', updateSecCriteria));
+        updateSecCriteria();
+
+        /* ==================== LAB 2A: MAN-IN-THE-MIDDLE SIMULATOR (FIG 8.1) ==================== */
+        let mitmPkiEnabled = false;
+        let mitmStep = 0;
+
+        const mitmRawSteps = [
+          'Крок 1: Сторона А відправляє свій ключ K_AB стороні В. Зловмисник З перехоплює K_AB, зберігає у себе, а стороні В підсовує свій ключ K_ЗВ.',
+          'Крок 2: Сторона В у відповідь надсилає свій ключ K_BA. Зловмисник З перехоплює K_BA і відправляє стороні А свій ключ K_ЗА.',
+          'Крок 3: Тепер А і В «вірять», що мають ключі один одного, хоча мають ключі зловмисника З (у З є всі 4 ключі: K_AB, K_ЗВ, K_BA, K_ЗА)!',
+          '⛔ Крок 4 (ПЕРЕХОПЛЕННЯ ТРАФІКУ): А шифрує лист на K_AB → З розшифровує його K_AB, читає текст, перешифровує на K_ЗВ і шле В. В успішно розшифровує і нічого не підозрює!'
+        ];
+
+        const mitmPkiSteps = [
+          'Крок 1 (PKI + ЕЦП): Сторона А обчислює геш-образ повідомлення/ключа H(K_AB) і підписує його закритим ключем, додаючи сертифікат центра PKI.',
+          'Крок 2: Зловмисник З намагається підмінити K_AB на K_ЗВ, але не має закритого ключа А та підпису Центру сертифікації PKI.',
+          '🛡️ Крок 3 (АТАКУ ВІДБИТО): Сторона В звіряє геш-функції та перевіряє сертифікат власника через PKI — підміну викрито миттєво!'
+        ];
+
+        function renderMitm() {
+          const steps = mitmPkiEnabled ? mitmPkiSteps : mitmRawSteps;
+          const idx = mitmStep % steps.length;
+          const desc = document.getElementById('mitmStepDesc');
+          const caBox = document.getElementById('mitmCaBox');
+
+          caBox.setAttribute('opacity', mitmPkiEnabled ? '1' : '0.22');
+          document.getElementById('mitmASub').textContent = mitmPkiEnabled ? 'Перевіряє сертифікат PKI' : 'Вважає, що має K_BA';
+          document.getElementById('mitmBSub').textContent = mitmPkiEnabled ? 'Звіряє геш і підпис CA' : 'Вважає, що має K_AB';
+
+          desc.className = `p-4 rounded-xl text-xs sm:text-sm font-medium leading-relaxed ${mitmPkiEnabled ? 'b-emerald' : 'b-crimson'}`;
+          desc.textContent = steps[idx];
+        }
+
+        document.getElementById('mitmModeRaw').addEventListener('click', () => {
+          mitmPkiEnabled = false; mitmStep = 0;
+          document.getElementById('mitmModeRaw').className = 'btn btn-crimson';
+          document.getElementById('mitmModePki').className = 'btn';
+          renderMitm();
+        });
+        document.getElementById('mitmModePki').addEventListener('click', () => {
+          mitmPkiEnabled = true; mitmStep = 0;
+          document.getElementById('mitmModePki').className = 'btn btn-emerald';
+          document.getElementById('mitmModeRaw').className = 'btn';
+          renderMitm();
+        });
+        document.getElementById('mitmStepBtn').addEventListener('click', () => {
+          mitmStep++;
+          renderMitm();
+        });
+        renderMitm();
+
+        /* ==================== LAB 2B: BIGINT RSA ATTACKS CALCULATOR ==================== */
+        function modPowBig(b, e, m) {
+          let res = 1n;
+          b = ((b % m) + m) % m;
+          while (e > 0n) {
+            if (e % 2n === 1n) res = (res * b) % m;
+            e /= 2n;
+            b = (b * b) % m;
+          }
+          return res;
+        }
+        function modInvBig(a, m) {
+          let m0 = m, y = 0n, x = 1n;
+          a = ((a % m) + m) % m;
+          while (a > 1n) {
+            const q = a / m;
+            let t = m; m = a % m; a = t;
+            t = y; y = x - q * y; x = t;
+          }
+          return x < 0n ? x + m0 : x;
+        }
+
+        // Switch RSA Attack Panels
+        document.querySelectorAll('.rsatk-btn').forEach(btn => {
+          btn.addEventListener('click', () => {
+            document.querySelectorAll('.rsatk-btn').forEach(b => b.classList.remove('btn-brass'));
+            btn.classList.add('btn-brass');
+            const mode = btn.dataset.rsatk;
+            document.getElementById('rsaAtkPanelIter').classList.toggle('hidden', mode !== 'iter');
+            document.getElementById('rsaAtkPanelFermat').classList.toggle('hidden', mode !== 'fermat');
+            document.getElementById('rsaAtkPanelCca').classList.toggle('hidden', mode !== 'cca');
+          });
+        });
+
+        // 1. Iterative Decryption (p=3, q=11, n=33, e=7)
+        const iterMInput = document.getElementById('iterMInput');
+        function renderIterAttack() {
+          const m = BigInt(Math.max(2, Math.min(31, parseInt(iterMInput.value || '2', 10))));
+          iterMInput.value = m.toString();
+          const n = 33n, e = 7n;
+          const C = modPowBig(m, e, n);
+          let cur = C;
+          const lines = [`<div>Початкове шифрування: <strong>C = ${m}⁷ mod 33 = ${C}</strong></div>`];
+          for (let step = 1; step <= 10; step++) {
+            const next = modPowBig(cur, e, n);
+            const hit = next === m;
+            lines.push(`<div class="${hit ? 'c-emerald font-extrabold' : 'c-secondary'}">Ітерація ${step}: C${step} = ${cur}⁷ mod 33 = <strong>${next}</strong> ${hit ? '== m (ВІДНОВЛЕНО!)' : ''}</div>`);
+            cur = next;
+            if (hit) break;
+          }
+          document.getElementById('iterStepsOut').innerHTML = lines.join('');
+        }
+        iterMInput.addEventListener('input', renderIterAttack);
+        renderIterAttack();
+
+        // 2. Fermat Close Primes Factorization (n = x^2 - y^2)
+        const fermatNInput = document.getElementById('fermatNInput');
+        function renderFermatAttack() {
+          let n = BigInt(Math.max(15, parseInt(fermatNInput.value || '10403', 10)));
+          if (n % 2n === 0n) n += 1n;
+          // Integer ceil sqrt(n)
+          let x = BigInt(Math.ceil(Math.sqrt(Number(n))));
+          while (x * x < n) x += 1n;
+          let steps = 0, found = false, y = 0n;
+          while (steps < 5000) {
+            const y2 = x * x - n;
+            const sy = BigInt(Math.floor(Math.sqrt(Number(y2))));
+            if (sy * sy === y2) {
+              y = sy;
+              found = true;
+              break;
+            }
+            x += 1n;
+            steps++;
+          }
+          const out = document.getElementById('fermatOut');
+          if (found && (x - y) > 1n) {
+            const p = x + y, q = x - y;
+            out.innerHTML = `
+              <div class="c-emerald font-extrabold">✅ Факторизовано за ${steps + 1} крок(ів)!</div>
+              <div>x = (p + q)/2 = <strong>${x}</strong>, &nbsp; y = (p − q)/2 = <strong>${y}</strong></div>
+              <div>Перевірка: ${x}² − ${y}² = ${x*x} − ${y*y} = <strong>${n}</strong> ➔ <strong class="c-brass">p = ${p}, q = ${q}</strong></div>
+            `;
+          } else {
+            out.innerHTML = `<div class="c-secondary">Для n = ${n} прості множники далеко один від одного (понад 5000 ітерацій). Спробуйте <strong>10403</strong> (101×103) або <strong>100049</strong> (313×317).</div>`;
+          }
+        }
+        fermatNInput.addEventListener('input', renderFermatAttack);
+        renderFermatAttack();
+
+        // 3. Chosen-Ciphertext Blinding Attack
+        const ccaMInput = document.getElementById('ccaMInput');
+        const ccaRInput = document.getElementById('ccaRInput');
+        function renderCcaAttack() {
+          const n = 77n, e = 13n, d = 37n;
+          const M = BigInt(Math.max(2, Math.min(75, parseInt(ccaMInput.value || '19', 10))));
+          let r = BigInt(Math.max(2, Math.min(75, parseInt(ccaRInput.value || '3', 10))));
+          if (r % 7n === 0n || r % 11n === 0n) r += 1n;
+
+          const C = modPowBig(M, e, n);
+          const x = modPowBig(r, e, n);
+          const y = (x * C) % n;
+          const t = modInvBig(r, n);
+          const u = modPowBig(y, d, n); // Victim signs blinded y
+          const recovered = (t * u) % n;
+
+          document.getElementById('ccaOut').innerHTML = `
+            <div>1. Перехоплено шифрограму: <strong>C = ${M}¹³ mod 77 = ${C}</strong></div>
+            <div>2. Маскування: x = ${r}¹³ mod 77 = <strong>${x}</strong>; &nbsp; y = (x·C) mod 77 = <strong>${y}</strong>; &nbsp; t = ${r}⁻¹ mod 77 = <strong>${t}</strong></div>
+            <div>3. Власник підписує y: u = ${y}³⁷ mod 77 = <strong>${u}</strong></div>
+            <div class="c-crimson font-extrabold">4. Зняття маски: (t · u) mod 77 = (${t} · ${u}) mod 77 = <strong>${recovered} == M (${M})!</strong></div>
+          `;
+        }
+        [ccaMInput, ccaRInput].forEach(el => el.addEventListener('input', renderCcaAttack));
+        renderCcaAttack();
+
+        /* ==================== LAB 3: S-BOX DIFFERENCE DISTRIBUTION TABLE (DDT) & DFA ==================== */
+        const SBOX4 = [14, 4, 13, 1, 2, 15, 11, 8, 3, 10, 6, 12, 5, 9, 0, 7]; // First row of DES S1
+        const ddtDxSelect = document.getElementById('ddtDxSelect');
+        for (let dx = 1; dx < 16; dx++) {
+          const opt = document.createElement('option');
+          opt.value = dx;
+          opt.textContent = `0x${dx.toString(16).toUpperCase()} (${dx})`;
+          if (dx === 4) opt.selected = true;
+          ddtDxSelect.appendChild(opt);
+        }
+
+        function renderDdt() {
+          const dx = parseInt(ddtDxSelect.value, 10);
+          const counts = new Array(16).fill(0);
+          for (let x1 = 0; x1 < 16; x1++) {
+            const x2 = x1 ^ dx;
+            const dy = SBOX4[x1] ^ SBOX4[x2];
+            counts[dy]++;
+          }
+          const maxCnt = Math.max(...counts);
+          const bestDy = counts.indexOf(maxCnt);
+
+          let html = '<thead><tr><th>Вихід ΔY</th>';
+          for (let dy = 0; dy < 16; dy++) html += `<th>${dy.toString(16).toUpperCase()}</th>`;
+          html += '</tr></thead><tbody><tr><th>Кількість</th>';
+          for (let dy = 0; dy < 16; dy++) {
+            const isMax = counts[dy] === maxCnt;
+            html += `<td style="background:${isMax ? 'var(--cyan-bg)' : ''}; color:${isMax ? 'var(--cyan)' : 'var(--text-primary)'}; font-weight:${isMax ? '800' : '500'};">${counts[dy]}</td>`;
+          }
+          html += '</tr></tbody>';
+          document.getElementById('ddtTable').innerHTML = html;
+          document.getElementById('ddtExplain').innerHTML =
+            `Для вхідної різниці <strong>ΔX = 0x${dx.toString(16).toUpperCase()}</strong> найімовірніша вихідна різниця <strong>ΔY = 0x${bestDy.toString(16).toUpperCase()}</strong> трапляється у <strong>${maxCnt} із 16 випадків (p = ${(maxCnt/16).toFixed(3)})</strong> — саме це дозволяє відсіювати невірні підключі!`;
+        }
+        ddtDxSelect.addEventListener('change', renderDdt);
+        renderDdt();
+
+        // DFA Fault Injection Simulator
+        let dfaSamples = 0;
+        document.getElementById('dfaInjectBtn').addEventListener('click', () => {
+          dfaSamples = Math.min(200, dfaSamples + 40);
+          const corrupt = '0x85E81354' + Math.floor(0x10000000 + Math.random() * 0x8FFFFFFF).toString(16).toUpperCase();
+          const xorMask = '0x00000000' + Math.floor(0x01000000 + Math.random() * 0x0FFFFFFF).toString(16).toUpperCase();
+
+          document.getElementById('dfaSampleCount').textContent = `Зібрано пар (C, C*): ${dfaSamples} / 200`;
+          document.getElementById('dfaCorruptHex').textContent = corrupt;
+          document.getElementById('dfaXorHex').textContent = xorMask;
+
+          if (dfaSamples < 200) {
+            const remBits = Math.max(8, 56 - Math.round((dfaSamples / 200) * 48));
+            document.getElementById('dfaKeySpace').textContent = `2^${remBits} кандидатів`;
+            document.getElementById('dfaKeyBar').style.width = `${Math.round((remBits / 56) * 100)}%`;
+            document.getElementById('dfaVerdict').innerHTML = `Інверсія біта на 16-му раунді розкриває по <strong>6 бітів підключа</strong> на активний S-блок. Натисніть ще раз, щоб дійти до ~200 шифротекстів.`;
+          } else {
+            document.getElementById('dfaKeySpace').textContent = '2⁸ = 256 кандидатів (ЗЛАМАНО!)';
+            document.getElementById('dfaKeySpace').className = 'c-emerald';
+            document.getElementById('dfaKeyBar').style.width = '14%';
+            document.getElementById('dfaKeyBar').style.background = 'var(--emerald)';
+            document.getElementById('dfaVerdict').innerHTML = `✅ <strong>48-бітний підключ K₁₆ відновлено (&lt; 200 шифротекстів)!</strong> Залишилося перевірити лише <strong>2⁸ = 256</strong> кандидатів для повного 56-бітного ключа DES!`;
+          }
+        });
+
+        /* ==================== LAB 4: LINEAR CRYPTANALYSIS BIAS SIMULATOR ==================== */
+        const linProbSlider = document.getElementById('linProbSlider');
+        function renderLinearBias() {
+          const pPct = parseInt(linProbSlider.value, 10);
+          const p = pPct / 100;
+          const bias = Math.abs(p - 0.5);
+
+          if (bias === 0) {
+            document.getElementById('linProbDisp').textContent = 'p = 0.50 (|p − 1/2| = 0.00)';
+            document.getElementById('linSamplesNeeded').textContent = '∞ (Атака неможлива!)';
+            document.getElementById('linConfidence').textContent = '50.0% (випадкове вгадування)';
+            document.getElementById('linBiasNote').textContent = 'Коли p = 1/2, лінійне рівняння працює як підкидання чесної монети — криптоаналітик не отримує жодної інформації про ключ.';
+          } else {
+            const needed = Math.ceil(1 / (bias * bias));
+            document.getElementById('linProbDisp').textContent = `p = ${p.toFixed(2)} (|p − 1/2| = ${bias.toFixed(2)})`;
+            document.getElementById('linSamplesNeeded').textContent = `~${needed.toLocaleString('uk-UA')} текстів`;
+            document.getElementById('linConfidence').textContent = '99.7% (ΣKₗ визначено)';
+            document.getElementById('linBiasNote').textContent = `Чим сильніше S-блоки відхиляються від ідеальної рівноваги p = 1/2, тим менше відомих пар (P, C) потрібно для обчислення суми бітів ключа!`;
+          }
+        }
+        linProbSlider.addEventListener('input', renderLinearBias);
+        renderLinearBias();
+
+        /* ==================== «ПРОСТОЮ МОВОЮ» (8 CONCEPT CARDS) ==================== */
+        const plainCards = [
+          { icon: '🔓', title: '1. Безключове читання', text: 'Замість того щоб шукати ключ від дверей, криптоаналітик знаходить лазівку в самій конструкції замка — альтернативний алгоритм, який відкриває шифр без ключа.' },
+          { icon: '⏳', title: '2. Два критерії безпеки', text: 'Шифр надійний, якщо злам коштує дорожче за сам секрет, або якщо зловмисник розшифрує наказ про наступ уже після закінчення війни.' },
+          { icon: '🔠', title: '3. Атака «АБВГД…ЬЮЯ»', text: 'Якщо хакер може змусити систему зашифрувати весь алфавіт по порядку, він миттєво отримує повний словник заміни літер і зламує шифр без перебору.' },
+          { icon: '🕵️', title: '4. Посередник (MITM, Рис. 8.1)', text: 'Листоноша перехоплює листи Аліси і Боба, підміняє їхні замки своїми, читає кожен лист і пересилає далі. Рятують лише паспорти ключів (PKI) та цифровий підпис.' },
+          { icon: '📐', title: '5. Близькі p і q (n = x² − y²)', text: 'Якщо два простих множники p і q майже однакові, їхній добуток n лежить поруч із квадратом числа x — знайти їх можна за кілька кроків замість мільйонів років.' },
+          { icon: '☢️', title: '6. Атака збоями DFA (Bellcore)', text: 'Замість злому математики хакер опромінює смарт-картку, щоб у ній збився 1 біт під час шифрування. Порівняння правильного і збійного результату видає ключ за 200 спроб!' },
+          { icon: '⚖️', title: '7. Лінійне наближення (p ≠ 1/2)', text: 'Якщо у криптографічному «міксері» (S-блоці) сума кількох бітів збігається з бітом ключа не в 50% випадків, а в 50.0001%, на мільярдах текстів цей перекіс видасть ключ.' },
+          { icon: '🖥️', title: '8. Рекорд HP 9735 (2⁴³ текстів)', text: 'Міцуру Мацуї поєднав 25 бітів лінійного аналізу (12 + 13) із перебором решти 30 бітів і зламав 16-раундовий DES на 12 робочих станціях за 50 днів.' }
+        ];
+
+        const plainGrid = document.getElementById('plainGrid');
+        plainCards.forEach(item => {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'er-card gloss-btn';
+          btn.innerHTML = `
+            <div class="gloss-head">
+              <span class="font-bold text-sm c-primary">${item.icon} ${item.title}</span>
+              <span class="gloss-arr">▼</span>
+            </div>
+            <p class="gloss-body">${item.text}</p>
+          `;
+          btn.addEventListener('click', () => btn.classList.toggle('open'));
+          plainGrid.appendChild(btn);
+        });
+
+        /* ==================== INTERACTIVE QUIZ (6 QUESTIONS) ==================== */
+        const quizData = [
+          {
+            q: '1. Які дві умови визначають схему як обчислювально безпечну згідно з лекцією?',
+            opts: [
+              'Вартість розшифрування більша від вартості інформації, а час розшифрування більший за період життя повідомлення',
+              'Довжина ключа дорівнює 32 бітам, а шифрування займає не більше 1 секунди',
+              'Алгоритм тримається в суворій таємниці від усіх користувачів'
+            ],
+            ok: 0,
+            exp: 'Схема обчислювально безпечна, якщо: 1) вартість розшифрування > вартості інформації; 2) час розшифрування > періоду життя повідомлення.'
+          },
+          {
+            q: '2. Який вид атак на симетричні криптоалгоритми є найнебезпечнішим (коли достатньо зашифрувати рядок типу «АБВГД…ЬЮЯ»)?',
+            opts: [
+              'Атака на основі лише шифротексту (Ciphertext-only)',
+              'Атака на основі обраного тексту (Chosen-text attack)',
+              'Атака грубою силою (Brute Force)'
+            ],
+            ok: 1,
+            exp: 'Атака на основі обраного тексту (Chosen-text) дозволяє подавати спеціально підготовлені тексти («АБВГД…ЬЮЯ») та отримувати шифровки, миттєво розкриваючи ключ.'
+          },
+          {
+            q: '3. Скільки криптографічних ключів контролює зловмисник З під час успішної атаки «Посередництво» (Man-in-the-Middle, Рис. 8.1) між сторонами А і В?',
+            opts: [
+              'Лише один спільний ключ',
+              'Усі чотири ключі (K_AB, K_ЗВ, K_BA, K_ЗА), що дозволяє йому читати та перешифровувати весь обмін',
+              'Жодного ключа — він лише блокує канал'
+            ],
+            ok: 1,
+            exp: 'Зловмисник З підміняє ключі обох сторін своїми, володіючи всіма 4 ключами (K_AB, K_ЗВ, K_BA, K_ЗА). Захист — сертифікати PKI та ЕЦП геш-образу.'
+          },
+          {
+            q: '4. Які два шляхи захисту від атаки з вибраним шифротекстом на криптосистему RSA наведено у лекції?',
+            opts: [
+              'Використовувати різні пари ключів для шифрування та ЕЦП і завжди підписувати геш-образ повідомлення, а не саме повідомлення',
+              'Використовувати спільний модуль n для всіх користувачів і близькі прості числа p і q',
+              'Зменшити довжину модуля n до 33 біт'
+            ],
+            ok: 0,
+            exp: 'Щоб унеможливити атаку з вибраним шифротекстом, ключі для шифрування та ЕЦП мають бути різними, а підписувати потрібно лише геш-образ повідомлення.'
+          },
+          {
+            q: '5. Скільки шифротекстів знадобилося у методі диференціального криптоаналізу на основі відмов обладнання (DFA, Bellcore, 1996) для розкриття підключа DES?',
+            opts: [
+              'Менше 200 шифротекстів (після чого залишається перевірити 2⁸ = 256 кандидатів)',
+              '2⁴³ відомих відкритих текстів',
+              'Більше 10 мільярдів шифротекстів'
+            ],
+            ok: 0,
+            exp: 'Метод DFA (Bellcore, 1996) дозволяє розкрити підключ останнього циклу DES менш ніж за 200 шифротекстів та звузити пошук ключа до 2⁸ = 256 кандидатів.'
+          },
+          {
+            q: '6. Як формується 56-бітний ключ DES в оптимізованій атаці лінійного криптоаналізу (2⁴³ відкритих текстів, 50 днів на 12 робочих станціях HP 9735)?',
+            opts: [
+              'Усі 56 бітів знаходяться за 1 секунду без перебору',
+              '12 бітів дає паралельний лінійний аналіз (2¹²), 13 бітів — зміна напряму на розшифрування, а решта 30 бітів — повним перебором',
+              'Лише частотним аналізом української абетки'
+            ],
+            ok: 1,
+            exp: '12 бітів (паралельний запуск 2¹²) + 13 бітів (у зворотному напрямку) + 30 бітів (повним перебором) = розкриття повного 16-раундового DES за 2⁴³ текстів.'
+          }
+        ];
+
+        let qScore = 0, qAnswered = 0, qDone = {};
+        function renderQuiz() {
+          qScore = 0; qAnswered = 0; qDone = {};
+          document.getElementById('quizScore').textContent = 'Бали: 0 / 6';
+          document.getElementById('quizProgress').style.width = '0%';
+          const list = document.getElementById('quizList');
+          list.innerHTML = '';
+
+          quizData.forEach((item, qi) => {
+            const box = document.createElement('div');
+            box.className = 'er-inset p-5 space-y-3';
+            let optsHtml = '';
+            item.opts.forEach((opt, oi) => {
+              optsHtml += `<button type="button" data-q="${qi}" data-o="${oi}" class="quiz-opt">${opt}</button>`;
+            });
+            box.innerHTML = `
+              <div class="font-bold c-primary text-sm sm:text-base">${item.q}</div>
+              <div class="space-y-2">${optsHtml}</div>
+              <div id="qExp${qi}" class="hidden p-3 rounded-lg text-xs leading-relaxed"></div>
+            `;
+            list.appendChild(box);
+          });
+
+          list.querySelectorAll('.quiz-opt').forEach(btn => {
+            btn.addEventListener('click', () => {
+              const qi = parseInt(btn.dataset.q, 10);
+              const oi = parseInt(btn.dataset.o, 10);
+              if (qDone[qi]) return;
+              qDone[qi] = true;
+              qAnswered++;
+
+              const qObj = quizData[qi];
+              const isOk = oi === qObj.ok;
+              if (isOk) qScore++;
+
+              list.querySelectorAll(`.quiz-opt[data-q="${qi}"]`).forEach((sb, idx) => {
+                sb.disabled = true;
+                if (idx === qObj.ok) {
+                  sb.style.background = 'var(--emerald-bg)';
+                  sb.style.borderColor = 'var(--emerald)';
+                  sb.style.color = 'var(--emerald)';
+                  sb.style.fontWeight = '700';
+                } else if (idx === oi && !isOk) {
+                  sb.style.background = 'var(--crimson-bg)';
+                  sb.style.borderColor = 'var(--crimson)';
+                  sb.style.color = 'var(--crimson-bright)';
+                } else {
+                  sb.style.opacity = '0.45';
+                }
+              });
+
+              const exp = document.getElementById(`qExp${qi}`);
+              exp.classList.remove('hidden');
+              exp.className = `p-3 rounded-lg text-xs leading-relaxed ${isOk ? 'b-emerald' : 'b-crimson'}`;
+              exp.innerHTML = `<strong>${isOk ? '✓ Правильно!' : '✗ Не зовсім.'}</strong> ${qObj.exp}`;
+              document.getElementById('quizScore').textContent = `Бали: ${qScore} / 6`;
+              document.getElementById('quizProgress').style.width = `${Math.round((qAnswered / quizData.length) * 100)}%`;
+            });
+          });
+        }
+        document.getElementById('quizReset').addEventListener('click', renderQuiz);
+        renderQuiz();
+
+      } catch (err) {
+        console.error('Lecture 12 init error:', err);
+      }
+    });
+  </script>
+  <!-- Спільний помічник курсу: прогрес, зміст, тест, навігація -->
+  <script src="../../assets/js/lecture-kit.min.js" defer></script>
+</body>
+</html>

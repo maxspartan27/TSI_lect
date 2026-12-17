@@ -1,0 +1,1655 @@
+<!DOCTYPE html>
+<html lang="uk" class="scroll-smooth">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Лекція №3: Механізми і політики розмежування прав доступу | ТЗІ</title>
+  <!-- seo:start -->
+  <meta name="description" content="TCSEC («Оранжева книга»), монітор звернень, функціональні класи FAU/FIA/FRU та рівні довіри EAL1–EAL7.">
+  <meta property="og:type" content="article">
+  <meta property="og:title" content="Лекція №3. Механізми і політики розмежування прав доступу">
+  <meta property="og:description" content="TCSEC («Оранжева книга»), монітор звернень, функціональні класи FAU/FIA/FRU та рівні довіри EAL1–EAL7.">
+  <meta property="og:locale" content="uk_UA">
+  <!-- seo:end -->
+  <link rel="icon" href="../../assets/img/icon.svg" type="image/svg+xml">
+  <link rel="preload" href="../../assets/fonts/inter-cyrillic-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="../../assets/fonts/fonts.css">
+  <style>
+    /* ================= THEME DESIGN TOKENS ================= */
+    :root {
+      --bg-main: #090b10;
+      --bg-elevated: #0e121b;
+      --bg-card: rgba(17, 21, 32, 0.88);
+      --bg-card-solid: #111520;
+      --bg-inset: #0c0f17;
+      --border-subtle: rgba(148, 163, 184, 0.14);
+      --border-strong: rgba(249, 115, 22, 0.48);
+
+      --text-primary: #f1f5f9;
+      --text-secondary: #9fb0c7;
+      --text-muted: #64748b;
+
+      --orange: #f97316;
+      --orange-soft: #fb923c;
+      --orange-bg: rgba(249, 115, 22, 0.15);
+      --orange-glow: rgba(249, 115, 22, 0.25);
+
+      --cyan: #06b6d4;
+      --cyan-bg: rgba(6, 182, 212, 0.14);
+
+      --emerald: #10b981;
+      --emerald-bg: rgba(16, 185, 129, 0.15);
+
+      --ruby: #ef4444;
+      --ruby-bg: rgba(239, 68, 68, 0.16);
+
+      --grid-line: rgba(249, 115, 22, 0.04);
+      --grid-major: rgba(6, 182, 212, 0.055);
+      --shadow-card: 0 16px 38px -14px rgba(0, 0, 0, 0.72);
+
+      --svg-surface: #0d111a;
+      --svg-surface-2: #161d2d;
+      --svg-stroke: #2c3852;
+    }
+
+    html.light {
+      --bg-main: #f8f7f4;
+      --bg-elevated: #ffffff;
+      --bg-card: rgba(255, 255, 255, 0.94);
+      --bg-card-solid: #ffffff;
+      --bg-inset: #f1efe9;
+      --border-subtle: rgba(15, 23, 42, 0.11);
+      --border-strong: rgba(234, 88, 12, 0.45);
+
+      --text-primary: #0f172a;
+      --text-secondary: #475569;
+      --text-muted: #64748b;
+
+      --orange: #ea580c;
+      --orange-soft: #f97316;
+      --orange-bg: rgba(234, 88, 12, 0.11);
+      --orange-glow: rgba(234, 88, 12, 0.15);
+
+      --cyan: #0891b2;
+      --cyan-bg: rgba(8, 145, 178, 0.11);
+
+      --emerald: #059669;
+      --emerald-bg: rgba(5, 150, 105, 0.11);
+
+      --ruby: #dc2626;
+      --ruby-bg: rgba(220, 38, 38, 0.11);
+
+      --grid-line: rgba(15, 23, 42, 0.035);
+      --grid-major: rgba(234, 88, 12, 0.05);
+      --shadow-card: 0 12px 28px -10px rgba(15, 23, 42, 0.09);
+
+      --svg-surface: #f3f1ec;
+      --svg-surface-2: #e6e3db;
+      --svg-stroke: #94a3b8;
+    }
+
+    /* ================= BASE & SURFACES ================= */
+    body {
+      background-color: var(--bg-main);
+      color: var(--text-primary);
+      background-image:
+        linear-gradient(var(--grid-major) 1px, transparent 1px),
+        linear-gradient(90deg, var(--grid-major) 1px, transparent 1px),
+        linear-gradient(var(--grid-line) 1px, transparent 1px),
+        linear-gradient(90deg, var(--grid-line) 1px, transparent 1px);
+      background-size: 120px 120px, 120px 120px, 24px 24px, 24px 24px;
+      transition: background-color 0.35s ease, color 0.35s ease;
+      overflow-x: hidden;
+    }
+
+    h1, h2, h3, h4 { font-family: 'Space Grotesk', 'Inter', sans-serif; }
+
+    .k-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border-subtle);
+      box-shadow: var(--shadow-card);
+      backdrop-filter: blur(12px);
+      transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.25s ease, box-shadow 0.25s ease, background-color 0.35s ease;
+    }
+    .k-card:hover {
+      border-color: var(--border-strong);
+      box-shadow: 0 18px 40px -14px var(--orange-glow), var(--shadow-card);
+    }
+
+    .k-inset {
+      background: var(--bg-inset);
+      border: 1px solid var(--border-subtle);
+      transition: background-color 0.35s ease, border-color 0.35s ease;
+    }
+
+    .c-primary { color: var(--text-primary); }
+    .c-secondary { color: var(--text-secondary); }
+    .c-muted { color: var(--text-muted); }
+    .c-orange { color: var(--orange); }
+    .c-cyan { color: var(--cyan); }
+    .c-emerald { color: var(--emerald); }
+    .c-ruby { color: var(--ruby); }
+
+    .b-orange { background: var(--orange-bg); border: 1px solid color-mix(in srgb, var(--orange) 42%, transparent); color: var(--orange); }
+    .b-cyan { background: var(--cyan-bg); border: 1px solid color-mix(in srgb, var(--cyan) 40%, transparent); color: var(--cyan); }
+    .b-emerald { background: var(--emerald-bg); border: 1px solid color-mix(in srgb, var(--emerald) 40%, transparent); color: var(--emerald); }
+    .b-ruby { background: var(--ruby-bg); border: 1px solid color-mix(in srgb, var(--ruby) 42%, transparent); color: var(--ruby); }
+
+    /* Nav Links */
+    .nav-link {
+      color: var(--text-secondary);
+      border: 1px solid transparent;
+      transition: all 0.22s ease;
+    }
+    .nav-link:hover { color: var(--text-primary); }
+    .nav-link.active {
+      color: var(--orange);
+      background: var(--orange-bg);
+      border-color: var(--border-strong);
+    }
+
+    /* Scroll Reveal */
+    .reveal {
+      opacity: 0;
+      transform: translateY(24px);
+      transition: opacity 0.65s cubic-bezier(0.22, 1, 0.36, 1), transform 0.65s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .reveal.visible {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    /* ================= SVG ANIMATIONS ================= */
+    @keyframes spinCW { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+    @keyframes spinCCW { from { transform: rotate(360deg); } to { transform: rotate(0deg); } }
+    @keyframes dashFlow { to { stroke-dashoffset: -48; } }
+    @keyframes kernelGlow {
+      0%, 100% { filter: drop-shadow(0 0 8px rgba(249, 115, 22, 0.45)); opacity: 0.94; }
+      50% { filter: drop-shadow(0 0 22px rgba(249, 115, 22, 0.9)); opacity: 1; }
+    }
+    @keyframes deflectFlash {
+      0%, 100% { r: 5; opacity: 0.5; }
+      50% { r: 10; opacity: 1; }
+    }
+    @keyframes levelPulse {
+      0%, 100% { opacity: 0.85; }
+      50% { opacity: 1; filter: drop-shadow(0 0 8px rgba(249, 115, 22, 0.65)); }
+    }
+    @keyframes floatY {
+      0%, 100% { transform: translateY(0px); }
+      50% { transform: translateY(-5px); }
+    }
+
+    .orbit-cw { transform-box: fill-box; transform-origin: center; animation: spinCW 28s linear infinite; }
+    .orbit-ccw { transform-box: fill-box; transform-origin: center; animation: spinCCW 19s linear infinite; }
+    .stream-fast { stroke-dasharray: 8 8; animation: dashFlow 1.05s linear infinite; }
+    .stream-med { stroke-dasharray: 6 10; animation: dashFlow 1.9s linear infinite; }
+    .kernel-glow { animation: kernelGlow 3s ease-in-out infinite; }
+    .deflect-flash { animation: deflectFlash 1.4s ease-in-out infinite; }
+    .level-pulse { animation: levelPulse 2.6s ease-in-out infinite; }
+    .float-slow { animation: floatY 4.4s ease-in-out infinite; }
+
+    /* Custom Scrollbar */
+    ::-webkit-scrollbar { width: 8px; height: 8px; }
+    ::-webkit-scrollbar-track { background: var(--bg-main); }
+    ::-webkit-scrollbar-thumb { background: var(--svg-stroke); border-radius: 999px; }
+    ::-webkit-scrollbar-thumb:hover { background: var(--orange); }
+  </style>
+  <link rel="stylesheet" href="../../assets/lecture/tw/lecture-03.css">
+  <link rel="stylesheet" href="../../assets/lecture/fx.min.css">
+  <link rel="stylesheet" href="../../assets/lecture/scenes.min.css">
+  <link rel="stylesheet" href="../../assets/lecture/reader.min.css">
+</head>
+<body class="font-sans antialiased">
+
+  <!-- TOP READING PROGRESS BAR -->
+  <div class="fixed top-0 left-0 w-full h-1 z-50" style="background: var(--border-subtle);">
+    <div id="readingProgress" class="h-full w-0 transition-all duration-100" style="background: linear-gradient(90deg, var(--orange), var(--cyan), var(--emerald));"></div>
+  </div>
+
+  <!-- STICKY NAVIGATION -->
+  <header class="sticky top-1 z-40 max-w-7xl mx-auto px-4 sm:px-6 pt-3">
+    <nav class="k-card rounded-2xl px-4 py-2.5 flex items-center justify-between gap-3">
+      <a href="#hero" class="flex items-center gap-2.5 shrink-0 group">
+        <span class="w-9 h-9 rounded-xl flex items-center justify-center font-mono font-extrabold text-sm text-white shadow-lg transition-transform group-hover:scale-105" style="background: linear-gradient(135deg, var(--orange), var(--cyan));">
+          03
+        </span>
+        <div class="leading-tight">
+          <div class="text-[11px] font-mono uppercase tracking-wider c-orange font-bold">ТЗІ · Пара №3</div>
+          <div class="text-sm font-extrabold c-primary">TCSEC & Common Criteria</div>
+        </div>
+      </a>
+
+      <!-- Desktop Links -->
+      <div class="hidden xl:flex items-center gap-1 text-xs font-semibold">
+        <a href="#sec-01" class="nav-link px-2.5 py-1.5 rounded-xl">1. TCSEC</a>
+        <a href="#sec-02" class="nav-link px-2.5 py-1.5 rounded-xl">2. Поняття ОК</a>
+        <a href="#sec-03" class="nav-link px-2.5 py-1.5 rounded-xl">3. ЗК (CC)</a>
+        <a href="#sec-04" class="nav-link px-2.5 py-1.5 rounded-xl">4. FAU/FIA/FRU</a>
+        <a href="#sec-05" class="nav-link px-2.5 py-1.5 rounded-xl">5. Довіра (SAR)</a>
+        <a href="#sec-06" class="nav-link px-2.5 py-1.5 rounded-xl">6. EAL1–7</a>
+        <a href="#sec-glossary" class="nav-link px-2.5 py-1.5 rounded-xl">Словник</a>
+        <a href="#sec-quiz" class="nav-link px-2.5 py-1.5 rounded-xl">Квіз</a>
+      </div>
+
+      <!-- Right Controls -->
+      <div class="flex items-center gap-2">
+        <span class="hidden md:inline-block text-[11px] font-mono px-2.5 py-1 rounded-lg b-orange font-semibold">Микола Пошивак</span>
+
+        <!-- Theme Switcher -->
+        <button id="themeToggle" type="button" aria-label="Перемкнути темну або світлу тему" title="Перемкнути тему"
+          class="relative w-14 h-8 rounded-full p-1 flex items-center justify-between border transition-all duration-300 cursor-pointer"
+          style="background: var(--bg-inset); border-color: var(--border-strong);">
+          <span class="text-xs pl-1 select-none" aria-hidden="true">🌙</span>
+          <span class="text-xs pr-1 select-none" aria-hidden="true">☀️</span>
+          <span id="themeKnob" class="absolute left-1 top-1 w-6 h-6 rounded-full shadow-md transition-transform duration-300 flex items-center justify-center text-[11px] text-white"
+            style="background: var(--orange);">☾</span>
+        </button>
+
+        <button id="mobileMenuBtn" type="button" class="xl:hidden p-2 rounded-xl border c-primary cursor-pointer" style="border-color: var(--border-subtle);" aria-label="Меню">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16"/></svg>
+        </button>
+      </div>
+    </nav>
+
+    <!-- Mobile Dropdown -->
+    <div id="mobileMenu" class="hidden xl:hidden mt-2 k-card rounded-2xl p-3 grid grid-cols-2 gap-2 text-xs font-semibold">
+      <a href="#sec-01" class="mobile-nav-item px-3 py-2 rounded-xl k-inset c-primary">1. TCSEC (Оранжева книга)</a>
+      <a href="#sec-02" class="mobile-nav-item px-3 py-2 rounded-xl k-inset c-primary">2. Монітор звернень & MAC/DAC</a>
+      <a href="#sec-03" class="mobile-nav-item px-3 py-2 rounded-xl k-inset c-primary">3. Common Criteria (1999)</a>
+      <a href="#sec-04" class="mobile-nav-item px-3 py-2 rounded-xl k-inset c-primary">4. FAU, FIA, FRU + Диспетчер</a>
+      <a href="#sec-05" class="mobile-nav-item px-3 py-2 rounded-xl k-inset c-primary">5. Вимоги довіри & ADV</a>
+      <a href="#sec-06" class="mobile-nav-item px-3 py-2 rounded-xl k-inset c-primary">6. Інспектор EAL1–EAL7</a>
+      <a href="#sec-glossary" class="mobile-nav-item px-3 py-2 rounded-xl k-inset c-primary">💡 Словник</a>
+      <a href="#sec-quiz" class="mobile-nav-item px-3 py-2 rounded-xl b-orange text-center">🎯 Квіз (6 питань)</a>
+    </div>
+  </header>
+
+  <main class="max-w-7xl mx-auto px-4 sm:px-6 pb-24">
+
+    <!-- ==================== HERO SECTION ==================== -->
+    <section id="hero" class="pt-10 sm:pt-14 pb-12">
+      <div class="grid lg:grid-cols-12 gap-8 items-center">
+        <!-- Left Text -->
+        <div class="lg:col-span-7 space-y-6">
+          <div class="flex flex-wrap gap-2">
+            <span class="inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-mono font-bold b-orange">
+              <span class="w-2 h-2 rounded-full animate-ping" style="background: var(--orange);"></span>
+              Технології захисту інформації · Лекція №3 (Пара №3)
+            </span>
+            <span class="inline-flex items-center px-3 py-1 rounded-full text-xs font-mono font-bold b-cyan">
+              Викладач: Микола Пошивак
+            </span>
+          </div>
+
+          <h1 class="text-3xl sm:text-5xl font-extrabold tracking-tight leading-[1.1] c-primary">
+            Механізми і політики
+            <span class="block mt-1.5 bg-clip-text text-transparent" style="background-image: linear-gradient(90deg, var(--orange), var(--orange-soft), var(--cyan));">
+              розмежування прав доступу
+            </span>
+          </h1>
+
+          <p class="c-secondary text-base sm:text-lg leading-relaxed max-w-2xl">
+            Від легендарної «Оранжевої книги» TCSEC (1983) і концепції Монітора звернень до сучасного міжнародного стандарту Common Criteria (ISO/IEC 15408). Чітка систематика функціональних класів FAU/FIA/FRU, вимог довіри й рівнів EAL1–EAL7 без жодної води.
+          </p>
+
+          <!-- Quick Navigation to 6 Sections & 4 Interactive Labs -->
+          <div class="space-y-3 pt-1">
+            <div class="grid sm:grid-cols-3 gap-2 text-xs">
+              <a href="#sec-01" class="k-inset rounded-xl p-2.5 flex items-center gap-2 hover:border-orange-500 transition">
+                <span class="font-mono font-bold c-orange">01</span><span class="font-semibold c-primary">TCSEC (D → A1)</span>
+              </a>
+              <a href="#sec-02" class="k-inset rounded-xl p-2.5 flex items-center gap-2 hover:border-orange-500 transition">
+                <span class="font-mono font-bold c-orange">02</span><span class="font-semibold c-primary">Поняття ОК & Ядро</span>
+              </a>
+              <a href="#sec-03" class="k-inset rounded-xl p-2.5 flex items-center gap-2 hover:border-cyan-500 transition">
+                <span class="font-mono font-bold c-cyan">03</span><span class="font-semibold c-primary">Common Criteria</span>
+              </a>
+              <a href="#sec-04" class="k-inset rounded-xl p-2.5 flex items-center gap-2 hover:border-cyan-500 transition">
+                <span class="font-mono font-bold c-cyan">04</span><span class="font-semibold c-primary">FAU · FIA · FRU</span>
+              </a>
+              <a href="#sec-05" class="k-inset rounded-xl p-2.5 flex items-center gap-2 hover:border-emerald-500 transition">
+                <span class="font-mono font-bold c-emerald">05</span><span class="font-semibold c-primary">Вимоги довіри</span>
+              </a>
+              <a href="#sec-06" class="k-inset rounded-xl p-2.5 flex items-center gap-2 hover:border-orange-500 transition">
+                <span class="font-mono font-bold c-orange">06</span><span class="font-semibold c-primary">Рівні EAL1–EAL7</span>
+              </a>
+            </div>
+
+            <div class="flex flex-wrap gap-2 text-[11px] font-mono">
+              <a href="#lab-1" class="px-3 py-1.5 rounded-lg b-orange font-bold hover:opacity-85 transition">⚡ Лаб 1: Монітор звернень</a>
+              <a href="#lab-2" class="px-3 py-1.5 rounded-lg b-cyan font-bold hover:opacity-85 transition">⚡ Лаб 2: Диспетчер CC</a>
+              <a href="#lab-3" class="px-3 py-1.5 rounded-lg b-emerald font-bold hover:opacity-85 transition">⚡ Лаб 3: Специфікації ADV</a>
+              <a href="#lab-4" class="px-3 py-1.5 rounded-lg b-orange font-bold hover:opacity-85 transition">⚡ Лаб 4: EAL1–7 vs TCSEC</a>
+            </div>
+          </div>
+        </div>
+
+        <!-- Right Animated SVG #1: Security Kernel & Orange Book -->
+        <div class="lg:col-span-5">
+          <div class="k-card rounded-3xl p-5 sm:p-6 relative overflow-hidden">
+            <div class="flex items-center justify-between text-[11px] font-mono c-muted mb-2">
+              <span>CYBER-KERNEL // TCSEC 1983</span>
+              <span class="c-orange font-bold">MAC · DAC · ISO 15408</span>
+            </div>
+
+            <svg viewBox="0 0 420 390" class="w-full h-auto" role="img" aria-label="Анімоване Ядро Безпеки та Оранжева Книга з фільтрацією пакетів">
+              <defs>
+                <radialGradient id="orangeCoreGlow" cx="50%" cy="50%" r="50%">
+                  <stop offset="0%" stop-color="#f97316" stop-opacity="0.36" />
+                  <stop offset="65%" stop-color="#06b6d4" stop-opacity="0.1" />
+                  <stop offset="100%" stop-color="#090b10" stop-opacity="0" />
+                </radialGradient>
+              </defs>
+
+              <!-- Outer Reference Monitor Perimeter -->
+              <circle cx="210" cy="195" r="158" fill="none" stroke="var(--svg-stroke)" stroke-opacity="0.4" stroke-dasharray="5 7" />
+
+              <!-- Allowed Packets (Emerald) Passing Into Kernel -->
+              <line x1="16" y1="100" x2="148" y2="162" stroke="var(--emerald)" stroke-width="2.2" class="stream-med" />
+              <circle cx="16" cy="100" r="4" fill="var(--emerald)" />
+              <text x="12" y="88" fill="var(--emerald)" font-family="JetBrains Mono" font-size="9" font-weight="700">ALLOW (MAC OK)</text>
+
+              <line x1="404" y1="292" x2="272" y2="230" stroke="var(--emerald)" stroke-width="2.2" class="stream-med" />
+              <circle cx="404" cy="292" r="4" fill="var(--emerald)" />
+              <text x="318" y="310" fill="var(--emerald)" font-family="JetBrains Mono" font-size="9" font-weight="700">AUTH PASS ✓</text>
+
+              <!-- Blocked Packets (Ruby) Deflected at Reference Monitor Barrier -->
+              <line x1="404" y1="105" x2="348" y2="132" stroke="var(--ruby)" stroke-width="2.4" class="stream-fast" />
+              <circle cx="348" cy="132" r="7" fill="var(--ruby)" class="deflect-flash" />
+              <text x="330" y="94" fill="var(--ruby)" font-family="JetBrains Mono" font-size="9" font-weight="700">DENY / BLOCK</text>
+
+              <line x1="16" y1="290" x2="72" y2="262" stroke="var(--ruby)" stroke-width="2.4" class="stream-fast" />
+              <circle cx="72" cy="262" r="7" fill="var(--ruby)" class="deflect-flash" />
+              <text x="12" y="308" fill="var(--ruby)" font-family="JetBrains Mono" font-size="9" font-weight="700">BYPASS DENIED</text>
+
+              <!-- Outer Orbiting Ring (CW): TCSEC, ISO 15408, MAC, DAC, AAA -->
+              <g class="orbit-cw">
+                <circle cx="210" cy="195" r="136" fill="none" stroke="var(--orange)" stroke-opacity="0.4" stroke-width="1.6" stroke-dasharray="14 8" />
+                <g>
+                  <rect x="176" y="47" width="68" height="22" rx="11" fill="var(--svg-surface)" stroke="var(--orange)" stroke-width="1.8" />
+                  <text x="210" y="61" text-anchor="middle" fill="var(--orange)" font-family="JetBrains Mono" font-size="9.5" font-weight="800">TCSEC</text>
+                </g>
+                <g>
+                  <rect x="304" y="184" width="82" height="22" rx="11" fill="var(--svg-surface)" stroke="var(--cyan)" stroke-width="1.8" />
+                  <text x="345" y="198" text-anchor="middle" fill="var(--cyan)" font-family="JetBrains Mono" font-size="9" font-weight="800">ISO 15408</text>
+                </g>
+                <g>
+                  <rect x="178" y="321" width="64" height="22" rx="11" fill="var(--svg-surface)" stroke="var(--emerald)" stroke-width="1.8" />
+                  <text x="210" y="335" text-anchor="middle" fill="var(--emerald)" font-family="JetBrains Mono" font-size="9.5" font-weight="800">AAA</text>
+                </g>
+                <g>
+                  <rect x="44" y="184" width="60" height="22" rx="11" fill="var(--svg-surface)" stroke="var(--orange)" stroke-width="1.8" />
+                  <text x="74" y="198" text-anchor="middle" fill="var(--orange)" font-family="JetBrains Mono" font-size="9.5" font-weight="800">MAC</text>
+                </g>
+              </g>
+
+              <!-- Inner Orbiting Ring (CCW) -->
+              <g class="orbit-ccw">
+                <circle cx="210" cy="195" r="94" fill="url(#orangeCoreGlow)" stroke="var(--cyan)" stroke-opacity="0.55" stroke-width="1.8" stroke-dasharray="6 8" />
+                <rect x="260" y="114" width="56" height="20" rx="10" fill="var(--svg-surface)" stroke="var(--cyan)" stroke-width="1.5" />
+                <text x="288" y="127" text-anchor="middle" fill="var(--cyan)" font-family="JetBrains Mono" font-size="9" font-weight="700">DAC</text>
+              </g>
+
+              <!-- Central Security Kernel Shield -->
+              <g class="float-slow kernel-glow">
+                <path d="M210 124 L272 150 V202 C272 242 244 268 210 282 C176 268 148 242 148 202 V150 Z"
+                      fill="var(--svg-surface-2)" stroke="var(--orange)" stroke-width="2.8" stroke-linejoin="round" />
+                <path d="M210 138 L258 159 V200 C258 232 236 254 210 266 C184 254 162 232 162 200 V159 Z"
+                      fill="var(--svg-surface)" stroke="var(--cyan)" stroke-width="1.6" stroke-linejoin="round" />
+                <text x="210" y="192" text-anchor="middle" fill="var(--orange)" font-family="JetBrains Mono" font-size="11.5" font-weight="800">ЯДРО</text>
+                <text x="210" y="209" text-anchor="middle" fill="var(--text-primary)" font-family="JetBrains Mono" font-size="10.5" font-weight="700">БЕЗПЕКИ</text>
+                <text x="210" y="232" text-anchor="middle" fill="var(--cyan)" font-family="JetBrains Mono" font-size="8.5" font-weight="700">ORANGE BOOK</text>
+              </g>
+            </svg>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== SECTION 1: TCSEC (ORANGE BOOK) ==================== -->
+    <section id="sec-01" class="pt-14 space-y-8 reveal">
+      <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-3 pb-4 border-b" style="border-color: var(--border-subtle);">
+        <div>
+          <span class="font-mono text-xs uppercase tracking-widest c-orange font-bold">Розділ І</span>
+          <h2 class="text-2xl sm:text-3xl font-extrabold c-primary mt-1">TCSEC («Оранжева книга») — перший стандарт оцінки захищеності</h2>
+        </div>
+        <span class="font-mono text-xs c-muted">Міноборони США · 1983 / 1985 рр.</span>
+      </div>
+
+      <div class="grid lg:grid-cols-12 gap-6 items-center">
+        <!-- Left Facts -->
+        <div class="lg:col-span-7 space-y-4">
+          <div class="k-card rounded-2xl p-6 space-y-3">
+            <div class="font-mono text-xs font-bold c-orange uppercase">Історична довідка</div>
+            <p class="text-sm c-secondary leading-relaxed">
+              Стандарт Міністерства оборони США <strong class="c-primary">TCSEC</strong> (<em>Department of Defense Trusted Computer System Evaluation Criteria</em>), відомий як <strong class="c-orange">«Оранжева книга» (Orange Book)</strong> за кольором обкладинки, затверджений у <strong class="c-primary">1983 р.</strong> та оновлений у <strong class="c-primary">1985 р.</strong> Це перший стандарт, що встановив системні вимоги до оцінки ефективності засобів безпеки КС.
+            </p>
+          </div>
+
+          <div class="grid sm:grid-cols-2 gap-4">
+            <div class="k-card rounded-2xl p-5 space-y-2 border-t-4" style="border-top-color: var(--orange);">
+              <div class="font-mono text-xs font-bold c-orange">Термінологічний нюанс</div>
+              <p class="text-xs sm:text-sm c-secondary leading-relaxed">
+                У західній практиці оцінюють <strong class="c-primary">ступінь довіри</strong> (<em>trust</em> — наскільки системі можна довіряти), тоді як в українській літературі — <strong class="c-primary">ступінь захищеності</strong> комп'ютерних систем.
+              </p>
+            </div>
+            <div class="k-card rounded-2xl p-5 space-y-2 border-t-4" style="border-top-color: var(--cyan);">
+              <div class="font-mono text-xs font-bold c-cyan">Що таке безпечна КС?</div>
+              <p class="text-xs sm:text-sm c-secondary leading-relaxed">
+                Система, де <strong class="c-primary">тільки уповноважені користувачі або процеси від їх імені</strong> можуть читати й змінювати <strong class="c-primary">лише призначену для них</strong> інформацію (не всю, а строго в межах прав).
+              </p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Right Animated SVG #2: 3D-like TCSEC Pyramid D -> A1 -->
+        <div class="lg:col-span-5">
+          <div class="k-card rounded-3xl p-5">
+            <div class="flex items-center justify-between text-[11px] font-mono c-muted mb-2">
+              <span>TCSEC EVALUATION SCALE</span>
+              <span class="c-orange font-bold">D (MIN) ➔ A1 (MAX)</span>
+            </div>
+            <svg viewBox="0 0 380 310" class="w-full h-auto" role="img" aria-label="Анімована піраміда рівнів захищеності TCSEC від D до A1">
+              <!-- A1 (Top) -->
+              <g class="level-pulse">
+                <polygon points="190,14 234,54 146,54" fill="var(--orange)" stroke="#fff" stroke-width="1.6" />
+                <text x="190" y="45" text-anchor="middle" fill="#fff" font-family="JetBrains Mono" font-size="11" font-weight="800">A1</text>
+              </g>
+              <text x="246" y="44" fill="var(--orange)" font-family="JetBrains Mono" font-size="9.5" font-weight="700">Верифікований захист</text>
+
+              <!-- B3 -->
+              <polygon points="142,60 238,60 256,92 124,92" fill="var(--orange-bg)" stroke="var(--orange)" stroke-width="1.8" />
+              <text x="190" y="80" text-anchor="middle" fill="var(--orange)" font-family="JetBrains Mono" font-size="11" font-weight="800">B3 · Домени безпеки</text>
+
+              <!-- B2 -->
+              <polygon points="120,98 260,98 278,130 102,130" fill="var(--orange-bg)" stroke="var(--orange-soft)" stroke-width="1.6" />
+              <text x="190" y="118" text-anchor="middle" fill="var(--text-primary)" font-family="JetBrains Mono" font-size="11" font-weight="700">B2 · Структурний захист</text>
+
+              <!-- B1 -->
+              <polygon points="98,136 282,136 300,168 80,168" fill="var(--cyan-bg)" stroke="var(--cyan)" stroke-width="1.8" />
+              <text x="190" y="156" text-anchor="middle" fill="var(--cyan)" font-family="JetBrains Mono" font-size="11" font-weight="800">B1 · Мітки безпеки (MAC)</text>
+
+              <!-- C2 -->
+              <polygon points="76,174 304,174 322,206 58,206" fill="var(--emerald-bg)" stroke="var(--emerald)" stroke-width="1.6" />
+              <text x="190" y="194" text-anchor="middle" fill="var(--emerald)" font-family="JetBrains Mono" font-size="11" font-weight="700">C2 · Контрольований доступ + Аудит</text>
+
+              <!-- C1 -->
+              <polygon points="54,212 326,212 344,244 36,244" fill="var(--svg-surface-2)" stroke="var(--svg-stroke)" stroke-width="1.5" />
+              <text x="190" y="232" text-anchor="middle" fill="var(--text-secondary)" font-family="JetBrains Mono" font-size="11" font-weight="700">C1 · Дискреційний захист (DAC)</text>
+
+              <!-- D -->
+              <polygon points="32,250 348,250 366,284 14,284" fill="var(--ruby-bg)" stroke="var(--ruby)" stroke-width="1.6" />
+              <text x="190" y="271" text-anchor="middle" fill="var(--ruby)" font-family="JetBrains Mono" font-size="11" font-weight="800">D · Мінімальний (незахищений)</text>
+
+              <text x="190" y="303" text-anchor="middle" fill="var(--text-muted)" font-family="JetBrains Mono" font-size="9.5">
+                ↑ Зростання формальності перевірки та довіри
+              </text>
+            </svg>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== SECTION 2: ORANGE BOOK CONCEPTS ==================== -->
+    <section id="sec-02" class="pt-16 space-y-8 reveal">
+      <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-3 pb-4 border-b" style="border-color: var(--border-subtle);">
+        <div>
+          <span class="font-mono text-xs uppercase tracking-widest c-orange font-bold">Розділ ІІ</span>
+          <h2 class="text-2xl sm:text-3xl font-extrabold c-primary mt-1">Основні поняття «Оранжевої книги»</h2>
+        </div>
+        <span class="font-mono text-xs c-muted">6 принципів · MAC/DAC · AAA · Монітор звернень</span>
+      </div>
+
+      <!-- 6 Security Principles -->
+      <div>
+        <h3 class="text-base font-bold c-primary mb-3 font-mono uppercase tracking-wider">6 принципів безпеки «Оранжевої книги»</h3>
+        <div class="grid sm:grid-cols-2 lg:grid-cols-3 gap-3.5">
+          <div class="k-card rounded-2xl p-4 flex items-start gap-3">
+            <span class="font-mono text-xs font-bold px-2.5 py-1 rounded-lg b-orange shrink-0">01</span>
+            <div>
+              <div class="font-bold text-sm c-primary">Керування політиками</div>
+              <p class="text-xs c-secondary mt-1">Системи керуються чіткими політиками безпеки, обов'язковими для всіх користувачів.</p>
+            </div>
+          </div>
+          <div class="k-card rounded-2xl p-4 flex items-start gap-3">
+            <span class="font-mono text-xs font-bold px-2.5 py-1 rounded-lg b-orange shrink-0">02</span>
+            <div>
+              <div class="font-bold text-sm c-primary">Мітки безпеки</div>
+              <p class="text-xs c-secondary mt-1">Кожен об'єкт безпечної системи має визначений рівень секретності через мітку безпеки.</p>
+            </div>
+          </div>
+          <div class="k-card rounded-2xl p-4 flex items-start gap-3">
+            <span class="font-mono text-xs font-bold px-2.5 py-1 rounded-lg b-cyan shrink-0">03</span>
+            <div>
+              <div class="font-bold text-sm c-primary">Обов'язкова автентифікація</div>
+              <p class="text-xs c-secondary mt-1">Підтвердження особи є невід'ємною складовою кожної безпечної системи.</p>
+            </div>
+          </div>
+          <div class="k-card rounded-2xl p-4 flex items-start gap-3">
+            <span class="font-mono text-xs font-bold px-2.5 py-1 rounded-lg b-cyan shrink-0">04</span>
+            <div>
+              <div class="font-bold text-sm c-primary">Захищений аудит</div>
+              <p class="text-xs c-secondary mt-1">Реєстрація всіх важливих подій у журналах аудиту, захищених від модифікації.</p>
+            </div>
+          </div>
+          <div class="k-card rounded-2xl p-4 flex items-start gap-3">
+            <span class="font-mono text-xs font-bold px-2.5 py-1 rounded-lg b-emerald shrink-0">05</span>
+            <div>
+              <div class="font-bold text-sm c-primary">Контроль засобів захисту</div>
+              <p class="text-xs c-secondary mt-1">Самі механізми безпеки перебувають під постійним контролем правильності роботи.</p>
+            </div>
+          </div>
+          <div class="k-card rounded-2xl p-4 flex items-start gap-3">
+            <span class="font-mono text-xs font-bold px-2.5 py-1 rounded-lg b-emerald shrink-0">06</span>
+            <div>
+              <div class="font-bold text-sm c-primary">Неперервність захисту</div>
+              <p class="text-xs c-secondary mt-1">Жодної миті без активного захисту: при старті ОС підсистема безпеки запускається першою.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Policies (MAC vs DAC) + AAA + Assurances -->
+      <div class="grid lg:grid-cols-3 gap-5">
+        <div class="k-card rounded-2xl p-5 space-y-3">
+          <div class="font-mono text-xs font-bold c-orange uppercase">Політики безпеки</div>
+          <div class="k-inset rounded-xl p-3.5 text-xs space-y-1">
+            <div class="font-bold c-orange">Мандатна (MAC) — безпечніша</div>
+            <p class="c-secondary">Внутрішні засоби системи порівнюють мітку рівня допуску користувача та мітку секретності об'єкта.</p>
+          </div>
+          <div class="k-inset rounded-xl p-3.5 text-xs space-y-1">
+            <div class="font-bold c-cyan">Дискреційна (DAC)</div>
+            <p class="c-secondary">Рішення про допуск ґрунтується на зовнішніх щодо системи захисту правилах доступу (списки ACL / власник).</p>
+          </div>
+        </div>
+
+        <div class="k-card rounded-2xl p-5 space-y-3">
+          <div class="font-mono text-xs font-bold c-cyan uppercase">Індивідуальна відповідальність (AAA)</div>
+          <ul class="text-xs c-secondary space-y-2.5">
+            <li class="k-inset rounded-xl p-2.5"><strong class="c-primary">а) Автентифікація:</strong> підтвердження, що користувач саме той, ким представився.</li>
+            <li class="k-inset rounded-xl p-2.5"><strong class="c-primary">б) Авторизація:</strong> надання конкретних повноважень у системі.</li>
+            <li class="k-inset rounded-xl p-2.5"><strong class="c-primary">в) Аудит:</strong> фіксація всіх важливих дій у захищених журналах.</li>
+          </ul>
+        </div>
+
+        <div class="k-card rounded-2xl p-5 space-y-3">
+          <div class="font-mono text-xs font-bold c-emerald uppercase">3 типи гарантій безпеки</div>
+          <ul class="text-xs c-secondary space-y-2.5">
+            <li class="k-inset rounded-xl p-2.5"><strong class="c-primary">Операційна:</strong> реалізація точно втілює спроєктований захист.</li>
+            <li class="k-inset rounded-xl p-2.5"><strong class="c-primary">Життєвого циклу:</strong> розробка, ТЗ, аудит та підтримка йдуть за формалізованими критеріями.</li>
+            <li class="k-inset rounded-xl p-2.5"><strong class="c-primary">Неперервності:</strong> захист від змін + старт підсистеми безпеки ДО допуску користувачів.</li>
+          </ul>
+        </div>
+      </div>
+
+      <!-- Animated SVG #3: Reference Monitor & Security Kernel -->
+      <div class="k-card rounded-3xl p-5 sm:p-6">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+          <span class="font-mono text-xs font-bold c-orange uppercase">Схема · Монітор звернень та Ядро безпеки</span>
+          <span class="font-mono text-[11px] c-muted">Ядро безпеки = реалізація Монітора звернень із гарантованим рівнем захисту</span>
+        </div>
+        <div class="overflow-x-auto">
+          <svg viewBox="0 0 900 175" class="w-full min-w-[680px] h-auto" role="img" aria-label="Анімована схема Монітора звернень та Ядра безпеки із заблокованим обходом">
+            <!-- Main Allowed Path -->
+            <line x1="150" y1="75" x2="230" y2="75" stroke="var(--cyan)" stroke-width="2.5" class="stream-fast" />
+            <line x1="530" y1="75" x2="585" y2="75" stroke="var(--emerald)" stroke-width="2.5" class="stream-fast" />
+            <line x1="715" y1="75" x2="765" y2="75" stroke="var(--emerald)" stroke-width="2.5" class="stream-fast" />
+
+            <!-- Blocked Bypass Path -->
+            <path d="M 85 110 V 150 H 825 V 110" fill="none" stroke="var(--ruby)" stroke-width="2.2" stroke-dasharray="6 6" />
+            <circle cx="455" cy="150" r="14" fill="var(--ruby-bg)" stroke="var(--ruby)" stroke-width="2.2" />
+            <text x="455" y="154" text-anchor="middle" fill="var(--ruby)" font-family="JetBrains Mono" font-size="13" font-weight="800">✕</text>
+            <text x="455" y="130" text-anchor="middle" fill="var(--ruby)" font-family="JetBrains Mono" font-size="10" font-weight="700">ОБХІД НЕМОЖЛИВИЙ (ПОВНОТА)</text>
+
+            <!-- Subject -->
+            <rect x="20" y="40" width="130" height="70" rx="12" fill="var(--svg-surface)" stroke="var(--cyan)" stroke-width="2" />
+            <text x="85" y="70" text-anchor="middle" fill="var(--cyan)" font-family="JetBrains Mono" font-size="12" font-weight="800">СУБ'ЄКТ</text>
+            <text x="85" y="89" text-anchor="middle" fill="var(--text-secondary)" font-family="Inter" font-size="10">Користувач / Процес</text>
+
+            <!-- Reference Monitor (3 Conditions) -->
+            <rect x="230" y="18" width="300" height="96" rx="14" fill="var(--svg-surface-2)" stroke="var(--orange)" stroke-width="2.4" />
+            <text x="380" y="40" text-anchor="middle" fill="var(--orange)" font-family="JetBrains Mono" font-size="12" font-weight="800">МОНІТОР ЗВЕРНЕНЬ</text>
+            <rect x="242" y="52" width="86" height="48" rx="8" fill="var(--svg-surface)" stroke="var(--orange-soft)" stroke-width="1.4" />
+            <text x="285" y="74" text-anchor="middle" fill="var(--text-primary)" font-family="JetBrains Mono" font-size="9.5" font-weight="700">Ізольованість</text>
+            <text x="285" y="90" text-anchor="middle" fill="var(--text-muted)" font-family="Inter" font-size="8.5">Захист від змін</text>
+
+            <rect x="337" y="52" width="86" height="48" rx="8" fill="var(--svg-surface)" stroke="var(--orange-soft)" stroke-width="1.4" />
+            <text x="380" y="74" text-anchor="middle" fill="var(--text-primary)" font-family="JetBrains Mono" font-size="9.5" font-weight="700">Повнота</text>
+            <text x="380" y="90" text-anchor="middle" fill="var(--text-muted)" font-family="Inter" font-size="8.5">Не обійти</text>
+
+            <rect x="432" y="52" width="86" height="48" rx="8" fill="var(--svg-surface)" stroke="var(--orange-soft)" stroke-width="1.4" />
+            <text x="475" y="74" text-anchor="middle" fill="var(--text-primary)" font-family="JetBrains Mono" font-size="9.5" font-weight="700">Верифіков.</text>
+            <text x="475" y="90" text-anchor="middle" fill="var(--text-muted)" font-family="Inter" font-size="8.5">Тест та аналіз</text>
+
+            <!-- Security Kernel -->
+            <rect x="585" y="34" width="130" height="82" rx="12" fill="var(--emerald-bg)" stroke="var(--emerald)" stroke-width="2.2" />
+            <text x="650" y="69" text-anchor="middle" fill="var(--emerald)" font-family="JetBrains Mono" font-size="11.5" font-weight="800">ЯДРО БЕЗПЕКИ</text>
+            <text x="650" y="88" text-anchor="middle" fill="var(--text-primary)" font-family="Inter" font-size="9.5">Гарантований TCB</text>
+
+            <!-- Object -->
+            <rect x="765" y="40" width="120" height="70" rx="12" fill="var(--svg-surface)" stroke="var(--orange)" stroke-width="2" />
+            <text x="825" y="70" text-anchor="middle" fill="var(--orange)" font-family="JetBrains Mono" font-size="12" font-weight="800">ОБ'ЄКТ</text>
+            <text x="825" y="89" text-anchor="middle" fill="var(--text-secondary)" font-family="Inter" font-size="10">Файл / БД / Ключ</text>
+          </svg>
+        </div>
+      </div>
+
+      <!-- INTERACTIVE #1: REFERENCE MONITOR SIMULATOR (MAC vs DAC SANDBOX) -->
+      <div id="lab-1" class="k-card rounded-3xl p-6 sm:p-8" style="border-color: var(--border-strong);">
+        <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4 mb-6">
+          <div>
+            <span class="font-mono text-xs uppercase tracking-wider c-orange font-bold">Інтерактив №1 · MAC vs DAC Sandbox</span>
+            <h3 class="text-xl sm:text-2xl font-extrabold c-primary mt-0.5">Симулятор Монітора звернень</h3>
+            <p class="text-xs sm:text-sm c-secondary mt-1">Протестуйте різницю між мандатним і дискреційним розмежуванням та перевірте спробу обходу Монітора.</p>
+          </div>
+          <button id="rmRunBtn" type="button" class="px-5 py-2.5 rounded-xl text-xs sm:text-sm font-mono font-bold text-white cursor-pointer transition hover:opacity-90 shrink-0" style="background: linear-gradient(90deg, var(--orange), var(--cyan));">
+            ▶ Виконати запит доступу
+          </button>
+        </div>
+
+        <!-- Controls -->
+        <div class="grid sm:grid-cols-2 lg:grid-cols-5 gap-3 mb-6">
+          <div class="k-inset rounded-2xl p-3.5 space-y-1.5">
+            <label for="rmPolicy" class="block font-mono text-[11px] font-bold c-orange">Політика</label>
+            <select id="rmPolicy" class="w-full rounded-xl px-2.5 py-2 text-xs font-semibold border cursor-pointer" style="background: var(--bg-card-solid); color: var(--text-primary); border-color: var(--border-subtle);">
+              <option value="mac">Мандатна (MAC)</option>
+              <option value="dac">Дискреційна (DAC)</option>
+            </select>
+          </div>
+          <div class="k-inset rounded-2xl p-3.5 space-y-1.5">
+            <label for="rmSubj" class="block font-mono text-[11px] font-bold c-cyan">Суб'єкт</label>
+            <select id="rmSubj" class="w-full rounded-xl px-2.5 py-2 text-xs font-semibold border cursor-pointer" style="background: var(--bg-card-solid); color: var(--text-primary); border-color: var(--border-subtle);">
+              <option value="0">Стажер [Несекретно]</option>
+              <option value="1" selected>Інженер [Таємно]</option>
+              <option value="2">Керівник [Цілком таємно]</option>
+            </select>
+          </div>
+          <div class="k-inset rounded-2xl p-3.5 space-y-1.5">
+            <label for="rmObj" class="block font-mono text-[11px] font-bold c-orange">Об'єкт</label>
+            <select id="rmObj" class="w-full rounded-xl px-2.5 py-2 text-xs font-semibold border cursor-pointer" style="background: var(--bg-card-solid); color: var(--text-primary); border-color: var(--border-subtle);">
+              <option value="0">Публічний звіт [Несекретно]</option>
+              <option value="1" selected>База клієнтів [Таємно]</option>
+              <option value="2">Ключі шифрування [Цілком таємно]</option>
+            </select>
+          </div>
+          <div class="k-inset rounded-2xl p-3.5 space-y-1.5">
+            <label for="rmAct" class="block font-mono text-[11px] font-bold c-emerald">Дія</label>
+            <select id="rmAct" class="w-full rounded-xl px-2.5 py-2 text-xs font-semibold border cursor-pointer" style="background: var(--bg-card-solid); color: var(--text-primary); border-color: var(--border-subtle);">
+              <option value="read">Читати (Read)</option>
+              <option value="write">Змінювати (Write)</option>
+            </select>
+          </div>
+          <div class="k-inset rounded-2xl p-3.5 flex flex-col justify-between">
+            <span class="font-mono text-[11px] font-bold c-ruby">Атака на монітор</span>
+            <label class="inline-flex items-center gap-2 cursor-pointer mt-1.5">
+              <input id="rmBypass" type="checkbox" class="sr-only peer">
+              <div class="w-10 h-5 bg-slate-700 peer-checked:bg-red-500 rounded-full relative transition after:content-[''] after:absolute after:top-0.5 after:left-0.5 after:bg-white after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:after:translate-x-5 shrink-0"></div>
+              <span class="text-[11px] font-bold c-primary">⚡ Bypass</span>
+            </label>
+          </div>
+        </div>
+
+        <!-- 3 Animated Filter Gates -->
+        <div class="grid sm:grid-cols-3 gap-3 mb-5 font-mono text-xs">
+          <div id="rmGate1" class="k-inset rounded-xl p-3.5 flex items-center justify-between transition-all">
+            <span>1. Ізольованість</span>
+            <span class="gate-st c-muted">ОЧІКУВАННЯ</span>
+          </div>
+          <div id="rmGate2" class="k-inset rounded-xl p-3.5 flex items-center justify-between transition-all">
+            <span>2. Повнота</span>
+            <span class="gate-st c-muted">ОЧІКУВАННЯ</span>
+          </div>
+          <div id="rmGate3" class="k-inset rounded-xl p-3.5 flex items-center justify-between transition-all">
+            <span>3. Верифікованість</span>
+            <span class="gate-st c-muted">ОЧІКУВАННЯ</span>
+          </div>
+        </div>
+
+        <!-- Verdict + Protected Audit Log -->
+        <div class="grid lg:grid-cols-12 gap-4">
+          <div id="rmVerdict" class="lg:col-span-5 rounded-2xl p-4 b-cyan text-xs sm:text-sm leading-relaxed">
+            <div class="font-mono font-bold mb-1">ℹ️ ГОТОВО ДО ПЕРЕВІРКИ</div>
+            <div>Оберіть параметри та натисніть «Виконати запит доступу».</div>
+          </div>
+          <div class="lg:col-span-7 rounded-2xl p-4 font-mono text-[11px] leading-relaxed border" style="background: #06080d; color: #34d399; border-color: rgba(249,115,22,0.35);">
+            <div class="flex items-center justify-between text-slate-400 mb-1.5">
+              <span>// ЗАХИЩЕНИЙ ЖУРНАЛ АУДИТУ (APPEND-ONLY)</span>
+              <button id="rmClearLog" type="button" class="text-[10px] text-orange-400 hover:underline cursor-pointer">Очистити</button>
+            </div>
+            <div id="rmAuditLog" class="space-y-1 max-h-28 overflow-y-auto">
+              <div>[BOOT] Підсистема захисту ініціалізована першою. Монітор звернень активний.</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== SECTION 3: COMMON CRITERIA (1999) ==================== -->
+    <section id="sec-03" class="pt-16 space-y-8 reveal">
+      <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-3 pb-4 border-b" style="border-color: var(--border-subtle);">
+        <div>
+          <span class="font-mono text-xs uppercase tracking-widest c-cyan font-bold">Розділ ІІІ</span>
+          <h2 class="text-2xl sm:text-3xl font-extrabold c-primary mt-1">Common Criteria («Загальні критерії», 1999)</h2>
+        </div>
+        <span class="font-mono text-xs c-muted">Міжнародний стандарт · ISO/IEC 15408</span>
+      </div>
+
+      <p class="c-secondary leading-relaxed max-w-4xl">
+        Розроблений у <strong class="c-primary">1999 році</strong> під значним впливом «Оранжевої книги», стандарт <strong class="c-cyan">Common Criteria («Загальні критерії»)</strong> сьогодні є найповнішим міжнародним стандартом оцінки безпеки інформаційних систем. Його архітектура спирається на два фундаментальні стовпи:
+      </p>
+
+      <!-- Animated SVG #4: Two Pillars of Common Criteria -->
+      <div class="k-card rounded-3xl p-5 sm:p-6">
+        <div class="overflow-x-auto">
+          <svg viewBox="0 0 880 250" class="w-full min-w-[660px] h-auto" role="img" aria-label="Архітектурна діаграма двох стовпів Common Criteria">
+            <!-- Top Roof -->
+            <rect x="240" y="12" width="400" height="44" rx="12" fill="var(--svg-surface-2)" stroke="var(--orange)" stroke-width="2.2" />
+            <text x="440" y="39" text-anchor="middle" fill="var(--orange)" font-family="JetBrains Mono" font-size="13" font-weight="800">COMMON CRITERIA (ЗАГАЛЬНІ КРИТЕРІЇ · 1999)</text>
+
+            <!-- Connectors -->
+            <path d="M 350 56 V 78 H 220 V 96" fill="none" stroke="var(--cyan)" stroke-width="2.2" class="stream-fast" />
+            <path d="M 530 56 V 78 H 660 V 96" fill="none" stroke="var(--emerald)" stroke-width="2.2" class="stream-fast" />
+
+            <!-- Pillar 1: Functional Requirements (3 Groups) -->
+            <rect x="24" y="96" width="392" height="140" rx="16" fill="var(--svg-surface)" stroke="var(--cyan)" stroke-width="2.2" />
+            <text x="220" y="122" text-anchor="middle" fill="var(--cyan)" font-family="JetBrains Mono" font-size="12" font-weight="800">ФУНКЦІОНАЛЬНІ ВИМОГИ (SFR · 3 ГРУПИ)</text>
+
+            <rect x="40" y="138" width="112" height="82" rx="10" fill="var(--cyan-bg)" stroke="var(--cyan)" stroke-width="1.3" />
+            <text x="96" y="160" text-anchor="middle" fill="var(--cyan)" font-family="JetBrains Mono" font-size="10" font-weight="800">ГРУПА 1</text>
+            <text x="96" y="180" text-anchor="middle" fill="var(--text-primary)" font-family="Inter" font-size="10">Елементарні</text>
+            <text x="96" y="196" text-anchor="middle" fill="var(--text-primary)" font-family="Inter" font-size="10">сервіси безпеки</text>
+
+            <rect x="164" y="138" width="112" height="82" rx="10" fill="var(--cyan-bg)" stroke="var(--cyan)" stroke-width="1.3" />
+            <text x="220" y="160" text-anchor="middle" fill="var(--cyan)" font-family="JetBrains Mono" font-size="10" font-weight="800">ГРУПА 2</text>
+            <text x="220" y="180" text-anchor="middle" fill="var(--text-primary)" font-family="Inter" font-size="10">Похідні від</text>
+            <text x="220" y="196" text-anchor="middle" fill="var(--text-primary)" font-family="Inter" font-size="10">елементарних</text>
+
+            <rect x="288" y="138" width="112" height="82" rx="10" fill="var(--cyan-bg)" stroke="var(--cyan)" stroke-width="1.3" />
+            <text x="344" y="160" text-anchor="middle" fill="var(--cyan)" font-family="JetBrains Mono" font-size="10" font-weight="800">ГРУПА 3</text>
+            <text x="344" y="180" text-anchor="middle" fill="var(--text-primary)" font-family="Inter" font-size="10">Інфраструктура</text>
+            <text x="344" y="196" text-anchor="middle" fill="var(--text-primary)" font-family="Inter" font-size="10">системи</text>
+
+            <!-- Pillar 2: Assurance Requirements (2 Groups) -->
+            <rect x="464" y="96" width="392" height="140" rx="16" fill="var(--svg-surface)" stroke="var(--emerald)" stroke-width="2.2" />
+            <text x="660" y="122" text-anchor="middle" fill="var(--emerald)" font-family="JetBrains Mono" font-size="12" font-weight="800">ВИМОГИ ДОВІРИ / ГАРАНТІЙ (SAR · 2 ГРУПИ)</text>
+
+            <rect x="484" y="138" width="168" height="82" rx="10" fill="var(--emerald-bg)" stroke="var(--emerald)" stroke-width="1.3" />
+            <text x="568" y="160" text-anchor="middle" fill="var(--emerald)" font-family="JetBrains Mono" font-size="10" font-weight="800">ГРУПА 1</text>
+            <text x="568" y="180" text-anchor="middle" fill="var(--text-primary)" font-family="Inter" font-size="10">Класи до розробки</text>
+            <text x="568" y="196" text-anchor="middle" fill="var(--text-primary)" font-family="Inter" font-size="10">та оцінки (APE, ASE)</text>
+
+            <rect x="668" y="138" width="168" height="82" rx="10" fill="var(--emerald-bg)" stroke="var(--emerald)" stroke-width="1.3" />
+            <text x="752" y="160" text-anchor="middle" fill="var(--emerald)" font-family="JetBrains Mono" font-size="10" font-weight="800">ГРУПА 2</text>
+            <text x="752" y="180" text-anchor="middle" fill="var(--text-primary)" font-family="Inter" font-size="10">Етапи життєвого циклу</text>
+            <text x="752" y="196" text-anchor="middle" fill="var(--text-primary)" font-family="Inter" font-size="10">(ADV, AGD, ATE, AVA, ADO, AMA)</text>
+          </svg>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== SECTION 4: FUNCTIONAL REQUIREMENTS (FAU, FIA, FRU) ==================== -->
+    <section id="sec-04" class="pt-16 space-y-8 reveal">
+      <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-3 pb-4 border-b" style="border-color: var(--border-subtle);">
+        <div>
+          <span class="font-mono text-xs uppercase tracking-widest c-cyan font-bold">Розділ IV</span>
+          <h2 class="text-2xl sm:text-3xl font-extrabold c-primary mt-1">Функціональні вимоги безпеки: FAU, FIA, FRU</h2>
+        </div>
+        <span class="font-mono text-xs c-muted">3 класи · 15 ключових сімейств</span>
+      </div>
+
+      <!-- Tabbed Functional Directory -->
+      <div class="k-card rounded-3xl p-6 sm:p-8 space-y-5">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div class="inline-flex flex-wrap gap-1.5 p-1 rounded-xl k-inset font-mono text-xs">
+            <button data-fclass="FAU" class="fclass-btn px-4 py-2 rounded-lg font-bold text-white cursor-pointer transition" style="background: var(--orange);">FAU · Аудит (6)</button>
+            <button data-fclass="FIA" class="fclass-btn px-4 py-2 rounded-lg font-bold c-secondary cursor-pointer transition">FIA · Ідентифікація та Автент. (6)</button>
+            <button data-fclass="FRU" class="fclass-btn px-4 py-2 rounded-lg font-bold c-secondary cursor-pointer transition">FRU · Ресурси / Доступність (3)</button>
+          </div>
+          <span id="fclassSummary" class="text-xs font-mono c-muted">Відбір, реєстрація, зберігання та реакція аудиту</span>
+        </div>
+
+        <div id="fclassGrid" class="grid sm:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+      </div>
+
+      <!-- INTERACTIVE #2: LIVE EVENT-TO-FAMILY DISPATCHER -->
+      <div id="lab-2" class="k-card rounded-3xl p-6 sm:p-8" style="border-color: var(--border-strong);">
+        <div class="mb-6">
+          <span class="font-mono text-xs uppercase tracking-wider c-cyan font-bold">Інтерактив №2 · Event-to-Family Simulator</span>
+          <h3 class="text-xl sm:text-2xl font-extrabold c-primary mt-0.5">Живий Диспетчер Подій Common Criteria</h3>
+          <p class="text-xs sm:text-sm c-secondary mt-1">Оберіть реальний інцидент і простежте, який точний ланцюжок сімейств FAU / FIA / FRU спрацьовує в системі.</p>
+        </div>
+
+        <div id="evBtns" class="grid sm:grid-cols-2 lg:grid-cols-5 gap-2.5 mb-6"></div>
+
+        <!-- Animated Triggered Chain -->
+        <div class="k-inset rounded-2xl p-5 space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <span id="evTitle" class="text-base font-extrabold c-primary"></span>
+            <span class="font-mono text-[11px] c-orange font-bold">АКТИВНИЙ ЛАНЦЮЖОК СІМЕЙСТВ</span>
+          </div>
+
+          <div id="evChain" class="flex flex-wrap items-center gap-2 font-mono text-xs"></div>
+
+          <div class="rounded-xl p-4 font-mono text-xs leading-relaxed border" style="background: #06080d; color: #38bdf8; border-color: rgba(6,182,212,0.35);">
+            <div class="text-slate-400 mb-1">// КОНСОЛЬНИЙ ЛОГ РЕАКЦІЇ СИСТЕМИ</div>
+            <pre id="evLog" class="whitespace-pre-wrap text-[11.5px] leading-relaxed"></pre>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== SECTION 5: ASSURANCE REQUIREMENTS (SAR) ==================== -->
+    <section id="sec-05" class="pt-16 space-y-8 reveal">
+      <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-3 pb-4 border-b" style="border-color: var(--border-subtle);">
+        <div>
+          <span class="font-mono text-xs uppercase tracking-widest c-emerald font-bold">Розділ V</span>
+          <h2 class="text-2xl sm:text-3xl font-extrabold c-primary mt-1">Вимоги довіри (Гарантії безпеки)</h2>
+        </div>
+        <span class="font-mono text-xs c-muted">APE/ASE · ADV · AGD · ATE · AVA · ADO · AMA</span>
+      </div>
+
+      <!-- 4 Lifecycle Stages Cards -->
+      <div class="grid md:grid-cols-2 gap-5">
+        <!-- Stage 1: APE / ASE -->
+        <div class="k-card rounded-2xl p-6 space-y-3">
+          <div class="flex items-center justify-between">
+            <span class="font-mono text-xs font-bold px-2.5 py-1 rounded-lg b-orange">1. Проєктування · APE & ASE</span>
+            <span class="font-mono text-[11px] c-ruby font-bold">Найдорожчі помилки!</span>
+          </div>
+          <p class="text-xs sm:text-sm c-secondary">
+            Перевіряють повноту й реалізовність профілю захисту (<strong class="c-primary">APE</strong>) та завдання безпеки (<strong class="c-primary">ASE</strong> — конкретніше, має додаткові розділи). Проблеми на етапі специфікації найважче й найдорожче виправляти під час експлуатації.
+          </p>
+          <div class="flex flex-wrap gap-1.5 font-mono text-[11px]">
+            <span class="px-2 py-1 rounded k-inset c-primary"><strong>APE_INT</strong> вступ/анотація</span>
+            <span class="px-2 py-1 rounded k-inset c-primary"><strong>APE_DES</strong> опис об'єкта</span>
+            <span class="px-2 py-1 rounded k-inset c-primary"><strong>APE_ENV</strong> середовище</span>
+            <span class="px-2 py-1 rounded k-inset c-primary"><strong>APE_OBJ</strong> цілі безпеки</span>
+            <span class="px-2 py-1 rounded k-inset c-orange"><strong>APE_REQ / SRE</strong> вимоги</span>
+          </div>
+        </div>
+
+        <!-- Stage 2: ADV -->
+        <div class="k-card rounded-2xl p-6 space-y-3">
+          <span class="font-mono text-xs font-bold px-2.5 py-1 rounded-lg b-cyan inline-block">2. Розробка · Клас ADV</span>
+          <p class="text-xs sm:text-sm c-secondary">
+            Вимагає поступового підвищення деталізації проєкту аж до коду з підтвердженням відповідності. Три рівні специфікації:
+          </p>
+          <ul class="text-xs c-secondary space-y-1.5">
+            <li class="k-inset rounded-lg px-3 py-2"><strong class="c-primary">Неформальна:</strong> звичайний текст із визначенням термінів.</li>
+            <li class="k-inset rounded-lg px-3 py-2"><strong class="c-cyan">Напівформальна:</strong> мова з обмеженим синтаксисом (псевдокод, діаграми).</li>
+            <li class="k-inset rounded-lg px-3 py-2"><strong class="c-orange">Формальна:</strong> математична нотація з формальним доведенням.</li>
+          </ul>
+        </div>
+
+        <!-- Stage 3: AGD, ATE, AVA -->
+        <div class="k-card rounded-2xl p-6 space-y-3">
+          <span class="font-mono text-xs font-bold px-2.5 py-1 rounded-lg b-emerald inline-block">3. Аналіз результатів · AGD · ATE · AVA</span>
+          <div class="space-y-2 text-xs c-secondary">
+            <div class="k-inset rounded-xl p-3">
+              <strong class="font-mono c-emerald">AGD (Посібники):</strong> <code class="c-primary">AGD_ADM</code> (адміністратора) та <code class="c-primary">AGD_USR</code> (користувача).
+            </div>
+            <div class="k-inset rounded-xl p-3">
+              <strong class="font-mono c-cyan">ATE (Тестування):</strong> <code class="c-primary">ATE_FUN</code> (функціональне), <code class="c-primary">ATE_DPT</code> (глибина), <code class="c-primary">ATE_COV</code> (покриття), <code class="c-primary">ATE_IND</code> (незалежне тестування).
+            </div>
+            <div class="k-inset rounded-xl p-3">
+              <strong class="font-mono c-ruby">AVA (Вразливості):</strong> <code class="c-primary">AVA_SOF</code> (стійкість механізмів), <code class="c-primary">AVA_MSU</code> (захист від небезпечного конфігурування), <code class="c-primary">AVA_CCA</code> (пошук прихованих каналів і оцінка їх пропускної здатності).
+            </div>
+          </div>
+        </div>
+
+        <!-- Stage 4: ADO, AMA -->
+        <div class="k-card rounded-2xl p-6 space-y-3">
+          <span class="font-mono text-xs font-bold px-2.5 py-1 rounded-lg b-orange inline-block">4. Постачання та підтримка · ADO & AMA</span>
+          <div class="space-y-2.5 text-xs sm:text-sm c-secondary">
+            <div class="k-inset rounded-xl p-3.5">
+              <div class="font-mono font-bold c-orange">ADO_DEL (Постачання) & ADO_IGS (Встановлення/Запуск)</div>
+              <p class="text-xs mt-1">Процедури, що дозволяють виявити будь-яку відмінність поставленого продукту від оригіналу та спроби підміни від імені розробника.</p>
+            </div>
+            <div class="k-inset rounded-xl p-3.5">
+              <div class="font-mono font-bold c-emerald">AMA (Підтримка довіри)</div>
+              <p class="text-xs mt-1">Зберігає впевненість у відповідності вимогам безпеки <strong>після сертифікації</strong>, коли з часом змінюється сама система або середовище.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- INTERACTIVE #3: ADV SPECIFICATION LEVEL SWITCHER -->
+      <div id="lab-3" class="k-card rounded-3xl p-6 sm:p-8" style="border-color: var(--border-strong);">
+        <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-5">
+          <div>
+            <span class="font-mono text-xs uppercase tracking-wider c-emerald font-bold">Інтерактив №3 · Клас ADV</span>
+            <h3 class="text-xl font-extrabold c-primary mt-0.5">Перемикач рівнів специфікації одного правила доступу</h3>
+          </div>
+          <div class="inline-flex rounded-xl p-1 k-inset font-mono text-xs">
+            <button data-adv="informal" class="adv-btn px-3.5 py-2 rounded-lg font-bold text-white cursor-pointer transition" style="background: var(--orange);">1. Неформальна</button>
+            <button data-adv="semiformal" class="adv-btn px-3.5 py-2 rounded-lg font-bold c-secondary cursor-pointer transition">2. Напівформальна</button>
+            <button data-adv="formal" class="adv-btn px-3.5 py-2 rounded-lg font-bold c-secondary cursor-pointer transition">3. Формальна</button>
+          </div>
+        </div>
+
+        <div class="grid lg:grid-cols-12 gap-5 items-stretch">
+          <div class="lg:col-span-5 k-inset rounded-2xl p-5 flex flex-col justify-between gap-3">
+            <div class="space-y-2">
+              <span id="advBadge" class="inline-block px-2.5 py-1 rounded-lg font-mono text-[11px] font-bold b-orange">Рівень 1 · Природна мова</span>
+              <h4 id="advTitle" class="text-lg font-extrabold c-primary">Неформальна специфікація</h4>
+              <p id="advDesc" class="text-xs sm:text-sm c-secondary leading-relaxed"></p>
+            </div>
+            <div class="pt-3 border-t text-xs font-mono" style="border-color: var(--border-subtle);">
+              <span class="c-muted">Де вимагається: </span><strong id="advWhere" class="c-primary"></strong>
+            </div>
+          </div>
+
+          <div class="lg:col-span-7 rounded-2xl p-5 font-mono text-xs leading-relaxed border" style="background: #06080d; color: #fed7aa; border-color: rgba(249,115,22,0.38);">
+            <div id="advCodeHeader" class="text-cyan-400 font-bold mb-2">// ПРИКЛАД: ПРАВИЛО МАНДАТНОГО ЧИТАННЯ</div>
+            <pre id="advCodeBody" class="whitespace-pre-wrap text-[12px] leading-relaxed"></pre>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== SECTION 6: EAL1 - EAL7 INSPECTOR ==================== -->
+    <section id="sec-06" class="pt-16 space-y-8 reveal">
+      <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-3 pb-4 border-b" style="border-color: var(--border-subtle);">
+        <div>
+          <span class="font-mono text-xs uppercase tracking-widest c-orange font-bold">Розділ VI</span>
+          <h2 class="text-2xl sm:text-3xl font-extrabold c-primary mt-1">Рівні оцінки довіри «Загальних критеріїв» (EAL1 – EAL7)</h2>
+        </div>
+        <span class="font-mono text-xs c-muted">Мапінг EAL ⇄ TCSEC (D → A1)</span>
+      </div>
+
+      <!-- INTERACTIVE #4: EAL1-EAL7 + TCSEC INSPECTOR -->
+      <div id="lab-4" class="k-card rounded-3xl p-6 sm:p-8" style="border-color: var(--border-strong);">
+        <div class="mb-5">
+          <span class="font-mono text-xs uppercase tracking-wider c-orange font-bold">Інтерактив №4 · Інспектор EAL1–EAL7 vs «Оранжева книга»</span>
+          <h3 class="text-xl sm:text-2xl font-extrabold c-primary mt-0.5">Сім впорядкованих рівнів оцінки довіри</h3>
+        </div>
+
+        <!-- EAL Buttons + Slider -->
+        <div class="grid grid-cols-7 gap-1.5 sm:gap-2 mb-4 font-mono text-xs">
+          <button data-eal="1" class="eal-btn py-2.5 rounded-xl font-bold k-inset c-secondary cursor-pointer transition">EAL1</button>
+          <button data-eal="2" class="eal-btn py-2.5 rounded-xl font-bold k-inset c-secondary cursor-pointer transition">EAL2</button>
+          <button data-eal="3" class="eal-btn py-2.5 rounded-xl font-bold k-inset c-secondary cursor-pointer transition">EAL3</button>
+          <button data-eal="4" class="eal-btn py-2.5 rounded-xl font-bold text-white cursor-pointer transition" style="background: var(--orange);">EAL4</button>
+          <button data-eal="5" class="eal-btn py-2.5 rounded-xl font-bold k-inset c-secondary cursor-pointer transition">EAL5</button>
+          <button data-eal="6" class="eal-btn py-2.5 rounded-xl font-bold k-inset c-secondary cursor-pointer transition">EAL6</button>
+          <button data-eal="7" class="eal-btn py-2.5 rounded-xl font-bold k-inset c-secondary cursor-pointer transition">EAL7</button>
+        </div>
+        <input id="ealSlider" type="range" min="1" max="7" value="4" class="w-full accent-orange-500 cursor-pointer mb-6" />
+
+        <div class="grid lg:grid-cols-12 gap-5">
+          <div class="lg:col-span-7 k-inset rounded-2xl p-5 space-y-3">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <span id="ealTitleCode" class="font-mono text-2xl font-extrabold c-orange">EAL4</span>
+              <span id="ealTcsecMap" class="px-3 py-1 rounded-lg font-mono text-xs font-bold b-cyan">Орієнтовний клас TCSEC: B1 / C2+</span>
+            </div>
+            <h4 id="ealHeading" class="text-lg font-bold c-primary"></h4>
+            <p id="ealDesc" class="text-xs sm:text-sm c-secondary leading-relaxed"></p>
+            <div class="pt-2 border-t text-xs" style="border-color: var(--border-subtle);">
+              <span class="font-mono c-muted">Типові системи: </span>
+              <strong id="ealSystems" class="c-primary"></strong>
+            </div>
+          </div>
+
+          <div class="lg:col-span-5 k-inset rounded-2xl p-5 flex flex-col justify-center space-y-5 font-mono text-xs">
+            <div class="space-y-1.5">
+              <div class="flex justify-between">
+                <span class="c-secondary">Глибина та ширина тестування</span>
+                <span id="ealDepthText" class="font-bold c-cyan">60%</span>
+              </div>
+              <div class="h-2.5 rounded-full overflow-hidden" style="background: var(--border-subtle);">
+                <div id="ealDepthBar" class="h-full rounded-full transition-all duration-300" style="width: 60%; background: var(--cyan);"></div>
+              </div>
+            </div>
+            <div class="space-y-1.5">
+              <div class="flex justify-between">
+                <span class="c-secondary">Вартість і строгість розробки</span>
+                <span id="ealCostText" class="font-bold c-orange">55%</span>
+              </div>
+              <div class="h-2.5 rounded-full overflow-hidden" style="background: var(--border-subtle);">
+                <div id="ealCostBar" class="h-full rounded-full transition-all duration-300" style="width: 55%; background: var(--orange);"></div>
+              </div>
+            </div>
+            <div class="text-[11px] c-muted">
+              Рівень довіри залежить від глибини та ширини тестування і строгості методів проєктування.
+            </div>
+          </div>
+        </div>
+
+        <!-- Special Callout: 4 Mandatory Requirements of EAL7 -->
+        <div class="mt-6 rounded-2xl p-5 b-orange space-y-3">
+          <div class="font-mono text-xs font-extrabold uppercase">🏆 4 обов'язкові вимоги максимального рівня EAL7</div>
+          <div class="grid sm:grid-cols-2 gap-2.5 text-xs c-primary font-medium">
+            <div class="k-card rounded-xl p-3">1. <strong>Формальне представлення</strong> функціональної специфікації та проєкту верхнього рівня + формальна демонстрація їх відповідності.</div>
+            <div class="k-card rounded-xl p-3">2. <strong>Модульна, ієрархічна та проста</strong> структура проєкту системи.</div>
+            <div class="k-card rounded-xl p-3">3. Додавання <strong>представлення реалізації</strong> як основи акту випробувань.</div>
+            <div class="k-card rounded-xl p-3">4. <strong>Повне незалежне підтвердження</strong> результатів тестування, проведеного розробником.</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== АНІМОВАНИЙ РОЗБІР ==================== -->
+    <section id="sec-anim" class="tzs-section reveal">
+      <div class="tzs-head">
+        <span class="tzs-kicker">Анімований розбір</span>
+        <h2 class="tzs-title">Монітор звернень у дії: модель Белла — ЛаПадули</h2>
+        <p class="tzs-lead">Суб'єкти з різними рівнями допуску звертаються до документів різної секретності. Монітор перевіряє кожне звернення за правилами «не читати вгору» і «не писати вниз».</p>
+      </div>
+      <div class="tzs-root" data-tzs="3"><p class="tzs-lead">Завантаження анімації…</p></div>
+    </section>
+
+    <!-- ==================== SECTION 7: GLOSSARY ==================== -->
+    <section id="sec-glossary" class="pt-16 space-y-6 reveal">
+      <div class="pb-4 border-b" style="border-color: var(--border-subtle);">
+        <span class="font-mono text-xs uppercase tracking-widest c-cyan font-bold">Розділ VII · На зрозумілість</span>
+        <h2 class="text-2xl sm:text-3xl font-extrabold c-primary mt-1">Словник «Простою мовою» (8 ключових понять)</h2>
+        <p class="text-xs c-muted mt-1">Клікніть по будь-якій картці, щоб відкрити зрозумілу життєву аналогію.</p>
+      </div>
+      <div id="glossaryGrid" class="grid sm:grid-cols-2 lg:grid-cols-4 gap-4"></div>
+    </section>
+
+    <!-- ==================== SECTION 8: FINAL QUIZ (6 QUESTIONS) ==================== -->
+    <section id="sec-quiz" class="pt-16 reveal">
+      <div class="k-card rounded-3xl p-6 sm:p-8" style="border-color: var(--border-strong);">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 mb-5 border-b" style="border-color: var(--border-subtle);">
+          <div>
+            <span class="font-mono text-xs uppercase tracking-widest c-orange font-bold">Розділ VIII · Самоперевірка</span>
+            <h2 class="text-2xl font-extrabold c-primary mt-1">Підсумковий інтерактивний квіз (6 питань)</h2>
+          </div>
+          <div class="flex items-center gap-3">
+            <span id="quizScore" class="font-mono text-xs font-bold px-3 py-1.5 rounded-lg b-orange">Бали: 0 / 6</span>
+            <button id="quizReset" type="button" class="px-3.5 py-1.5 rounded-lg text-xs font-mono font-bold k-inset c-primary cursor-pointer hover:border-orange-500 transition">↺ Пройти ще раз</button>
+          </div>
+        </div>
+
+        <div class="w-full h-2 rounded-full overflow-hidden mb-6" style="background: var(--border-subtle);">
+          <div id="quizProgress" class="h-full w-0 transition-all duration-300" style="background: linear-gradient(90deg, var(--orange), var(--cyan));"></div>
+        </div>
+
+        <div id="quizList" class="space-y-5"></div>
+      </div>
+    </section>
+  </main>
+
+  <!-- FOOTER -->
+  <footer class="border-t py-8" style="border-color: var(--border-subtle); background: var(--bg-elevated);">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs font-mono c-muted">
+      <div><strong class="c-primary">Технології захисту інформації</strong> · Лекція №3 (Пара №3) · Викладач: <strong class="c-orange">Микола Пошивак</strong></div>
+      <div>TCSEC (Orange Book) · ISO/IEC 15408 (Common Criteria)</div>
+    </div>
+  </footer>
+
+  <!-- ==================== VANILLA JAVASCRIPT ==================== -->
+  <script>
+    document.addEventListener('DOMContentLoaded', () => {
+      try {
+        /* 1. DARK / LIGHT THEME SWITCHER */
+        const htmlEl = document.documentElement;
+        const themeToggle = document.getElementById('themeToggle');
+        const themeKnob = document.getElementById('themeKnob');
+
+        function applyTheme(mode) {
+          if (mode === 'light') {
+            htmlEl.classList.add('light');
+            themeKnob.style.transform = 'translateX(24px)';
+            themeKnob.textContent = '☀';
+          } else {
+            htmlEl.classList.remove('light');
+            themeKnob.style.transform = 'translateX(0px)';
+            themeKnob.textContent = '☾';
+          }
+          try { localStorage.setItem('tzi_lec03_theme', mode); } catch (_) {}
+        }
+
+        let savedTheme = 'dark';
+        try { savedTheme = localStorage.getItem('tzi_lec03_theme') || 'dark'; } catch (_) {}
+        applyTheme(savedTheme);
+
+        themeToggle.addEventListener('click', () => {
+          applyTheme(htmlEl.classList.contains('light') ? 'dark' : 'light');
+        });
+
+        /* 2. READING PROGRESS & MOBILE MENU */
+        const progressEl = document.getElementById('readingProgress');
+        window.addEventListener('scroll', () => {
+          const st = window.scrollY;
+          const dh = document.documentElement.scrollHeight - window.innerHeight;
+          progressEl.style.width = (dh > 0 ? Math.min(100, (st / dh) * 100) : 0) + '%';
+        }, { passive: true });
+
+        const mobileBtn = document.getElementById('mobileMenuBtn');
+        const mobileMenu = document.getElementById('mobileMenu');
+        mobileBtn.addEventListener('click', () => mobileMenu.classList.toggle('hidden'));
+        document.querySelectorAll('.mobile-nav-item').forEach(a => {
+          a.addEventListener('click', () => mobileMenu.classList.add('hidden'));
+        });
+
+        /* 3. SCROLL REVEAL & SCROLLSPY */
+        const revealObs = new IntersectionObserver(entries => {
+          entries.forEach(e => { if (e.isIntersecting) e.target.classList.add('visible'); });
+        }, { threshold: 0.07 });
+        document.querySelectorAll('.reveal').forEach(el => revealObs.observe(el));
+
+        const navLinks = document.querySelectorAll('.nav-link');
+        const spyIds = ['sec-01', 'sec-02', 'sec-03', 'sec-04', 'sec-05', 'sec-06', 'sec-glossary', 'sec-quiz'];
+        const spyObs = new IntersectionObserver(entries => {
+          entries.forEach(e => {
+            if (e.isIntersecting) {
+              navLinks.forEach(l => l.classList.remove('active'));
+              const active = document.querySelector(`.nav-link[href="#${e.target.id}"]`);
+              if (active) active.classList.add('active');
+            }
+          });
+        }, { rootMargin: '-28% 0px -58% 0px' });
+        spyIds.forEach(id => { const el = document.getElementById(id); if (el) spyObs.observe(el); });
+
+        /* 4. INTERACTIVE #1: REFERENCE MONITOR SIMULATOR (MAC vs DAC) */
+        const subjLabels = ['Стажер [Несекретно]', 'Інженер [Таємно]', 'Керівник [Цілком таємно]'];
+        const objLabels = ['Публічний звіт [Несекретно]', 'База клієнтів [Таємно]', 'Ключі шифрування [Цілком таємно]'];
+        // DAC ACL: [subj][obj] -> { read, write }
+        const dacAcl = {
+          0: { 0: { read: true, write: false }, 1: { read: true, write: false }, 2: { read: false, write: false } },
+          1: { 0: { read: true, write: true }, 1: { read: true, write: true }, 2: { read: true, write: false } },
+          2: { 0: { read: true, write: true }, 1: { read: true, write: true }, 2: { read: true, write: true } }
+        };
+
+        let rmTimers = [];
+        function setGateUI(id, state, text) {
+          const el = document.getElementById(id);
+          const st = el.querySelector('.gate-st');
+          st.textContent = text;
+          if (state === 'ok') {
+            el.style.borderColor = 'var(--emerald)';
+            el.style.background = 'var(--emerald-bg)';
+            st.style.color = 'var(--emerald)';
+          } else if (state === 'fail') {
+            el.style.borderColor = 'var(--ruby)';
+            el.style.background = 'var(--ruby-bg)';
+            st.style.color = 'var(--ruby)';
+          } else {
+            el.style.borderColor = 'var(--border-subtle)';
+            el.style.background = 'var(--bg-inset)';
+            st.style.color = 'var(--text-muted)';
+          }
+        }
+
+        function appendAudit(line, isAlert) {
+          const log = document.getElementById('rmAuditLog');
+          const row = document.createElement('div');
+          row.style.color = isAlert ? '#f87171' : '#34d399';
+          row.textContent = line;
+          log.prepend(row);
+        }
+
+        document.getElementById('rmClearLog').addEventListener('click', () => {
+          document.getElementById('rmAuditLog').innerHTML = '<div>[SYSTEM] Журнал переглянуто (у реальній ОС видалення заборонено).</div>';
+        });
+
+        document.getElementById('rmRunBtn').addEventListener('click', () => {
+          rmTimers.forEach(clearTimeout);
+          rmTimers = [];
+
+          const pol = document.getElementById('rmPolicy').value;
+          const s = parseInt(document.getElementById('rmSubj').value, 10);
+          const o = parseInt(document.getElementById('rmObj').value, 10);
+          const act = document.getElementById('rmAct').value;
+          const bypass = document.getElementById('rmBypass').checked;
+          const verdict = document.getElementById('rmVerdict');
+          const ts = new Date().toTimeString().slice(0, 8);
+
+          ['rmGate1', 'rmGate2', 'rmGate3'].forEach(g => setGateUI(g, 'idle', 'ПЕРЕВІРКА...'));
+
+          rmTimers.push(setTimeout(() => {
+            setGateUI('rmGate1', 'ok', 'ІЗОЛЬОВАНО ✓');
+            rmTimers.push(setTimeout(() => {
+              if (bypass) {
+                setGateUI('rmGate2', 'fail', 'ОБХІД БЛОКОВАНО!');
+                setGateUI('rmGate3', 'ok', 'ЗАФІКСОВАНО');
+                verdict.className = 'lg:col-span-5 rounded-2xl p-4 b-ruby text-xs sm:text-sm leading-relaxed';
+                verdict.innerHTML = `<div class="font-mono font-bold mb-1">⛔ ЗАБЛОКОВАНО (Порушення умови Повноти)</div><div>Спроба обійти Монітор звернень миттєво перехоплена Ядром безпеки! Жодне звернення не може оминути Монітор.</div>`;
+                appendAudit(`[${ts}] CRITICAL | BYPASS_ATTEMPT | SUBJ=${subjLabels[s]} -> OBJ=${objLabels[o]} | ACTION=DENY`, true);
+                return;
+              }
+              setGateUI('rmGate2', 'ok', 'ПОВНОТА ✓');
+
+              rmTimers.push(setTimeout(() => {
+                let allowed = false;
+                let reason = '';
+
+                if (pol === 'mac') {
+                  if (act === 'read') {
+                    allowed = s >= o;
+                    reason = allowed
+                      ? `MAC (читання): рівень допуску суб'єкта (${s}) ≥ рівня секретності об'єкта (${o}). Мітки узгоджені.`
+                      : `MAC (читання): рівень суб'єкта (${s}) < рівня об'єкта (${o}). Заборонено читати вище свого допуску (No Read Up).`;
+                  } else {
+                    allowed = s <= o;
+                    reason = allowed
+                      ? `MAC (запис): рівень суб'єкта (${s}) ≤ рівня об'єкта (${o}). Витоку секретів на нижчий рівень немає.`
+                      : `MAC (запис): суб'єкт рівня (${s}) не може писати в об'єкт нижчого рівня (${o}) — захист від «зливу» секретів вниз (No Write Down)!`;
+                  }
+                } else {
+                  allowed = dacAcl[s][o][act];
+                  reason = allowed
+                    ? `DAC (зовнішній список ACL): власник надав суб'єкту право «${act === 'read' ? 'Читати' : 'Змінювати'}» для цього об'єкта (навіть попри різницю міток!).`
+                    : `DAC (зовнішній список ACL): у таблиці прав доступу відсутній дозвіл на операцію «${act === 'read' ? 'Читати' : 'Змінювати'}».`;
+                }
+
+                setGateUI('rmGate3', allowed ? 'ok' : 'fail', allowed ? 'ДОЗВОЛЕНО ✓' : 'ВІДМОВЛЕНО ✕');
+                verdict.className = `lg:col-span-5 rounded-2xl p-4 text-xs sm:text-sm leading-relaxed ${allowed ? 'b-emerald' : 'b-ruby'}`;
+                verdict.innerHTML = `<div class="font-mono font-bold mb-1">${allowed ? '✅ ДОЗВОЛЕНО' : '⛔ ЗАБЛОКОВАНО'} (${pol.toUpperCase()})</div><div>${reason}</div>`;
+                appendAudit(`[${ts}] ${pol.toUpperCase()} | ${subjLabels[s]} | ${act.toUpperCase()} -> ${objLabels[o]} | ${allowed ? 'ALLOW' : 'DENY'}`, !allowed);
+              }, 350));
+            }, 350));
+          }, 150));
+        });
+
+        /* 5. SECTION 4: FAU / FIA / FRU DIRECTORY */
+        const functionalClasses = {
+          FAU: {
+            summary: 'Аудит (6 сімейств): відбір, реєстрація, зберігання, аналіз та автореакція',
+            items: [
+              { code: 'FAU_GEN', name: 'Генерування даних аудиту', desc: 'Описує, які саме події безпеки та які поля (час, користувач, результат) повинні генеруватися.' },
+              { code: 'FAU_SEL', name: 'Відбір подій для аудиту', desc: 'Визначає вимоги до гнучкої фільтрації та вибору подій, що підлягають реєстрації.' },
+              { code: 'FAU_STG', name: 'Зберігання даних аудиту', desc: 'Вимоги до захищеного зберігання журналів (захист від зміни, переповнення та втрати).' },
+              { code: 'FAU_SAR', name: 'Перегляд даних аудиту', desc: 'Права на повне або часткове читання журналів за логічними критеріями для уповноважених осіб та заборона для інших.' },
+              { code: 'FAU_SAA', name: 'Автоматичний аналіз аудиту', desc: 'Вимоги до засобів автоматичного аналізу функціонування системи для виявлення потенційних порушень.' },
+              { code: 'FAU_ARP', name: 'Автоматична реакція аудиту', desc: 'Визначає конкретні дії, які система має виконати автоматично після виявлення імовірного порушення.' }
+            ]
+          },
+          FIA: {
+            summary: 'Ідентифікація та автентифікація (6 сімейств): перевірка особи й атрибутів',
+            items: [
+              { code: 'FIA_UID', name: 'Ідентифікація користувачів', desc: 'Відповідає за ідентифікацію та чітко визначає перелік дій, які дозволено виконувати ДО ідентифікації.' },
+              { code: 'FIA_UAU', name: 'Автентифікація користувача', desc: 'Специфікує механізми підтвердження особи (пароль, токен, біометрія) та атрибути автентифікації.' },
+              { code: 'FIA_ATD', name: 'Атрибути користувача', desc: 'Передбачає наявність у користувачів не лише ідентифікаторів, а й атрибутів безпеки (ролі, мітки допуску).' },
+              { code: 'FIA_USB', name: 'Звʼязування атрибутів із субʼєктом', desc: 'Описує передачу та привʼязку атрибутів безпеки користувача до процесу-субʼєкта, що діє від його імені.' },
+              { code: 'FIA_AFL', name: 'Відмови автентифікації', desc: 'Визначає дії системи при невдалому вході та граничну кількість дозволених спроб (захист від перебору).' },
+              { code: 'FIA_SOS', name: 'Якість секретів (паролів)', desc: 'Специфікує метрику якості автентифікаційної інформації (складність паролів, генератори паролів).' }
+            ]
+          },
+          FRU: {
+            summary: 'Використання ресурсів (3 сімейства): підтримка високої доступності інформації',
+            items: [
+              { code: 'FRU_FLT', name: 'Стійкість до відмов', desc: 'Забезпечує коректну роботу всіх або критичних функцій системи навіть у разі апаратних чи програмних відмов.' },
+              { code: 'FRU_PRS', name: 'Пріоритет обслуговування', desc: 'Регламентує захист операцій високого пріоритету від блокування операціями нижчого пріоритету.' },
+              { code: 'FRU_RSA', name: 'Розподіл ресурсів (Квоти)', desc: 'Визначає квоти на CPU, памʼять і канали для досягнення високої доступності та захисту від вичерпання ресурсів.' }
+            ]
+          }
+        };
+
+        function renderFClass(key) {
+          const data = functionalClasses[key];
+          document.getElementById('fclassSummary').textContent = data.summary;
+          const grid = document.getElementById('fclassGrid');
+          grid.innerHTML = '';
+          data.items.forEach(item => {
+            const card = document.createElement('div');
+            card.className = 'k-inset rounded-2xl p-4 space-y-2 border transition hover:border-cyan-500';
+            card.innerHTML = `
+              <div class="flex items-center justify-between">
+                <span class="font-mono text-sm font-extrabold ${key === 'FAU' ? 'c-orange' : (key === 'FIA' ? 'c-cyan' : 'c-emerald')}">${item.code}</span>
+                <span class="font-mono text-[10px] c-muted">${key}</span>
+              </div>
+              <div class="font-bold text-sm c-primary">${item.name}</div>
+              <p class="text-xs c-secondary leading-relaxed">${item.desc}</p>
+            `;
+            grid.appendChild(card);
+          });
+
+          document.querySelectorAll('.fclass-btn').forEach(b => {
+            if (b.dataset.fclass === key) {
+              b.style.background = key === 'FAU' ? 'var(--orange)' : (key === 'FIA' ? 'var(--cyan)' : 'var(--emerald)');
+              b.style.color = '#ffffff';
+            } else {
+              b.style.background = 'transparent';
+              b.style.color = 'var(--text-secondary)';
+            }
+          });
+        }
+        document.querySelectorAll('.fclass-btn').forEach(b => b.addEventListener('click', () => renderFClass(b.dataset.fclass)));
+        renderFClass('FAU');
+
+        /* 6. INTERACTIVE #2: EVENT-TO-FAMILY DISPATCHER */
+        const ccEvents = [
+          {
+            btn: '🔐 5 невірних паролів',
+            title: 'Brute-force: 5 невдалих спроб входу поспіль',
+            chain: ['FIA_AFL', 'FAU_GEN', 'FAU_SAA', 'FAU_ARP'],
+            log: '[FIA_AFL] Досягнуто ліміт відмов (5/5) для user="admin". Акаунт заблоковано на 15 хв.\n[FAU_GEN] Згенеровано запис аудиту (EVENT_AUTH_LOCKOUT).\n[FAU_SAA] Автоаналізатор класифікував патерн як Brute-Force атаку.\n[FAU_ARP] Автореакція: IP 192.168.44.9 додано у тимчасовий чорний список.'
+          },
+          {
+            btn: '🔑 Пароль «12345»',
+            title: 'Користувач намагається встановити слабкий пароль «12345»',
+            chain: ['FIA_SOS', 'FIA_UAU', 'FAU_GEN'],
+            log: '[FIA_SOS] Метрика якості секрету не пройдена (довжина < 12, словниковий пароль).\n[FIA_UAU] Оновлення механізму автентифікації відхилено.\n[FAU_GEN] Зафіксовано спробу встановлення слабкого секрету в журналі.'
+          },
+          {
+            btn: '🌊 DDoS на шлюз',
+            title: 'Пікова DDoS-атака на платіжний шлюз',
+            chain: ['FRU_RSA', 'FRU_PRS', 'FRU_FLT', 'FAU_ARP'],
+            log: '[FRU_RSA] Спрацювали квоти ресурсів: обмежено зʼєднання з неавторизованих підмереж.\n[FRU_PRS] Операціям оплати надано найвищий пріоритет над фоновими запитами.\n[FRU_FLT] Перемкнено на резервний вузол (стійкість до відмов збережена).\n[FAU_ARP] Активовано автоматичний профіль Anti-DDoS фільтрації.'
+          },
+          {
+            btn: '⚙️ Процес адміна',
+            title: 'Адміністратор запускає системну утиліту (успадкування прав)',
+            chain: ['FIA_UID', 'FIA_ATD', 'FIA_USB', 'FAU_SEL'],
+            log: '[FIA_UID] Користувача ідентифіковано (UID=0, sys_admin).\n[FIA_ATD] Зчитано атрибути безпеки: роль=ADMIN, мітка=SECRET.\n[FIA_USB] Атрибути успішно звʼязано з процесом PID=4821.\n[FAU_SEL] За правилами відбору подій активовано детальне логування привілейованого процесу.'
+          },
+          {
+            btn: '🗑️ Масове видалення БД',
+            title: 'Виявлено аномальне видалення таблиць у базі даних',
+            chain: ['FAU_GEN', 'FAU_STG', 'FAU_SAA', 'FAU_SAR', 'FAU_ARP'],
+            log: '[FAU_GEN] Зареєстровано серію команд DROP TABLE.\n[FAU_STG] Запис захищено в незмінному сховищі журналу (WORM).\n[FAU_SAA] Виявлено критичну аномалію (правило MASS_DELETE).\n[FAU_ARP] Сесію миттєво розірвано, транзакцію відкочено.\n[FAU_SAR] Сформовано захищений звіт для перегляду офіцером безпеки.'
+          }
+        ];
+
+        const evBtnsEl = document.getElementById('evBtns');
+        function selectCcEvent(idx) {
+          const ev = ccEvents[idx];
+          document.getElementById('evTitle').textContent = ev.title;
+          document.getElementById('evLog').textContent = ev.log;
+
+          const chainEl = document.getElementById('evChain');
+          chainEl.innerHTML = '';
+          ev.chain.forEach((code, ci) => {
+            const pill = document.createElement('span');
+            const cls = code.startsWith('FAU') ? 'b-orange' : (code.startsWith('FIA') ? 'b-cyan' : 'b-emerald');
+            pill.className = `px-3 py-1.5 rounded-xl font-bold ${cls}`;
+            pill.textContent = code;
+            chainEl.appendChild(pill);
+            if (ci < ev.chain.length - 1) {
+              const arr = document.createElement('span');
+              arr.className = 'c-muted font-bold';
+              arr.textContent = '➔';
+              chainEl.appendChild(arr);
+            }
+          });
+
+          evBtnsEl.querySelectorAll('button').forEach((b, bi) => {
+            if (bi === idx) {
+              b.style.background = 'var(--cyan)'; b.style.color = '#ffffff'; b.style.borderColor = 'var(--cyan)';
+            } else {
+              b.style.background = 'var(--bg-inset)'; b.style.color = 'var(--text-primary)'; b.style.borderColor = 'var(--border-subtle)';
+            }
+          });
+        }
+        ccEvents.forEach((ev, i) => {
+          const b = document.createElement('button');
+          b.type = 'button';
+          b.className = 'text-left px-3 py-2.5 rounded-xl border text-xs font-bold transition cursor-pointer';
+          b.textContent = ev.btn;
+          b.addEventListener('click', () => selectCcEvent(i));
+          evBtnsEl.appendChild(b);
+        });
+        selectCcEvent(0);
+
+        /* 7. INTERACTIVE #3: ADV SPECIFICATION SWITCHER */
+        const advModes = {
+          informal: {
+            badge: 'Рівень 1 · Природна мова',
+            badgeCls: 'b-orange',
+            title: 'Неформальна специфікація',
+            desc: 'Пишеться як звичайний структурований текст із чітким визначенням необхідних термінів. Легко читається замовниками та менеджерами, але допускає двозначності.',
+            where: 'EAL1 – EAL4 (базова комерційна документація)',
+            header: '// НЕФОРМАЛЬНА СПЕЦИФІКАЦІЯ (ЗВИЧАЙНИЙ ТЕКСТ)',
+            code: `Правило мандатного доступу на читання:\n«Користувач (суб'єкт) може прочитати секретний документ (об'єкт)\nлише в тому випадку, якщо його особистий рівень допуску дорівнює\nабо перевищує гриф секретності цього документа. Усі спроби\nвідмови фіксуються в захищеному журналі аудиту.»`
+          },
+          semiformal: {
+            badge: 'Рівень 2 · Обмежений синтаксис',
+            badgeCls: 'b-cyan',
+            title: 'Напівформальна специфікація',
+            desc: 'Складається за допомогою мови з обмеженим синтаксисом (псевдокод, UML-діаграми станів, структуровані таблиці). Прибирає більшість двозначностей для інженерів.',
+            where: 'EAL5 – EAL6 (смарт-картки, захищені ОС, HSM)',
+            header: '// НАПІВФОРМАЛЬНА СПЕЦИФІКАЦІЯ (ПСЕВДОКОД / СТАНИ)',
+            code: `FUNCTION CheckReadAccess(Subject s, Object o) -> Decision:\n  IF (s.authenticated == FALSE) THEN\n    AuditLog(FAU_GEN, s.id, o.id, "DENY_NO_AUTH")\n    RETURN DENY\n  END_IF\n  IF (s.clearance_level >= o.classification_level) THEN\n    RETURN ALLOW\n  ELSE\n    AuditLog(FAU_GEN, s.id, o.id, "DENY_MAC_READ_UP")\n    RETURN DENY\n  END_IF`
+          },
+          formal: {
+            badge: 'Рівень 3 · Математичне доведення',
+            badgeCls: 'b-emerald',
+            title: 'Формальна специфікація',
+            desc: 'Використовує строгу математичну нотацію (логіку предикатів, Z-нотацію, Coq/Isabelle) та вимагає формального математичного доведення збереження безпеки при кожному переході станів.',
+            where: 'EAL7 (критична інфраструктура, дата-діоди, оборона)',
+            header: '// ФОРМАЛЬНА СПЕЦИФІКАЦІЯ (ЛОГІКА ПРЕДИКАТІВ)',
+            code: `∀ s ∈ S, ∀ o ∈ O, ∀ σ ∈ Σ :\n  (read ∈ access(σ, s, o))  ⇒  L(s) ≥ L(o)\n\nТеорема інваріантності (Simple Security Property):\n  Secure(σ₀) ∧ (∀ σᵢ → σᵢ₊₁ : TransitionRule(σᵢ, σᵢ₊₁))\n  ⊢  ∀ k ≥ 0 : Secure(σₖ)   [Q.E.D. — формально доведено]`
+          }
+        };
+
+        function setAdv(mode) {
+          const d = advModes[mode];
+          const b = document.getElementById('advBadge');
+          b.textContent = d.badge;
+          b.className = `inline-block px-2.5 py-1 rounded-lg font-mono text-[11px] font-bold ${d.badgeCls}`;
+          document.getElementById('advTitle').textContent = d.title;
+          document.getElementById('advDesc').textContent = d.desc;
+          document.getElementById('advWhere').textContent = d.where;
+          document.getElementById('advCodeHeader').textContent = d.header;
+          document.getElementById('advCodeBody').textContent = d.code;
+
+          document.querySelectorAll('.adv-btn').forEach(btn => {
+            if (btn.dataset.adv === mode) {
+              btn.style.background = mode === 'informal' ? 'var(--orange)' : (mode === 'semiformal' ? 'var(--cyan)' : 'var(--emerald)');
+              btn.style.color = '#ffffff';
+            } else {
+              btn.style.background = 'transparent';
+              btn.style.color = 'var(--text-secondary)';
+            }
+          });
+        }
+        document.querySelectorAll('.adv-btn').forEach(btn => btn.addEventListener('click', () => setAdv(btn.dataset.adv)));
+        setAdv('informal');
+
+        /* 8. INTERACTIVE #4: EAL1 - EAL7 + TCSEC INSPECTOR */
+        const ealList = {
+          1: { tcsec: 'D / C1 (базовий)', heading: 'Функціональне тестування', desc: 'Застосовується, коли потрібна базова впевненість, що система захисту працює бездоганно, а загрози не вважаються серйозними.', systems: 'Прості утиліти, базові мережеві фільтри, некритичне ПЗ.', depth: 15, cost: 12 },
+          2: { tcsec: 'C1 (дискреційний)', heading: 'Структурне тестування', desc: 'Передбачає структурне тестування та доступ аудиторів до частини проєктної документації й результатів тестування розробником.', systems: 'Офісне обладнання, корпоративні додатки низького ризику.', depth: 28, cost: 24 },
+          3: { tcsec: 'C2 (контрольований)', heading: 'Систематичне тестування та перевірка', desc: 'Дозволяє досягти максимально можливої довіри при використанні звичайних (стандартних) методів розробки без перепроєктування.', systems: 'VPN-шлюзи, стандартні СКБД, корпоративні міжмережеві екрани.', depth: 44, cost: 40 },
+          4: { tcsec: 'B1 (мітки MAC)', heading: 'Систематичне проєктування, тестування та спостереження', desc: 'Допомагає досягти максимально можливої довіри за умови стандартної практики комерційних розробок (комерційний оптимум).', systems: 'Windows Server, Red Hat Linux, Oracle DB, NGFW (EAL4+).', depth: 62, cost: 56 },
+          5: { tcsec: 'B2 (структурний)', heading: 'Напівформальне проєктування та тестування', desc: 'Максимально можлива довіра для строгої комерційної розробки з помірним застосуванням спеціалізованих методів забезпечення захисту.', systems: 'Смарт-картки для КЕП, банківські чіпи, криптомодулі HSM.', depth: 76, cost: 74 },
+          6: { tcsec: 'B3 (домени безпеки)', heading: 'Спеціальні методи в строго контрольованому середовищі', desc: 'Забезпечує високу довіру для виробництва високоякісних ІТ-виробів і захисту цінних активів від значних ризиків.', systems: 'Захищені ОС реального часу, урядові криптографічні шлюзи.', depth: 90, cost: 88 },
+          7: { tcsec: 'A1 (верифікований)', heading: 'Формальне проєктування, верифікація та повне незалежне підтвердження', desc: 'Застосовується у ситуаціях надзвичайно високого ризику, де виключна цінність активів виправдовує підвищені витрати на математичне доведення.', systems: 'Однонаправлені дата-діоди (Data Diodes), ядерні й оборонні контролери.', depth: 100, cost: 100 }
+        };
+
+        const ealSlider = document.getElementById('ealSlider');
+        function setEal(lvl) {
+          const d = ealList[lvl];
+          ealSlider.value = String(lvl);
+          document.getElementById('ealTitleCode').textContent = `EAL${lvl}`;
+          document.getElementById('ealTcsecMap').textContent = `Орієнтовний клас TCSEC: ${d.tcsec}`;
+          document.getElementById('ealHeading').textContent = d.heading;
+          document.getElementById('ealDesc').textContent = d.desc;
+          document.getElementById('ealSystems').textContent = d.systems;
+          document.getElementById('ealDepthText').textContent = `${d.depth}%`;
+          document.getElementById('ealDepthBar').style.width = `${d.depth}%`;
+          document.getElementById('ealCostText').textContent = `${d.cost}%`;
+          document.getElementById('ealCostBar').style.width = `${d.cost}%`;
+
+          document.querySelectorAll('.eal-btn').forEach(b => {
+            if (parseInt(b.dataset.eal, 10) === lvl) {
+              b.style.background = 'var(--orange)'; b.style.color = '#ffffff';
+            } else {
+              b.style.background = 'var(--bg-inset)'; b.style.color = 'var(--text-secondary)';
+            }
+          });
+        }
+        document.querySelectorAll('.eal-btn').forEach(b => b.addEventListener('click', () => setEal(parseInt(b.dataset.eal, 10))));
+        ealSlider.addEventListener('input', e => setEal(parseInt(e.target.value, 10)));
+        setEal(4);
+
+        /* 9. GLOSSARY (8 INTERACTIVE CARDS) */
+        const glossary = [
+          { icon: '📙', term: 'Оранжева книга (TCSEC)', text: 'Перший стандарт оцінки безпеки КС від Міноборони США (1983). Як «перші ПДР» у світі кібербезпеки, що запровадили шкалу від D до A1.' },
+          { icon: '🏷️', term: 'MAC vs DAC', text: 'DAC — це коли власник квартири сам дає ключі друзям. MAC — це військовий бункер, де охорона звіряє твій бейдж із грифом на дверях, і навіть власник не може порушити правило.' },
+          { icon: '🛡️', term: 'Монітор звернень', text: 'Непідкупний вахтер на єдиних дверях у будівлю: його не можна підкупити (Ізольованість), не можна пролізти через вікно (Повнота) і його інструкцію можна перевірити (Верифікованість).' },
+          { icon: '⚙️', term: 'Ядро безпеки', text: 'Конкретна надійна апаратно-програмна реалізація Монітора звернень із гарантованим рівнем захисту всередині ОС.' },
+          { icon: '🔋', term: 'Неперервність захисту', text: 'Охорона заходить у банк ДО того, як відчиняються двері клієнтам. При завантаженні ОС підсистема безпеки стартує першою.' },
+          { icon: '🕵️', term: 'Приховані канали (AVA_CCA)', text: 'Передача секретів не через офіційний канал, а «постукуванням по трубі» — наприклад, через зміну завантаження CPU чи вільного місця на диску.' },
+          { icon: '🧩', term: 'Сімейства FAU / FIA / FRU', text: 'Конструктор LEGO із вимог: FAU — камери й журнал охорони (аудит), FIA — перевірка паспорта (вхід), FRU — генератор і квоти, щоб система не «лягла» (доступність).' },
+          { icon: '🏅', term: 'Рівні EAL1 – EAL7', text: 'Шкала ретельності аудиту: від швидкого тестування функцій (EAL1) до математичного доведення кожного вузла системи (EAL7).' }
+        ];
+
+        const glossGrid = document.getElementById('glossaryGrid');
+        glossary.forEach(item => {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'k-card rounded-2xl p-5 text-left cursor-pointer flex flex-col justify-between';
+          btn.innerHTML = `
+            <div class="flex items-center justify-between gap-2 w-full">
+              <span class="font-bold text-sm c-primary">${item.icon} ${item.term}</span>
+              <span class="g-arr font-mono text-xs c-orange transition-transform">▼</span>
+            </div>
+            <p class="g-body hidden mt-3 pt-3 border-t text-xs c-secondary leading-relaxed" style="border-color: var(--border-subtle);">${item.text}</p>
+          `;
+          btn.addEventListener('click', () => {
+            const body = btn.querySelector('.g-body');
+            const arr = btn.querySelector('.g-arr');
+            body.classList.toggle('hidden');
+            arr.style.transform = body.classList.contains('hidden') ? 'rotate(0deg)' : 'rotate(180deg)';
+          });
+          glossGrid.appendChild(btn);
+        });
+
+        /* 10. FINAL QUIZ (6 QUESTIONS) */
+        const quizData = [
+          {
+            q: '1. Які три обовʼязкові умови повинні виконуватися для Монітора звернень за «Оранжевою книгою»?',
+            opts: [
+              'Швидкодія, кросплатформність та відкритий вихідний код',
+              'Ізольованість, повнота та верифікованість',
+              'Шифрування, стиснення та резервне копіювання'
+            ],
+            ok: 1,
+            exp: 'Монітор звернень має бути ізольованим (неможливість відстеження/зміни), повним (неможливість обійти) та верифікованим (можливість аналізу й тестування).'
+          },
+          {
+            q: '2. Чому «Оранжева книга» вважає мандатну політику безпеки (MAC) безпечнішою за дискреційну (DAC)?',
+            opts: [
+              'У MAC рішення приймається внутрішніми засобами системи шляхом порівняння міток безпеки, а не зовнішніми правилами власника',
+              'У MAC паролі вдвічі довші, ніж у DAC',
+              'DAC не підтримує роботу з файлами'
+            ],
+            ok: 0,
+            exp: 'Мандатна політика контролюється самою системою через мітки безпеки, що виключає помилки або зловживання окремих власників ресурсів.'
+          },
+          {
+            q: '3. Яке сімейство функціональних вимог Common Criteria відповідає за автоматичну реакцію системи після виявлення імовірного порушення безпеки?',
+            opts: [
+              'FIA_SOS',
+              'FAU_ARP',
+              'FRU_RSA'
+            ],
+            ok: 1,
+            exp: 'FAU_ARP (Security Audit Automatic Response) визначає дії, які система виконує автоматично при виявленні порушення. FIA_SOS — якість секретів, FRU_RSA — квоти ресурсів.'
+          },
+          {
+            q: '4. Як практично реалізується принцип неперервності захисту під час завантаження компʼютерної системи?',
+            opts: [
+              'Користувачі входять у систему, а антивірус запускається через 5 хвилин',
+              'Спочатку стартує й активується підсистема захисту, і лише після цього допускаються користувачі',
+              'Система ніколи не перезавантажується'
+            ],
+            ok: 1,
+            exp: 'Не повинно бути жодної миті, коли засоби захисту неактивні — підсистема захисту стартує першою до допуску користувачів.'
+          },
+          {
+            q: '5. Що саме перевіряє сімейство вимог довіри AVA_CCA?',
+            opts: [
+              'Наявність інструкції користувача українською мовою',
+              'Пошук прихованих каналів витоку інформації та оцінку їхньої пропускної здатності',
+              'Швидкість завантаження операційної системи'
+            ],
+            ok: 1,
+            exp: 'AVA_CCA регламентує вичерпний пошук прихованих каналів, оцінку їх пропускної здатності та опис найнебезпечніших сценаріїв використання.'
+          },
+          {
+            q: '6. Яку задачу вирішує клас вимог довіри ADO (сімейства ADO_DEL та ADO_IGS)?',
+            opts: [
+              'Контроль оригінальності продукту при постачанні (захист від підміни) та безпечне встановлення, генерування і запуск',
+              'Оцінку стійкості паролів користувачів',
+              'Математичне доведення коректності коду на рівні EAL7'
+            ],
+            ok: 0,
+            exp: 'ADO_DEL захищає від підміни продукту під час постачання, а ADO_IGS регламентує безпечне встановлення, генерування та запуск системи.'
+          }
+        ];
+
+        let qScore = 0;
+        let qAnswered = 0;
+        let qDone = {};
+
+        function renderQuiz() {
+          qScore = 0;
+          qAnswered = 0;
+          qDone = {};
+          document.getElementById('quizScore').textContent = 'Бали: 0 / 6';
+          document.getElementById('quizProgress').style.width = '0%';
+          const list = document.getElementById('quizList');
+          list.innerHTML = '';
+
+          quizData.forEach((item, qi) => {
+            const box = document.createElement('div');
+            box.className = 'k-inset rounded-2xl p-5 space-y-3';
+            let optsHtml = '';
+            item.opts.forEach((opt, oi) => {
+              optsHtml += `<button type="button" data-q="${qi}" data-o="${oi}" class="q-opt w-full text-left px-4 py-3 rounded-xl border text-xs sm:text-sm c-primary transition cursor-pointer" style="background: var(--bg-card-solid); border-color: var(--border-subtle);">${opt}</button>`;
+            });
+            box.innerHTML = `
+              <div class="font-bold c-primary text-sm sm:text-base">${item.q}</div>
+              <div class="space-y-2">${optsHtml}</div>
+              <div id="qExp${qi}" class="hidden rounded-xl px-4 py-2.5 text-xs leading-relaxed"></div>
+            `;
+            list.appendChild(box);
+          });
+
+          list.querySelectorAll('.q-opt').forEach(btn => {
+            btn.addEventListener('click', () => {
+              const qi = parseInt(btn.dataset.q, 10);
+              const oi = parseInt(btn.dataset.o, 10);
+              if (qDone[qi]) return;
+              qDone[qi] = true;
+              qAnswered++;
+
+              const qObj = quizData[qi];
+              const isOk = oi === qObj.ok;
+              if (isOk) qScore++;
+
+              list.querySelectorAll(`.q-opt[data-q="${qi}"]`).forEach((sb, idx) => {
+                sb.disabled = true;
+                sb.style.cursor = 'default';
+                if (idx === qObj.ok) {
+                  sb.style.background = 'var(--emerald-bg)';
+                  sb.style.borderColor = 'var(--emerald)';
+                  sb.style.color = 'var(--emerald)';
+                  sb.style.fontWeight = '700';
+                } else if (idx === oi && !isOk) {
+                  sb.style.background = 'var(--ruby-bg)';
+                  sb.style.borderColor = 'var(--ruby)';
+                  sb.style.color = 'var(--ruby)';
+                } else {
+                  sb.style.opacity = '0.45';
+                }
+              });
+
+              const exp = document.getElementById(`qExp${qi}`);
+              exp.classList.remove('hidden');
+              exp.className = `rounded-xl px-4 py-2.5 text-xs leading-relaxed ${isOk ? 'b-emerald' : 'b-ruby'}`;
+              exp.innerHTML = `<strong>${isOk ? '✓ Правильно!' : '✗ Не зовсім.'}</strong> ${qObj.exp}`;
+              document.getElementById('quizScore').textContent = `Бали: ${qScore} / 6`;
+              document.getElementById('quizProgress').style.width = `${Math.round((qAnswered / quizData.length) * 100)}%`;
+            });
+          });
+        }
+
+        document.getElementById('quizReset').addEventListener('click', renderQuiz);
+        renderQuiz();
+
+      } catch (err) {
+        console.error('Lecture 3 init error:', err);
+      }
+    });
+  </script>
+  <!-- Спільний помічник курсу: прогрес, зміст, тест, навігація -->
+  <script src="../../assets/js/lecture-kit.min.js" defer></script>
+</body>
+</html>

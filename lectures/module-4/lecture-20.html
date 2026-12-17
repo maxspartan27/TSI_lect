@@ -1,0 +1,1987 @@
+<!DOCTYPE html>
+<html lang="uk" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Лекція №20 (Пара №44): Алгоритм ГОСТ 28147-89. Режими роботи алгоритму | ТЗІ</title>
+  <!-- seo:start -->
+  <meta name="description" content="Проста заміна, гамування, гамування зі зворотним зв'язком, імітовставка та синхропосилка.">
+  <meta property="og:type" content="article">
+  <meta property="og:title" content="Лекція №20. Алгоритм ГОСТ 28147-89. Режими роботи алгоритму">
+  <meta property="og:description" content="Проста заміна, гамування, гамування зі зворотним зв'язком, імітовставка та синхропосилка.">
+  <meta property="og:locale" content="uk_UA">
+  <!-- seo:end -->
+  <link rel="icon" href="../../assets/img/icon.svg" type="image/svg+xml">
+  <link rel="preload" href="../../assets/fonts/inter-cyrillic-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="../../assets/fonts/fonts.css">
+  <style>
+    /* ==========================================================================
+       EMERALD-CYAN NEON MATRIX & CIPHER STREAM BLUEPRINT — DESIGN TOKENS
+       ========================================================================== */
+    :root,
+    html[data-theme="dark"] {
+      --bg-main: #060B12;
+      --bg-elevated: #0A111D;
+      --bg-card: rgba(12, 21, 36, 0.90);
+      --bg-card-solid: #0C1524;
+      --bg-inset: #080F1A;
+      --border-subtle: rgba(0, 245, 160, 0.16);
+      --border-strong: rgba(0, 245, 160, 0.50);
+
+      --text-primary: #ECFDF5;
+      --text-secondary: #9BB5C4;
+      --text-muted: #5F778A;
+
+      --emerald: #00F5A0;
+      --emerald-bright: #5FFFC5;
+      --emerald-bg: rgba(0, 245, 160, 0.13);
+      --emerald-glow: rgba(0, 245, 160, 0.28);
+
+      --cyan: #00D9F5;
+      --cyan-bright: #67E8F9;
+      --cyan-bg: rgba(0, 217, 245, 0.14);
+
+      --amber: #F59E0B;
+      --amber-bright: #FBBF24;
+      --amber-bg: rgba(245, 158, 11, 0.16);
+
+      --coral: #F43F5E;
+      --coral-bright: #FB7185;
+      --coral-bg: rgba(244, 63, 94, 0.16);
+
+      --grid-line: rgba(0, 245, 160, 0.042);
+      --grid-major: rgba(0, 217, 245, 0.058);
+      --shadow-card: 0 18px 44px -14px rgba(0, 0, 0, 0.88);
+
+      --svg-surface: #09121F;
+      --svg-surface-2: #102036;
+      --svg-ink: #ECFDF5;
+      --svg-stroke: #1E3A54;
+    }
+
+    html[data-theme="light"] {
+      --bg-main: #F2F7F6;
+      --bg-elevated: #FFFFFF;
+      --bg-card: rgba(255, 255, 255, 0.96);
+      --bg-card-solid: #FFFFFF;
+      --bg-inset: #E6F0EE;
+      --border-subtle: rgba(5, 150, 105, 0.15);
+      --border-strong: rgba(5, 150, 105, 0.46);
+
+      --text-primary: #0F172A;
+      --text-secondary: #3B4F5C;
+      --text-muted: #64748B;
+
+      --emerald: #059669;
+      --emerald-bright: #047857;
+      --emerald-bg: rgba(5, 150, 105, 0.10);
+      --emerald-glow: rgba(5, 150, 105, 0.16);
+
+      --cyan: #0284C7;
+      --cyan-bright: #0369A1;
+      --cyan-bg: rgba(2, 132, 199, 0.10);
+
+      --amber: #D97706;
+      --amber-bright: #B45309;
+      --amber-bg: rgba(217, 119, 6, 0.11);
+
+      --coral: #E11D48;
+      --coral-bright: #BE123C;
+      --coral-bg: rgba(225, 29, 72, 0.10);
+
+      --grid-line: rgba(5, 150, 105, 0.042);
+      --grid-major: rgba(2, 132, 199, 0.055);
+      --shadow-card: 0 12px 30px -10px rgba(15, 23, 42, 0.09);
+
+      --svg-surface: #E9F3F1;
+      --svg-surface-2: #DCEAE7;
+      --svg-ink: #0F172A;
+      --svg-stroke: #8BA8A2;
+    }
+
+    /* ==========================================================================
+       RESET & BASE
+       ========================================================================== */
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html { scroll-behavior: smooth; font-size: 16px; }
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      background-color: var(--bg-main);
+      color: var(--text-primary);
+      line-height: 1.6;
+      background-image:
+        linear-gradient(var(--grid-major) 1px, transparent 1px),
+        linear-gradient(90deg, var(--grid-major) 1px, transparent 1px),
+        linear-gradient(var(--grid-line) 1px, transparent 1px),
+        linear-gradient(90deg, var(--grid-line) 1px, transparent 1px);
+      background-size: 120px 120px, 120px 120px, 24px 24px, 24px 24px;
+      transition: background-color 0.35s ease, color 0.35s ease;
+      overflow-x: hidden;
+    }
+
+    h1, h2, h3, h4 {
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      line-height: 1.18;
+    }
+    .font-mono {
+      font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+
+    /* ==========================================================================
+       LAYOUT & SECTION CONTAINERS
+       ========================================================================== */
+    .container {
+      width: 100%;
+      max-width: 1260px;
+      margin: 0 auto;
+      padding: 0 1.25rem;
+    }
+    .section-block { padding-top: 4.5rem; }
+    .section-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 0.75rem;
+      padding-bottom: 1rem;
+      margin-bottom: 1.75rem;
+      border-bottom: 1px solid var(--border-subtle);
+    }
+    .section-kicker {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.75rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--emerald);
+    }
+    .section-title {
+      font-size: clamp(1.45rem, 2.5vw, 2.02rem);
+      color: var(--text-primary);
+      margin-top: 0.25rem;
+    }
+    .section-meta {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.74rem;
+      color: var(--text-muted);
+    }
+
+    /* ==========================================================================
+       SURFACES, CARDS & BADGES
+       ========================================================================== */
+    .ec-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border-subtle);
+      border-radius: 1.35rem;
+      box-shadow: var(--shadow-card);
+      backdrop-filter: blur(14px);
+      transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.25s ease, box-shadow 0.25s ease, background-color 0.35s ease;
+    }
+    .ec-card:hover {
+      border-color: var(--border-strong);
+      box-shadow: 0 18px 42px -14px var(--emerald-glow), var(--shadow-card);
+    }
+    .ec-card-strong { border-color: var(--border-strong); }
+    .ec-inset {
+      background: var(--bg-inset);
+      border: 1px solid var(--border-subtle);
+      border-radius: 1rem;
+      transition: background-color 0.35s ease, border-color 0.35s ease;
+    }
+
+    .c-primary { color: var(--text-primary); }
+    .c-secondary { color: var(--text-secondary); }
+    .c-muted { color: var(--text-muted); }
+    .c-emerald { color: var(--emerald); }
+    .c-cyan { color: var(--cyan); }
+    .c-amber { color: var(--amber-bright); }
+    .c-coral { color: var(--coral-bright); }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.4rem;
+      padding: 0.28rem 0.68rem;
+      border-radius: 0.65rem;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.72rem;
+      font-weight: 700;
+    }
+    .b-emerald { background: var(--emerald-bg); border: 1px solid color-mix(in srgb, var(--emerald) 45%, transparent); color: var(--emerald); }
+    .b-cyan { background: var(--cyan-bg); border: 1px solid color-mix(in srgb, var(--cyan) 45%, transparent); color: var(--cyan); }
+    .b-amber { background: var(--amber-bg); border: 1px solid color-mix(in srgb, var(--amber) 45%, transparent); color: var(--amber-bright); }
+    .b-coral { background: var(--coral-bg); border: 1px solid color-mix(in srgb, var(--coral) 45%, transparent); color: var(--coral-bright); }
+
+    /* Grids */
+    .grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.25rem; }
+    .grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1.15rem; }
+    .grid-4 { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 1rem; }
+    @media (max-width: 1024px) {
+      .grid-4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .grid-3 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+    @media (max-width: 680px) {
+      .grid-4, .grid-3, .grid-2 { grid-template-columns: 1fr; }
+    }
+
+    /* ==========================================================================
+       READING PROGRESS BAR & STICKY NAVIGATION
+       ========================================================================== */
+    .progress-wrap {
+      position: fixed;
+      top: 0; left: 0;
+      width: 100%; height: 4px;
+      z-index: 60;
+      background: var(--border-subtle);
+    }
+    .progress-bar {
+      height: 100%; width: 0%;
+      background: linear-gradient(90deg, var(--emerald), var(--cyan), var(--amber));
+      transition: width 0.1s linear;
+    }
+
+    .sticky-header {
+      position: sticky;
+      top: 4px;
+      z-index: 50;
+      padding-top: 0.65rem;
+    }
+    .navbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem;
+      padding: 0.6rem 1rem;
+      border-radius: 1.1rem;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 0.65rem;
+      text-decoration: none;
+      color: var(--text-primary);
+      flex-shrink: 0;
+    }
+    .brand-num {
+      width: 2.25rem; height: 2.25rem;
+      border-radius: 0.7rem;
+      display: flex; align-items: center; justify-content: center;
+      font-family: 'JetBrains Mono', monospace;
+      font-weight: 800; font-size: 0.88rem;
+      color: #060B12;
+      background: linear-gradient(135deg, var(--emerald), var(--cyan));
+      box-shadow: 0 4px 14px var(--emerald-glow);
+    }
+    html[data-theme="light"] .brand-num { color: #ffffff; }
+
+    .nav-links {
+      display: flex;
+      align-items: center;
+      gap: 0.2rem;
+      flex-wrap: wrap;
+    }
+    .nav-link {
+      text-decoration: none;
+      font-size: 0.73rem;
+      font-weight: 600;
+      color: var(--text-secondary);
+      padding: 0.38rem 0.58rem;
+      border-radius: 0.7rem;
+      border: 1px solid transparent;
+      transition: all 0.2s ease;
+    }
+    .nav-link:hover { color: var(--text-primary); }
+    .nav-link.active {
+      color: var(--emerald);
+      background: var(--emerald-bg);
+      border-color: var(--border-strong);
+    }
+    @media (max-width: 1140px) {
+      .nav-links, .hide-tablet { display: none; }
+    }
+
+    /* Theme Toggle */
+    .theme-btn {
+      position: relative;
+      width: 3.5rem; height: 2rem;
+      border-radius: 999px;
+      padding: 0.25rem;
+      display: flex; align-items: center; justify-content: space-between;
+      background: var(--bg-inset);
+      border: 1px solid var(--border-strong);
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+    .theme-knob {
+      position: absolute;
+      left: 0.25rem; top: 0.22rem;
+      width: 1.48rem; height: 1.48rem;
+      border-radius: 50%;
+      background: var(--emerald);
+      color: #060B12;
+      font-size: 0.7rem;
+      font-weight: 800;
+      display: flex; align-items: center; justify-content: center;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.4);
+      transition: transform 0.3s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    html[data-theme="light"] .theme-knob { color: #ffffff; }
+
+    /* Mobile Menu */
+    .mob-btn {
+      display: none;
+      padding: 0.45rem 0.65rem;
+      border-radius: 0.7rem;
+      background: var(--bg-inset);
+      border: 1px solid var(--border-subtle);
+      color: var(--text-primary);
+      cursor: pointer;
+    }
+    @media (max-width: 1140px) { .mob-btn { display: inline-flex; } }
+    .mob-menu {
+      display: none;
+      margin-top: 0.5rem;
+      padding: 0.75rem;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 0.5rem;
+    }
+    .mob-menu.open { display: grid; }
+    .mob-menu a {
+      text-decoration: none;
+      font-size: 0.78rem;
+      font-weight: 600;
+      color: var(--text-primary);
+      padding: 0.55rem 0.75rem;
+      border-radius: 0.75rem;
+      background: var(--bg-inset);
+      border: 1px solid var(--border-subtle);
+    }
+
+    /* ==========================================================================
+       HERO SECTION
+       ========================================================================== */
+    .hero-grid {
+      display: grid;
+      grid-template-columns: 1.22fr 1fr;
+      gap: 2rem;
+      align-items: center;
+      padding-top: 2.5rem;
+      padding-bottom: 1.5rem;
+    }
+    @media (max-width: 960px) { .hero-grid { grid-template-columns: 1fr; padding-top: 1.75rem; } }
+    .hero-title {
+      font-size: clamp(1.9rem, 3.8vw, 3rem);
+      font-weight: 800;
+      line-height: 1.12;
+      margin: 1rem 0;
+    }
+    .hero-grad {
+      display: block;
+      margin-top: 0.35rem;
+      background: linear-gradient(90deg, var(--emerald), var(--cyan), var(--amber-bright));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+    .hero-metrics {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 0.75rem;
+      margin: 1.25rem 0;
+    }
+    @media (max-width: 520px) { .hero-metrics { grid-template-columns: 1fr; } }
+    .metric-box {
+      padding: 0.85rem 0.9rem;
+      border-radius: 1rem;
+      text-align: center;
+    }
+    .metric-num {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 1.45rem;
+      font-weight: 800;
+      line-height: 1.1;
+    }
+
+    /* ==========================================================================
+       CONTROLS, INPUTS, TABLES & PIXEL MATRICES
+       ========================================================================== */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.4rem;
+      padding: 0.55rem 0.9rem;
+      border-radius: 0.75rem;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.74rem;
+      font-weight: 700;
+      border: 1px solid var(--border-subtle);
+      background: var(--bg-inset);
+      color: var(--text-secondary);
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+    .btn:hover:not(:disabled) { border-color: var(--border-strong); color: var(--text-primary); }
+    .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+    .btn-emerald { background: var(--emerald); color: #060B12; border-color: var(--emerald); }
+    html[data-theme="light"] .btn-emerald { color: #ffffff; }
+    .btn-emerald:hover:not(:disabled) { opacity: 0.92; }
+    .btn-cyan { background: var(--cyan); color: #060B12; border-color: var(--cyan); }
+    html[data-theme="light"] .btn-cyan { color: #ffffff; }
+    .btn-amber { background: var(--amber); color: #ffffff; border-color: var(--amber); }
+    .btn-coral { background: var(--coral); color: #ffffff; border-color: var(--coral); }
+
+    .input-box {
+      width: 100%;
+      padding: 0.55rem 0.75rem;
+      border-radius: 0.7rem;
+      border: 1px solid var(--border-strong);
+      background: var(--bg-card-solid);
+      color: var(--text-primary);
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.82rem;
+      font-weight: 700;
+      outline: none;
+    }
+
+    .table-wrap {
+      width: 100%;
+      overflow-x: auto;
+      border-radius: 1rem;
+      border: 1px solid var(--border-subtle);
+    }
+    table.ec-tbl {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.8rem;
+      text-align: left;
+    }
+    table.ec-tbl th, table.ec-tbl td {
+      padding: 0.68rem 0.85rem;
+      border-bottom: 1px solid var(--border-subtle);
+    }
+    table.ec-tbl th {
+      background: var(--bg-inset);
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.72rem;
+      text-transform: uppercase;
+      color: var(--text-muted);
+    }
+
+    /* 8x8 Pixel Grid for Lab 1 (ECB Pattern Effect) */
+    .pixel-grid-8x8 {
+      display: grid;
+      grid-template-columns: repeat(8, 1fr);
+      gap: 4px;
+      width: 100%;
+      max-width: 248px;
+      margin: 0 auto;
+    }
+    .px-cell {
+      aspect-ratio: 1 / 1;
+      border-radius: 5px;
+      border: 1px solid var(--border-subtle);
+      transition: background-color 0.28s ease, transform 0.2s ease, box-shadow 0.28s ease;
+    }
+
+    /* Toggle Switch */
+    .toggle-label {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.55rem;
+      cursor: pointer;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.74rem;
+      font-weight: 700;
+      color: var(--text-primary);
+      user-select: none;
+    }
+    .toggle-switch {
+      position: relative;
+      width: 2.6rem;
+      height: 1.4rem;
+      border-radius: 999px;
+      background: var(--coral);
+      transition: background-color 0.25s ease;
+    }
+    .toggle-switch::after {
+      content: '';
+      position: absolute;
+      top: 0.18rem; left: 0.18rem;
+      width: 1.04rem; height: 1.04rem;
+      border-radius: 50%;
+      background: #ffffff;
+      transition: transform 0.25s ease;
+    }
+    input.toggle-input { display: none; }
+    input.toggle-input:checked + .toggle-switch { background: var(--emerald); }
+    input.toggle-input:checked + .toggle-switch::after { transform: translateX(1.2rem); }
+
+    .meter-track {
+      width: 100%;
+      height: 0.6rem;
+      border-radius: 999px;
+      background: var(--border-subtle);
+      overflow: hidden;
+    }
+    .meter-fill {
+      height: 100%;
+      border-radius: 999px;
+      transition: width 0.35s ease;
+    }
+
+    /* Accordion Cards */
+    .gloss-btn {
+      width: 100%;
+      text-align: left;
+      padding: 1.15rem;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+    .gloss-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.5rem;
+      width: 100%;
+    }
+    .gloss-body {
+      display: none;
+      margin-top: 0.75rem;
+      padding-top: 0.75rem;
+      border-top: 1px solid var(--border-subtle);
+      font-size: 0.8rem;
+      color: var(--text-secondary);
+      line-height: 1.55;
+    }
+    .gloss-btn.open .gloss-body { display: block; }
+    .gloss-btn.open .gloss-arr { transform: rotate(180deg); }
+    .gloss-arr { transition: transform 0.2s ease; color: var(--emerald); font-family: 'JetBrains Mono', monospace; font-size: 0.75rem; }
+
+    /* Quiz */
+    .quiz-opt {
+      width: 100%;
+      text-align: left;
+      padding: 0.8rem 1rem;
+      border-radius: 0.85rem;
+      border: 1px solid var(--border-subtle);
+      background: var(--bg-card-solid);
+      color: var(--text-primary);
+      font-size: 0.85rem;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+    .quiz-opt:hover:not(:disabled) { border-color: var(--border-strong); }
+    .quiz-opt:disabled { cursor: default; }
+
+    /* Scroll Reveal */
+    .reveal {
+      opacity: 0;
+      transform: translateY(22px);
+      transition: opacity 0.65s cubic-bezier(0.22, 1, 0.36, 1), transform 0.65s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .reveal.visible { opacity: 1; transform: translateY(0); }
+
+    /* ==========================================================================
+       SVG ANIMATIONS
+       ========================================================================== */
+    @keyframes spinCW { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+    @keyframes spinCCW { from { transform: rotate(360deg); } to { transform: rotate(0deg); } }
+    @keyframes dashFlow { to { stroke-dashoffset: -48; } }
+    @keyframes neonPulse {
+      0%, 100% { filter: drop-shadow(0 0 10px rgba(0, 245, 160, 0.40)); }
+      50% { filter: drop-shadow(0 0 24px rgba(0, 217, 245, 0.82)); }
+    }
+    @keyframes floatY {
+      0%, 100% { transform: translateY(0px); }
+      50% { transform: translateY(-5px); }
+    }
+
+    .orbit-cw { transform-box: fill-box; transform-origin: center; animation: spinCW 24s linear infinite; }
+    .orbit-ccw { transform-box: fill-box; transform-origin: center; animation: spinCCW 16s linear infinite; }
+    .stream-fast { stroke-dasharray: 8 8; animation: dashFlow 0.9s linear infinite; }
+    .stream-med { stroke-dasharray: 6 10; animation: dashFlow 1.75s linear infinite; }
+    .neon-pulse { animation: neonPulse 3.2s ease-in-out infinite; }
+    .float-slow { animation: floatY 4.2s ease-in-out infinite; }
+
+    /* Spacing & Typography Helpers */
+    .p-3 { padding: 0.75rem; }
+    .p-4 { padding: 1rem; }
+    .p-5 { padding: 1.25rem; }
+    .p-6 { padding: 1.5rem; }
+    .mt-1 { margin-top: 0.25rem; }
+    .mt-2 { margin-top: 0.5rem; }
+    .mt-3 { margin-top: 0.75rem; }
+    .mt-4 { margin-top: 1rem; }
+    .mb-1 { margin-bottom: 0.25rem; }
+    .mb-2 { margin-bottom: 0.5rem; }
+    .mb-3 { margin-bottom: 0.75rem; }
+    .mb-4 { margin-bottom: 1rem; }
+    .mb-5 { margin-bottom: 1.25rem; }
+    .space-y-2 > * + * { margin-top: 0.5rem; }
+    .space-y-3 > * + * { margin-top: 0.75rem; }
+    .space-y-4 > * + * { margin-top: 1rem; }
+    .space-y-5 > * + * { margin-top: 1.25rem; }
+    .flex-between { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.65rem; }
+    .flex-wrap-gap { display: flex; flex-wrap: wrap; gap: 0.45rem; align-items: center; }
+    .text-xs { font-size: 0.76rem; }
+    .text-sm { font-size: 0.875rem; }
+    .text-base { font-size: 1rem; }
+    .text-lg { font-size: 1.125rem; }
+    .text-xl { font-size: 1.3rem; }
+    .font-bold { font-weight: 700; }
+    .font-extrabold { font-weight: 800; }
+    .hidden { display: none !important; }
+
+    /* Custom Scrollbar */
+    ::-webkit-scrollbar { width: 8px; height: 8px; }
+    ::-webkit-scrollbar-track { background: var(--bg-main); }
+    ::-webkit-scrollbar-thumb { background: var(--svg-stroke); border-radius: 999px; }
+    ::-webkit-scrollbar-thumb:hover { background: var(--emerald); }
+  </style>
+  <link rel="stylesheet" href="../../assets/lecture/fx.min.css">
+  <link rel="stylesheet" href="../../assets/lecture/scenes.min.css">
+  <link rel="stylesheet" href="../../assets/lecture/reader.min.css">
+</head>
+<body>
+
+  <!-- TOP READING PROGRESS BAR -->
+  <div class="progress-wrap">
+    <div id="readingProgress" class="progress-bar"></div>
+  </div>
+
+  <!-- STICKY NAVIGATION BAR -->
+  <header class="sticky-header">
+    <div class="container">
+      <nav class="ec-card navbar">
+        <a href="#hero" class="brand">
+          <span class="brand-num">20</span>
+          <div>
+            <div class="font-mono text-xs c-emerald font-bold" style="font-size:0.68rem;">ТЗІ · ПАРА №44</div>
+            <div class="text-sm font-extrabold c-primary">Режими ГОСТ 28147-89</div>
+          </div>
+        </a>
+
+        <!-- Desktop ScrollSpy Links -->
+        <div class="nav-links">
+          <a href="#sec-01" class="nav-link">01. Проста заміна (ECB)</a>
+          <a href="#sec-02" class="nav-link">02. Синхропосилка (S)</a>
+          <a href="#sec-03" class="nav-link">03. Гамування (CTR)</a>
+          <a href="#sec-04" class="nav-link">04. Зворотний зв'язок (CFB)</a>
+          <a href="#sec-05" class="nav-link">05. Порівняння</a>
+          <a href="#sec-plain" class="nav-link">Простою мовою</a>
+          <a href="#sec-quiz" class="nav-link">Тест (6)</a>
+        </div>
+
+        <div class="flex-wrap-gap">
+          <span class="badge b-emerald hide-tablet">Микола Пошивак</span>
+          <button id="themeToggle" type="button" class="theme-btn" aria-label="Перемкнути темну або світлу тему" title="Змінити тему">
+            <span aria-hidden="true">🌙</span>
+            <span aria-hidden="true">☀️</span>
+            <span id="themeKnob" class="theme-knob">☾</span>
+          </button>
+          <button id="mobileMenuBtn" type="button" class="mob-btn" aria-label="Відкрити меню">☰</button>
+        </div>
+      </nav>
+
+      <!-- Mobile Dropdown -->
+      <div id="mobileMenu" class="ec-card mob-menu">
+        <a href="#sec-01" class="mob-item">01. Проста заміна (ECB)</a>
+        <a href="#sec-02" class="mob-item">02. Синхропосилка (IV / S)</a>
+        <a href="#sec-03" class="mob-item">03. Режим гамування (CTR)</a>
+        <a href="#sec-04" class="mob-item">04. Зворотний зв'язок (CFB)</a>
+        <a href="#sec-05" class="mob-item">05. Порівняльна таблиця</a>
+        <a href="#sec-plain" class="mob-item">💡 Простою мовою (8)</a>
+        <a href="#sec-quiz" class="mob-item" style="grid-column: span 2; text-align:center; color: var(--emerald);">🎯 Самоконтроль (6)</a>
+      </div>
+    </div>
+  </header>
+
+  <main class="container" style="padding-bottom: 5rem;">
+
+    <!-- ==================== HERO SECTION ==================== -->
+    <section id="hero" class="hero-grid">
+      <div>
+        <div class="flex-wrap-gap">
+          <span class="badge b-emerald">ЛЕКЦІЯ №20 · ПАРА №44</span>
+          <span class="badge b-cyan">ТЕХНОЛОГІЇ ЗАХИСТУ ІНФОРМАЦІЇ</span>
+          <span class="badge b-amber">ВИКЛАДАЧ: МИКОЛА ПОШИВАК</span>
+        </div>
+
+        <h1 class="hero-title">
+          Алгоритм ГОСТ 28147-89.
+          <span class="hero-grad">Режими роботи алгоритму</span>
+        </h1>
+
+        <p class="c-secondary text-base" style="max-width: 640px;">
+          Як один 64-бітний блоковий шифр перетворюється на потоковий генератор гами чи самосинхронізуючий ланцюжок: <strong class="c-emerald">Проста заміна (ECB)</strong>, <strong class="c-amber">Синхропосилка S (IV)</strong>, <strong class="c-cyan">Гамування (CTR із константами C1/C2)</strong> та <strong class="c-emerald">Гамування зі зворотним зв'язком (CFB)</strong>.
+        </p>
+
+        <!-- 3 Mode Highlight Pills -->
+        <div class="hero-metrics">
+          <div class="ec-card metric-box" style="border-top: 3px solid var(--emerald);">
+            <div class="metric-num c-emerald">ECB</div>
+            <div class="text-xs font-bold c-primary mt-1">Проста заміна</div>
+            <div class="text-xs c-muted font-mono">Базовий блок 64b</div>
+          </div>
+          <div class="ec-card metric-box" style="border-top: 3px solid var(--cyan);">
+            <div class="metric-num c-cyan">CTR</div>
+            <div class="text-xs font-bold c-primary mt-1">Гамування</div>
+            <div class="text-xs c-muted font-mono">Синхронний потік</div>
+          </div>
+          <div class="ec-card metric-box" style="border-top: 3px solid var(--amber);">
+            <div class="metric-num c-amber">CFB</div>
+            <div class="text-xs font-bold c-primary mt-1">Зворотний зв'язок</div>
+            <div class="text-xs c-muted font-mono">Самосинхронізація</div>
+          </div>
+        </div>
+
+        <div class="flex-wrap-gap">
+          <a href="#lab-1" class="btn btn-emerald">⚡ Лаб 1: Ефект патерну ECB</a>
+          <a href="#lab-2" class="btn btn-coral">⚡ Лаб 2: Повторна гама</a>
+          <a href="#lab-3" class="btn btn-cyan">⚡ Лаб 3: CTR + Bit-Flipping</a>
+          <a href="#lab-4" class="btn btn-amber">⚡ Лаб 4: Помилки &amp; CFB</a>
+        </div>
+      </div>
+
+      <!-- Hero Custom Animated SVG: Neon Emerald Padlock + 64-bit Block Streams + Mode Orbits + Sync Vector S -->
+      <div class="ec-card p-5 neon-pulse">
+        <div class="flex-between text-xs font-mono c-muted mb-2">
+          <span>CIPHER STREAM ENGINE // GOST MODES</span>
+          <span class="c-emerald font-bold">ECB · CTR · CFB · IV(S)</span>
+        </div>
+
+        <svg viewBox="0 0 430 395" style="width:100%; height:auto;" role="img" aria-label="Анімований неоново-смарагдовий замок ГОСТ 28147-89 із потоками 64-бітних блоків, орбітами режимів ECB, CTR, CFB та синхропосилкою S">
+          <defs>
+            <radialGradient id="emHeroHalo" cx="50%" cy="50%" r="50%">
+              <stop offset="0%" stop-color="#00F5A0" stop-opacity="0.34" />
+              <stop offset="56%" stop-color="#00D9F5" stop-opacity="0.14" />
+              <stop offset="100%" stop-color="#060B12" stop-opacity="0" />
+            </radialGradient>
+            <linearGradient id="emLockGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+              <stop offset="0%" style="stop-color: var(--emerald);" />
+              <stop offset="100%" style="stop-color: var(--cyan);" />
+            </linearGradient>
+          </defs>
+
+          <circle cx="215" cy="195" r="176" fill="url(#emHeroHalo)" />
+
+          <!-- Outer Orbiting Mode Ring (CW) -->
+          <g class="orbit-cw">
+            <circle cx="215" cy="195" r="158" fill="none" stroke="var(--emerald)" stroke-opacity="0.44" stroke-width="2" stroke-dasharray="14 6 3 6" />
+            <circle cx="215" cy="37" r="5" fill="var(--emerald)" />
+            <circle cx="373" cy="195" r="5" fill="var(--cyan)" />
+            <circle cx="215" cy="353" r="5" fill="var(--amber-bright)" />
+            <circle cx="57" cy="195" r="5" fill="var(--coral-bright)" />
+          </g>
+
+          <!-- Middle Ring (CCW) -->
+          <g class="orbit-ccw">
+            <circle cx="215" cy="195" r="122" fill="none" stroke="var(--cyan)" stroke-opacity="0.46" stroke-width="1.8" stroke-dasharray="7 7" />
+          </g>
+
+          <!-- 4 Architectural Mode & Sync Vector Nodes -->
+          <g font-family="JetBrains Mono" font-size="9.5" font-weight="800">
+            <rect x="12" y="42" width="84" height="26" rx="7" fill="var(--svg-surface)" stroke="var(--emerald)" stroke-width="1.6" />
+            <text x="54" y="59" text-anchor="middle" fill="var(--emerald)">ECB (64b)</text>
+            <line x1="96" y1="55" x2="152" y2="112" stroke="var(--emerald)" stroke-width="1.6" class="stream-fast" />
+
+            <rect x="334" y="42" width="84" height="26" rx="7" fill="var(--svg-surface)" stroke="var(--cyan)" stroke-width="1.6" />
+            <text x="376" y="59" text-anchor="middle" fill="var(--cyan)">CTR (+C1/C2)</text>
+            <line x1="334" y1="55" x2="278" y2="112" stroke="var(--cyan)" stroke-width="1.6" class="stream-fast" />
+
+            <rect x="12" y="318" width="84" height="26" rx="7" fill="var(--svg-surface)" stroke="var(--amber)" stroke-width="1.6" />
+            <text x="54" y="335" text-anchor="middle" fill="var(--amber-bright)">IV / S (64b)</text>
+            <line x1="96" y1="331" x2="156" y2="258" stroke="var(--amber)" stroke-width="1.6" class="stream-med" />
+
+            <rect x="334" y="318" width="84" height="26" rx="7" fill="var(--svg-surface)" stroke="var(--emerald)" stroke-width="1.6" />
+            <text x="376" y="335" text-anchor="middle" fill="var(--emerald)">CFB (Cᵢ₋₁)</text>
+            <line x1="334" y1="331" x2="274" y2="258" stroke="var(--emerald)" stroke-width="1.6" class="stream-med" />
+          </g>
+
+          <!-- Central Emerald-Cyan Neon Padlock -->
+          <g class="float-slow" transform="translate(215, 195)">
+            <path d="M -38 -18 V -52 C -38 -86, 38 -86, 38 -52 V -18" fill="none" stroke="url(#emLockGrad)" stroke-width="11" stroke-linecap="round" />
+            <rect x="-62" y="-20" width="124" height="100" rx="18" fill="var(--svg-surface-2)" stroke="url(#emLockGrad)" stroke-width="2.8" />
+            <rect x="-50" y="-8" width="100" height="76" rx="11" fill="var(--emerald-bg)" stroke="var(--emerald)" stroke-opacity="0.5" stroke-width="1.3" />
+            <line x1="-42" y1="12" x2="-16" y2="12" stroke="var(--emerald)" stroke-width="1.4" />
+            <line x1="16" y1="12" x2="42" y2="12" stroke="var(--cyan)" stroke-width="1.4" />
+            <line x1="-42" y1="48" x2="-14" y2="48" stroke="var(--cyan)" stroke-width="1.4" />
+            <line x1="14" y1="48" x2="42" y2="48" stroke="var(--emerald)" stroke-width="1.4" />
+            <circle cx="0" cy="20" r="12" fill="var(--svg-surface)" stroke="var(--emerald)" stroke-width="2.4" />
+            <path d="M -6 30 L -9 54 H 9 L 6 30 Z" fill="var(--emerald)" />
+          </g>
+
+          <text x="215" y="382" text-anchor="middle" fill="var(--text-muted)" font-family="JetBrains Mono" font-size="9.5">
+            Cᵢ = E_K(Pᵢ) · Cᵢ = Pᵢ ⊕ Γᵢ · Γᵢ = E_K(Cᵢ₋₁)
+          </text>
+        </svg>
+      </div>
+    </section>
+
+    <!-- ==================== РОЗДІЛ 1. РЕЖИМ ПРОСТОЇ ЗАМІНИ (ECB) ==================== -->
+    <section id="sec-01" class="section-block reveal">
+      <div class="section-header">
+        <div>
+          <div class="section-kicker">Розділ 01</div>
+          <h2 class="section-title">Режим простої заміни (аналог ECB — Electronic Codebook)</h2>
+        </div>
+        <span class="section-meta">Базовий будівельний блок ГОСТ 28147-89 · 64 біти</span>
+      </div>
+
+      <!-- Principle + Animated SVG ECB Diagram -->
+      <div class="grid-2 mb-5" style="align-items:center;">
+        <div class="ec-card p-6 space-y-3">
+          <span class="badge b-emerald">Принцип роботи та вирівнювання (Padding)</span>
+          <p class="text-xs sm:text-sm c-secondary">
+            Режим простої заміни є фундаментом стандарту, адже на його основі реалізуються всі інші режими. Вхідний текст ділиться на незалежні <strong>64-бітні блоки (8 байтів)</strong>: <span class="font-mono c-primary">P₁, P₂, …, Pₙ</span>. Якщо довжина не кратна 64 бітам, останній блок доповнюється (<strong>Padding</strong> — наприклад, одиничним бітом та нулями).
+          </p>
+          <div class="ec-inset p-3.5 font-mono text-xs space-y-1">
+            <div><strong class="c-emerald">Шифрування:</strong> Cᵢ = E<sub>K</sub>(Pᵢ) (32 раунди Фейстеля, K 256 біт)</div>
+            <div><strong class="c-cyan">Розшифрування:</strong> Pᵢ = D<sub>K</sub>(Cᵢ) (зворотний розклад підключів)</div>
+          </div>
+          <div class="p-3 rounded-xl b-amber text-xs">
+            <strong>Практичне застосування:</strong> у чистому вигляді ECB використовують <u>лише для коротких даних обсягом до 1 блоку (≤ 64 біт)</u> — сеансових ключів, PIN-кодів або шифрування синхропосилки <em>S</em>.
+          </div>
+        </div>
+
+        <!-- Animated SVG #2: ECB Independent Block Flow -->
+        <div class="ec-card p-5">
+          <div class="flex-between text-xs font-mono c-muted mb-2">
+            <span class="font-bold c-emerald">СХЕМА РЕЖИМУ ПРОСТОЇ ЗАМІНИ (ECB)</span>
+            <span class="c-cyan">Незалежна обробка блоків</span>
+          </div>
+          <svg viewBox="0 0 460 200" style="width:100%; height:auto;" role="img" aria-label="Схема потоку даних режиму простої заміни ECB">
+            <!-- Key Bus -->
+            <line x1="80" y1="22" x2="380" y2="22" stroke="var(--amber)" stroke-width="2" />
+            <text x="230" y="14" text-anchor="middle" fill="var(--amber-bright)" font-family="JetBrains Mono" font-size="9.5" font-weight="800">Спільний ключ K (256 біт)</text>
+
+            <!-- Block 1 -->
+            <rect x="30" y="42" width="100" height="32" rx="7" fill="var(--svg-surface-2)" stroke="var(--emerald)" stroke-width="1.8" />
+            <text x="80" y="62" text-anchor="middle" fill="var(--emerald)" font-family="JetBrains Mono" font-size="11" font-weight="800">P₁ (64b)</text>
+            <line x1="80" y1="74" x2="80" y2="96" stroke="var(--emerald)" stroke-width="2" class="stream-fast" />
+            <line x1="80" y1="22" x2="80" y2="42" stroke="var(--amber)" stroke-width="1.5" stroke-dasharray="3 3" />
+            <rect x="38" y="96" width="84" height="34" rx="8" fill="var(--emerald-bg)" stroke="var(--emerald)" stroke-width="2" />
+            <text x="80" y="117" text-anchor="middle" fill="var(--emerald)" font-family="JetBrains Mono" font-size="11" font-weight="800">E_K (32r)</text>
+            <line x1="80" y1="130" x2="80" y2="152" stroke="var(--cyan)" stroke-width="2" class="stream-fast" />
+            <rect x="30" y="152" width="100" height="32" rx="7" fill="var(--cyan-bg)" stroke="var(--cyan)" stroke-width="1.8" />
+            <text x="80" y="172" text-anchor="middle" fill="var(--cyan)" font-family="JetBrains Mono" font-size="11" font-weight="800">C₁ (64b)</text>
+
+            <!-- Block 2 -->
+            <rect x="180" y="42" width="100" height="32" rx="7" fill="var(--svg-surface-2)" stroke="var(--emerald)" stroke-width="1.8" />
+            <text x="230" y="62" text-anchor="middle" fill="var(--emerald)" font-family="JetBrains Mono" font-size="11" font-weight="800">P₂ (64b)</text>
+            <line x1="230" y1="74" x2="230" y2="96" stroke="var(--emerald)" stroke-width="2" class="stream-fast" />
+            <line x1="230" y1="22" x2="230" y2="42" stroke="var(--amber)" stroke-width="1.5" stroke-dasharray="3 3" />
+            <rect x="188" y="96" width="84" height="34" rx="8" fill="var(--emerald-bg)" stroke="var(--emerald)" stroke-width="2" />
+            <text x="230" y="117" text-anchor="middle" fill="var(--emerald)" font-family="JetBrains Mono" font-size="11" font-weight="800">E_K (32r)</text>
+            <line x1="230" y1="130" x2="230" y2="152" stroke="var(--cyan)" stroke-width="2" class="stream-fast" />
+            <rect x="180" y="152" width="100" height="32" rx="7" fill="var(--cyan-bg)" stroke="var(--cyan)" stroke-width="1.8" />
+            <text x="230" y="172" text-anchor="middle" fill="var(--cyan)" font-family="JetBrains Mono" font-size="11" font-weight="800">C₂ (64b)</text>
+
+            <!-- Block n -->
+            <rect x="330" y="42" width="100" height="32" rx="7" fill="var(--svg-surface-2)" stroke="var(--emerald)" stroke-width="1.8" />
+            <text x="380" y="62" text-anchor="middle" fill="var(--emerald)" font-family="JetBrains Mono" font-size="11" font-weight="800">Pₙ (64b)</text>
+            <line x1="380" y1="74" x2="380" y2="96" stroke="var(--emerald)" stroke-width="2" class="stream-fast" />
+            <line x1="380" y1="22" x2="380" y2="42" stroke="var(--amber)" stroke-width="1.5" stroke-dasharray="3 3" />
+            <rect x="338" y="96" width="84" height="34" rx="8" fill="var(--emerald-bg)" stroke="var(--emerald)" stroke-width="2" />
+            <text x="380" y="117" text-anchor="middle" fill="var(--emerald)" font-family="JetBrains Mono" font-size="11" font-weight="800">E_K (32r)</text>
+            <line x1="380" y1="130" x2="380" y2="152" stroke="var(--cyan)" stroke-width="2" class="stream-fast" />
+            <rect x="330" y="152" width="100" height="32" rx="7" fill="var(--cyan-bg)" stroke="var(--cyan)" stroke-width="1.8" />
+            <text x="380" y="172" text-anchor="middle" fill="var(--cyan)" font-family="JetBrains Mono" font-size="11" font-weight="800">Cₙ (64b)</text>
+          </svg>
+        </div>
+      </div>
+
+      <!-- 4 Pros & 2 Critical Flaws -->
+      <div class="grid-2 mb-5">
+        <div class="ec-card p-5 space-y-2 border-t-4" style="border-top-color: var(--emerald);">
+          <span class="badge b-emerald">✓ 4 переваги режиму простої заміни</span>
+          <div class="text-xs c-secondary space-y-1.5">
+            <div>1. <strong>Максимальна простота та швидкість:</strong> жодних проміжних обчислень між блоками.</div>
+            <div>2. <strong>Повна паралельність:</strong> усі блоки шифруються й розшифровуються одночасно на багатоядерних CPU.</div>
+            <div>3. <strong>Довільний доступ:</strong> можна розшифрувати фрагмент у середині великого файла без обробки з початку.</div>
+            <div>4. <strong>Локалізація помилок:</strong> збій у Cᵢ псує лише поточний блок Pᵢ (~50% бітів), усі інші блоки залишаються цілими.</div>
+          </div>
+        </div>
+
+        <div class="ec-card p-5 space-y-2 border-t-4" style="border-top-color: var(--coral);">
+          <span class="badge b-coral">⚠ 2 критичні криптографічні недоліки</span>
+          <div class="text-xs c-secondary space-y-2">
+            <div>1. <strong>Детермінованість (Pᵢ = Pⱼ ⇒ Cᵢ = Cⱼ):</strong> однакові блоки відкритого тексту завжди дають однакові блоки шифротексту — зберігаються повторювані структури, порожні поля БД і контури зображень!</div>
+            <div>2. <strong>Маніпуляції з блоками:</strong> зловмисник без знання ключа може переставляти місцями, видаляти або підставляти раніше перехоплені блоки.</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ЛАБОРАТОРІЯ №1: ВІЗУАЛІЗАТОР ДЕТЕРМІНОВАНОСТІ («ЕФЕКТ ПАТЕРНУ» ECB VS CTR VS CFB) -->
+      <div id="lab-1" class="ec-card ec-card-strong p-6 space-y-5">
+        <div class="flex-between">
+          <div>
+            <span class="badge b-emerald">Лабораторія №1 · Візуалізатор детермінованості («Ефект патерну»)</span>
+            <h3 class="text-xl font-extrabold c-primary mt-1">8×8 Піксельна матриця: ECB зберігає контури, CTR та CFB дають білий шум</h3>
+          </div>
+          <div class="flex-wrap-gap">
+            <button type="button" data-pat="shield" class="pat-btn btn btn-emerald">🛡️ Щит</button>
+            <button type="button" data-pat="smile" class="pat-btn btn">😊 Смайл</button>
+            <button type="button" data-pat="chess" class="pat-btn btn">♟️ Шахівниця</button>
+          </div>
+        </div>
+
+        <div class="flex-wrap-gap">
+          <span class="font-mono text-xs c-muted">Оберіть режим шифрування:</span>
+          <button type="button" data-pmode="ecb" class="pmode-btn btn btn-coral">1. Режим ECB (Проста заміна)</button>
+          <button type="button" data-pmode="ctr" class="pmode-btn btn">2. Режим CTR (Гамування)</button>
+          <button type="button" data-pmode="cfb" class="pmode-btn btn">3. Режим CFB (Зворотний зв'язок)</button>
+        </div>
+
+        <div class="grid-2" style="align-items:center;">
+          <div class="ec-inset p-4 space-y-2 text-center">
+            <div class="font-mono text-xs font-bold c-primary">Оригінальне зображення (64 блоки P)</div>
+            <div id="patOrigGrid" class="pixel-grid-8x8"></div>
+          </div>
+
+          <div class="ec-inset p-4 space-y-2 text-center">
+            <div id="patCipherTitle" class="font-mono text-xs font-bold c-coral">Шифротекст у режимі ECB</div>
+            <div id="patCipherGrid" class="pixel-grid-8x8"></div>
+          </div>
+        </div>
+
+        <div id="patVerdictBox" class="p-4 rounded-xl b-coral text-xs sm:text-sm font-medium leading-relaxed"></div>
+      </div>
+    </section>
+
+    <!-- ==================== РОЗДІЛ 2. СИНХРОПОСИЛКА (IV / S) ==================== -->
+    <section id="sec-02" class="section-block reveal">
+      <div class="section-header">
+        <div>
+          <div class="section-kicker">Розділ 02</div>
+          <h2 class="section-title">Синхропосилка (IV / S): призначення та 4 обов'язкові вимоги</h2>
+        </div>
+        <span class="section-meta">64 біти (8 байтів) · Ймовірнісне шифрування</span>
+      </div>
+
+      <!-- 4 Requirements of Sync Vector S -->
+      <div class="grid-4 mb-5">
+        <div class="ec-card p-5 space-y-2" style="border-top: 3px solid var(--cyan);">
+          <span class="badge b-cyan">1. Відкритість</span>
+          <p class="text-xs c-secondary">Синхропосилка <strong>S не є секретом</strong> — вона передається відкрито в заголовку пакета або на початку файла для синхронізації отримувача.</p>
+        </div>
+        <div class="ec-card p-5 space-y-2" style="border-top: 3px solid var(--coral);">
+          <span class="badge b-coral">2. Унікальність (K, S)</span>
+          <p class="text-xs c-secondary"><strong>Критична вимога:</strong> заборонено повторно використовувати ту саму пару <code>(K, S)</code> для різних повідомлень (інакше <code>C1 ⊕ C2 = P1 ⊕ P2</code>).</p>
+        </div>
+        <div class="ec-card p-5 space-y-2" style="border-top: 3px solid var(--amber);">
+          <span class="badge b-amber">3. Непередбачуваність</span>
+          <p class="text-xs c-secondary">У CTR <em>S</em> може бути лічильником, але у <strong>CFB</strong> синхропосилка мусить бути <strong>криптографічно випадковою</strong> (проти Chosen-Plaintext атак).</p>
+        </div>
+        <div class="ec-card p-5 space-y-2" style="border-top: 3px solid var(--emerald);">
+          <span class="badge b-emerald">4. Ініціалізація E_K(S)</span>
+          <p class="text-xs c-secondary">Перед генерацією гами відкрита <em>S</em> пропускається через 32 раунди простої заміни <code>E_K(S)</code>, перетворюючись на таємний початковий стан.</p>
+        </div>
+      </div>
+
+      <!-- ЛАБОРАТОРІЯ №2: СИМУЛЯТОР АТАКИ «ПОВТОРНА ГАМА» (C1 XOR C2 = P1 XOR P2) -->
+      <div id="lab-2" class="ec-card ec-card-strong p-6 space-y-5">
+        <div class="flex-between">
+          <div>
+            <span class="badge b-coral">Лабораторія №2 · Атака «Повторна гама» (Two-Time Pad)</span>
+            <h3 class="text-xl font-extrabold c-primary mt-1">Чому не можна повторювати синхропосилку S на одному ключі K?</h3>
+          </div>
+          <label class="toggle-label ec-inset p-3" style="padding:0.45rem 0.8rem;">
+            <input id="ivUniqueToggle" type="checkbox" class="toggle-input" />
+            <span class="toggle-switch"></span>
+            <span id="ivToggleText" class="c-coral">S1 = S2 (ВРАЗЛИВО!)</span>
+          </label>
+        </div>
+
+        <div class="grid-2 font-mono text-xs">
+          <div class="ec-inset p-4 space-y-1.5">
+            <label for="ivMsg1" class="block font-bold c-emerald">Повідомлення P₁ (до 8 символів):</label>
+            <input id="ivMsg1" type="text" maxlength="8" value="PAY_1000" class="input-box" />
+            <div id="ivC1Out" class="c-cyan pt-1">C₁ = —</div>
+          </div>
+          <div class="ec-inset p-4 space-y-1.5">
+            <label for="ivMsg2" class="block font-bold c-cyan">Повідомлення P₂ (до 8 символів):</label>
+            <input id="ivMsg2" type="text" maxlength="8" value="PAY_9500" class="input-box" />
+            <div id="ivC2Out" class="c-cyan pt-1">C₂ = —</div>
+          </div>
+        </div>
+
+        <div class="grid-2 font-mono text-xs">
+          <div class="ec-inset p-4 space-y-1">
+            <div class="c-muted">Криптоаналітик обчислює C₁ ⊕ C₂:</div>
+            <div id="ivXorC" class="text-sm font-extrabold c-amber">—</div>
+          </div>
+          <div class="ec-inset p-4 space-y-1">
+            <div class="c-muted">Справжня різниця відкритих текстів P₁ ⊕ P₂:</div>
+            <div id="ivXorP" class="text-sm font-extrabold c-emerald">—</div>
+          </div>
+        </div>
+
+        <div id="ivVerdictBox" class="p-4 rounded-xl b-coral text-xs sm:text-sm font-semibold leading-relaxed"></div>
+      </div>
+    </section>
+
+    <!-- ==================== РОЗДІЛ 3. РЕЖИМ ГАМУВАННЯ (CTR) ==================== -->
+    <section id="sec-03" class="section-block reveal">
+      <div class="section-header">
+        <div>
+          <div class="section-kicker">Розділ 03</div>
+          <h2 class="section-title">Режим гамування (аналог CTR — синхронний потоковий шифр)</h2>
+        </div>
+        <span class="section-meta">C1 = 0x01010104 (mod 2³²−1) · C2 = 0x01010101 (mod 2³²)</span>
+      </div>
+
+      <!-- Theory + Animated SVG #3 (CTR Pipeline) -->
+      <div class="grid-2 mb-5" style="align-items:center;">
+        <div class="ec-card p-6 space-y-3">
+          <span class="badge b-cyan">Математичний алгоритм режиму гамування</span>
+          <div class="space-y-2 text-xs c-secondary">
+            <div class="ec-inset p-3"><strong class="c-emerald font-mono">1. Ініціалізація:</strong> <code>(N3, N4) = E_K(S)</code> — відкрита 64-бітна синхропосилка шифрується 32 раундами у два 32-бітні лічильники.</div>
+            <div class="ec-inset p-3"><strong class="c-cyan font-mono">2. Модифікація лічильників:</strong><br>
+              <code>N3 = (N3 + 0x01010101) mod 2³²</code> (константа C2)<br>
+              <code>N4 = (N4 + 0x01010104) mod (2³² − 1)</code> (константа C1)</div>
+            <div class="ec-inset p-3"><strong class="c-amber font-mono">3. Генерація гами та XOR:</strong> <code>Γᵢ = E_K(N3 ‖ N4)</code> → <code>Cᵢ = Pᵢ ⊕ Γᵢ</code>. Неповний останній блок (<em>l &lt; 64</em> біт) просто XOR-иться з першими <em>l</em> бітами гами (<strong>без padding</strong>!).</div>
+          </div>
+          <p class="text-xs c-secondary">
+            <strong>Переваги:</strong> шифрування = розшифрування, попереднє обчислення гами, відсутність розмноження помилок (1 біт → 1 біт). <strong class="c-coral">Вразливості:</strong> втрата бітової синхронізації та <strong>Bit-Flipping</strong> (підміна конкретних бітів без ключа).
+          </p>
+        </div>
+
+        <!-- Animated SVG #3: CTR Counter Pipeline -->
+        <div class="ec-card p-5">
+          <div class="flex-between text-xs font-mono c-muted mb-2">
+            <span class="font-bold c-cyan">СХЕМА РЕЖИМУ ГАМУВАННЯ (CTR)</span>
+            <span class="c-amber">Константи +C1 / +C2</span>
+          </div>
+          <svg viewBox="0 0 460 215" style="width:100%; height:auto;" role="img" aria-label="Анімована схема режиму гамування CTR з ініціалізацією синхропосилки S та константами C1 і C2">
+            <!-- S -> E_K -> N3|N4 -->
+            <rect x="14" y="18" width="76" height="34" rx="8" fill="var(--amber-bg)" stroke="var(--amber)" stroke-width="1.8" />
+            <text x="52" y="39" text-anchor="middle" fill="var(--amber-bright)" font-family="JetBrains Mono" font-size="11" font-weight="800">IV (S)</text>
+            <line x1="90" y1="35" x2="128" y2="35" stroke="var(--amber)" stroke-width="2" class="stream-fast" />
+            <rect x="128" y="18" width="82" height="34" rx="8" fill="var(--emerald-bg)" stroke="var(--emerald)" stroke-width="1.8" />
+            <text x="169" y="39" text-anchor="middle" fill="var(--emerald)" font-family="JetBrains Mono" font-size="10.5" font-weight="800">E_K(S)</text>
+            <line x1="210" y1="35" x2="250" y2="35" stroke="var(--emerald)" stroke-width="2" class="stream-fast" />
+            <rect x="250" y="18" width="110" height="34" rx="8" fill="var(--svg-surface-2)" stroke="var(--cyan)" stroke-width="1.8" />
+            <text x="305" y="39" text-anchor="middle" fill="var(--cyan)" font-family="JetBrains Mono" font-size="10.5" font-weight="800">N3 | N4</text>
+
+            <!-- Loop down to +C1/+C2 -->
+            <line x1="305" y1="52" x2="305" y2="80" stroke="var(--cyan)" stroke-width="2" class="stream-fast" />
+            <rect x="225" y="80" width="160" height="34" rx="8" fill="var(--cyan-bg)" stroke="var(--cyan)" stroke-width="1.8" />
+            <text x="305" y="101" text-anchor="middle" fill="var(--cyan)" font-family="JetBrains Mono" font-size="9.5" font-weight="800">+C2 (mod 2³²) | +C1 (2³²−1)</text>
+
+            <!-- Feedback loop for next block -->
+            <polyline points="385,97 424,97 424,35 360,35" fill="none" stroke="var(--amber)" stroke-width="1.6" stroke-dasharray="4 4" />
+
+            <!-- E_K -> Gamma -> XOR -->
+            <line x1="225" y1="97" x2="178" y2="97" stroke="var(--emerald)" stroke-width="2" class="stream-fast" />
+            <rect x="86" y="80" width="92" height="34" rx="8" fill="var(--emerald-bg)" stroke="var(--emerald)" stroke-width="2" />
+            <text x="132" y="101" text-anchor="middle" fill="var(--emerald)" font-family="JetBrains Mono" font-size="10.5" font-weight="800">E_K → Γᵢ</text>
+
+            <line x1="132" y1="114" x2="132" y2="148" stroke="var(--emerald)" stroke-width="2.2" class="stream-fast" />
+            <circle cx="132" cy="164" r="16" fill="var(--svg-surface-2)" stroke="var(--cyan)" stroke-width="2.2" />
+            <text x="132" y="170" text-anchor="middle" fill="var(--cyan)" font-family="JetBrains Mono" font-size="18" font-weight="800">⊕</text>
+
+            <line x1="24" y1="164" x2="116" y2="164" stroke="var(--emerald)" stroke-width="2.2" class="stream-fast" />
+            <text x="64" y="154" text-anchor="middle" fill="var(--emerald)" font-family="JetBrains Mono" font-size="11" font-weight="800">Pᵢ</text>
+
+            <line x1="148" y1="164" x2="255" y2="164" stroke="var(--cyan)" stroke-width="2.4" class="stream-fast" />
+            <rect x="255" y="146" width="130" height="36" rx="9" fill="var(--cyan-bg)" stroke="var(--cyan)" stroke-width="2" />
+            <text x="320" y="169" text-anchor="middle" fill="var(--cyan)" font-family="JetBrains Mono" font-size="11" font-weight="800">Cᵢ = Pᵢ ⊕ Γᵢ</text>
+          </svg>
+        </div>
+      </div>
+
+      <!-- ЛАБОРАТОРІЯ №3: КОНВЕЄР ЛІЧИЛЬНИКІВ CTR (+C1, +C2) ТА АТАКА BIT-FLIPPING -->
+      <div id="lab-3" class="ec-card ec-card-strong p-6 space-y-5">
+        <div class="flex-between">
+          <div>
+            <span class="badge b-cyan">Лабораторія №3 · Лічильники CTR (+C1, +C2) та Атака Bit-Flipping</span>
+            <h3 class="text-xl font-extrabold c-primary mt-1">Генерація 3 блоків гами та підміна суми «1000» → «9000» без знання ключа</h3>
+          </div>
+          <div class="flex-wrap-gap">
+            <button type="button" id="bfModeCtrBtn" class="btn btn-coral">Тест у CTR (Вразливо!)</button>
+            <button type="button" id="bfModeCfbBtn" class="btn">Тест у CFB (Зрив атаки!)</button>
+          </div>
+        </div>
+
+        <!-- 3 Live Counter Blocks -->
+        <div class="grid-3 font-mono text-xs" id="ctrCounterCards"></div>
+
+        <!-- Interactive Bit-Flipping Panel -->
+        <div class="ec-inset p-4 space-y-3">
+          <div class="flex-between">
+            <span class="font-mono text-xs font-bold c-amber">Перехоплений пакет: Блок 1 = «PAY:1000» | Блок 2 = «_UAH_OK!»</span>
+            <button type="button" id="bfAttackBtn" class="btn btn-coral">⚡ Підмінити «1» → «9» (XOR 0x08) у шифротексті C1</button>
+          </div>
+          <div id="bfResultBox" class="p-3.5 rounded-xl b-emerald text-xs sm:text-sm leading-relaxed">
+            Натисніть <strong>«Підмінити «1» → «9»»</strong>, щоб побачити, як зловмисник непомітно змінює суму в режимі CTR, і порівняйте з реакцією режиму CFB!
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== РОЗДІЛ 4. РЕЖИМ ГАМУВАННЯ ЗІ ЗВОРОТНИМ ЗВ'ЯЗКОМ (CFB) ==================== -->
+    <section id="sec-04" class="section-block reveal">
+      <div class="section-header">
+        <div>
+          <div class="section-kicker">Розділ 04</div>
+          <h2 class="section-title">Режим гамування зі зворотним зв'язком (аналог CFB)</h2>
+        </div>
+        <span class="section-meta">Самосинхронізуючий потоковий шифр · Γᵢ = E_K(Cᵢ₋₁)</span>
+      </div>
+
+      <!-- Theory + Animated SVG #4 (CFB Chain) -->
+      <div class="grid-2 mb-5" style="align-items:center;">
+        <div class="ec-card p-6 space-y-3">
+          <span class="badge b-emerald">Архітектура CFB та самосинхронізація</span>
+          <p class="text-xs sm:text-sm c-secondary">
+            Замість лічильників аргументом для генерації наступного блоку гами стає <strong>попередній блок шифротексту</strong>:
+          </p>
+          <div class="ec-inset p-3.5 font-mono text-xs space-y-1">
+            <div><strong class="c-amber">1-й блок:</strong> Γ₁ = E<sub>K</sub>(S), &nbsp; C₁ = P₁ ⊕ Γ₁</div>
+            <div><strong class="c-emerald">Наступні (i ≥ 2):</strong> Γᵢ = E<sub>K</sub>(Cᵢ₋₁), &nbsp; Cᵢ = Pᵢ ⊕ Γᵢ</div>
+            <div><strong class="c-cyan">Розшифрування:</strong> Pᵢ = Cᵢ ⊕ E<sub>K</sub>(Cᵢ₋₁) (використовується лише пряме <strong>E<sub>K</sub></strong>!)</div>
+          </div>
+          <div class="text-xs c-secondary space-y-1.5">
+            <div>• <strong>Самосинхронізація:</strong> збій у Cᵢ псує 1 біт у Pᵢ та ~50% у Pᵢ₊₁, але вже <strong>Pᵢ₊₂ автоматично відновлюється</strong>!</div>
+            <div>• <strong>Захист від підміни бітів:</strong> зміна Cᵢ непередбачувано псує Pᵢ₊₁, викриваючи втручання.</div>
+            <div>• <strong>Продуктивність:</strong> шифрування строго <em>послідовне</em>, але розшифрування може бути <em>паралельним</em>!</div>
+          </div>
+        </div>
+
+        <!-- Animated SVG #4: CFB Chained Feedback -->
+        <div class="ec-card p-5">
+          <div class="flex-between text-xs font-mono c-muted mb-2">
+            <span class="font-bold c-emerald">СХЕМА РЕЖИМУ ЗІ ЗВОРОТНИМ ЗВ'ЯЗКОМ (CFB)</span>
+            <span class="c-amber">Ланцюжок Cᵢ₋₁ → E_K → Γᵢ</span>
+          </div>
+          <svg viewBox="0 0 460 205" style="width:100%; height:auto;" role="img" aria-label="Анімована схема режиму CFB зі зворотним зв'язком за шифротекстом">
+            <!-- Block 1 -->
+            <rect x="20" y="16" width="96" height="32" rx="8" fill="var(--amber-bg)" stroke="var(--amber)" stroke-width="1.8" />
+            <text x="68" y="36" text-anchor="middle" fill="var(--amber-bright)" font-family="JetBrains Mono" font-size="11" font-weight="800">IV (S)</text>
+            <line x1="68" y1="48" x2="68" y2="70" stroke="var(--amber)" stroke-width="2" class="stream-fast" />
+            <rect x="24" y="70" width="88" height="32" rx="8" fill="var(--emerald-bg)" stroke="var(--emerald)" stroke-width="1.8" />
+            <text x="68" y="90" text-anchor="middle" fill="var(--emerald)" font-family="JetBrains Mono" font-size="10.5" font-weight="800">E_K → Γ₁</text>
+            <line x1="68" y1="102" x2="68" y2="124" stroke="var(--emerald)" stroke-width="2" />
+            <circle cx="68" cy="138" r="14" fill="var(--svg-surface-2)" stroke="var(--cyan)" stroke-width="2" />
+            <text x="68" y="143" text-anchor="middle" fill="var(--cyan)" font-family="JetBrains Mono" font-size="16" font-weight="800">⊕</text>
+            <text x="20" y="142" fill="var(--emerald)" font-family="JetBrains Mono" font-size="10" font-weight="800">P₁→</text>
+            <line x1="68" y1="152" x2="68" y2="170" stroke="var(--cyan)" stroke-width="2" />
+            <rect x="24" y="170" width="88" height="26" rx="7" fill="var(--cyan-bg)" stroke="var(--cyan)" />
+            <text x="68" y="187" text-anchor="middle" fill="var(--cyan)" font-family="JetBrains Mono" font-size="11" font-weight="800">C₁</text>
+
+            <!-- Feedback C1 -> Block 2 -->
+            <polyline points="112,183 148,183 148,32 184,32" fill="none" stroke="var(--cyan)" stroke-width="2.2" class="stream-fast" />
+
+            <!-- Block 2 -->
+            <rect x="184" y="16" width="96" height="32" rx="8" fill="var(--cyan-bg)" stroke="var(--cyan)" stroke-width="1.8" />
+            <text x="232" y="36" text-anchor="middle" fill="var(--cyan)" font-family="JetBrains Mono" font-size="11" font-weight="800">C₁ (вхід)</text>
+            <line x1="232" y1="48" x2="232" y2="70" stroke="var(--cyan)" stroke-width="2" class="stream-fast" />
+            <rect x="188" y="70" width="88" height="32" rx="8" fill="var(--emerald-bg)" stroke="var(--emerald)" stroke-width="1.8" />
+            <text x="232" y="90" text-anchor="middle" fill="var(--emerald)" font-family="JetBrains Mono" font-size="10.5" font-weight="800">E_K → Γ₂</text>
+            <line x1="232" y1="102" x2="232" y2="124" stroke="var(--emerald)" stroke-width="2" />
+            <circle cx="232" cy="138" r="14" fill="var(--svg-surface-2)" stroke="var(--cyan)" stroke-width="2" />
+            <text x="232" y="143" text-anchor="middle" fill="var(--cyan)" font-family="JetBrains Mono" font-size="16" font-weight="800">⊕</text>
+            <text x="184" y="142" fill="var(--emerald)" font-family="JetBrains Mono" font-size="10" font-weight="800">P₂→</text>
+            <line x1="232" y1="152" x2="232" y2="170" stroke="var(--cyan)" stroke-width="2" />
+            <rect x="188" y="170" width="88" height="26" rx="7" fill="var(--cyan-bg)" stroke="var(--cyan)" />
+            <text x="232" y="187" text-anchor="middle" fill="var(--cyan)" font-family="JetBrains Mono" font-size="11" font-weight="800">C₂</text>
+
+            <!-- Feedback C2 -> Block 3 -->
+            <polyline points="276,183 312,183 312,32 348,32" fill="none" stroke="var(--cyan)" stroke-width="2.2" class="stream-fast" />
+
+            <!-- Block 3 -->
+            <rect x="348" y="16" width="96" height="32" rx="8" fill="var(--cyan-bg)" stroke="var(--cyan)" stroke-width="1.8" />
+            <text x="396" y="36" text-anchor="middle" fill="var(--cyan)" font-family="JetBrains Mono" font-size="11" font-weight="800">C₂ (вхід)</text>
+            <line x1="396" y1="48" x2="396" y2="70" stroke="var(--cyan)" stroke-width="2" class="stream-fast" />
+            <rect x="352" y="70" width="88" height="32" rx="8" fill="var(--emerald-bg)" stroke="var(--emerald)" stroke-width="1.8" />
+            <text x="396" y="90" text-anchor="middle" fill="var(--emerald)" font-family="JetBrains Mono" font-size="10.5" font-weight="800">E_K → Γ₃</text>
+            <line x1="396" y1="102" x2="396" y2="170" stroke="var(--emerald)" stroke-width="2" class="stream-med" />
+            <rect x="352" y="170" width="88" height="26" rx="7" fill="var(--cyan-bg)" stroke="var(--cyan)" />
+            <text x="396" y="187" text-anchor="middle" fill="var(--cyan)" font-family="JetBrains Mono" font-size="11" font-weight="800">C₃…</text>
+          </svg>
+        </div>
+      </div>
+
+      <!-- ЛАБОРАТОРІЯ №4: СИМУЛЯТОР ПОМИЛОК У КАНАЛІ ЗВ'ЯЗКУ ТА САМОСИНХРОНІЗАЦІЇ (ECB VS CTR VS CFB) -->
+      <div id="lab-4" class="ec-card ec-card-strong p-6 space-y-5">
+        <div class="flex-between">
+          <div>
+            <span class="badge b-amber">Лабораторія №4 · Поширення помилок у каналі та Самосинхронізація</span>
+            <h3 class="text-xl font-extrabold c-primary mt-1">Вплив спотворення 1 біта у блоці C₂ на розшифровані блоки P₁, P₂, P₃, P₄</h3>
+          </div>
+          <button id="errLabFlipBtn" type="button" class="btn btn-coral">⚡ Спотворити 1 біт у блоці C₂</button>
+        </div>
+
+        <div class="flex-wrap-gap">
+          <button type="button" data-emode="ecb" class="emode-btn btn btn-emerald">Режим ECB</button>
+          <button type="button" data-emode="ctr" class="emode-btn btn">Режим CTR</button>
+          <button type="button" data-emode="cfb" class="emode-btn btn">Режим CFB (Самосинхронізація)</button>
+        </div>
+
+        <div class="grid-4 font-mono text-xs" id="errBlocksGrid"></div>
+
+        <div id="errLabSummary" class="p-4 rounded-xl b-emerald text-xs sm:text-sm font-semibold leading-relaxed"></div>
+      </div>
+    </section>
+
+    <!-- ==================== РОЗДІЛ 5. ЗВЕДЕНА ПОРІВНЯЛЬНА ТАБЛИЦЯ РЕЖИМІВ ==================== -->
+    <section id="sec-05" class="section-block reveal">
+      <div class="section-header">
+        <div>
+          <div class="section-kicker">Розділ 05</div>
+          <h2 class="section-title">Зведена порівняльна таблиця режимів роботи ГОСТ 28147-89</h2>
+        </div>
+        <span class="section-meta">7 ключових критеріїв порівняння</span>
+      </div>
+
+      <div class="ec-card p-5">
+        <div class="table-wrap">
+          <table class="ec-tbl">
+            <thead>
+              <tr>
+                <th>Критерій порівняння</th>
+                <th class="c-amber">Проста заміна (ECB)</th>
+                <th class="c-cyan">Гамування (CTR)</th>
+                <th class="c-emerald">Зворотний зв'язок (CFB)</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td class="font-bold c-primary">1. Тип перетворення</td>
+                <td>Блоковий</td>
+                <td>Синхронний потоковий</td>
+                <td>Самосинхронізуючий потоковий</td>
+              </tr>
+              <tr>
+                <td class="font-bold c-primary">2. Використання синхропосилки (S)</td>
+                <td>Не використовується</td>
+                <td>Обов'язкове (має бути унікальною)</td>
+                <td>Обов'язкове (випадковою та унікальною)</td>
+              </tr>
+              <tr>
+                <td class="font-bold c-primary">3. Потреба у доповненні (Padding)</td>
+                <td class="c-amber font-bold">Так (до кратності 64 бітам)</td>
+                <td class="c-emerald font-bold">Ні (дані довільної довжини)</td>
+                <td class="c-emerald font-bold">Ні (дані довільної довжини)</td>
+              </tr>
+              <tr>
+                <td class="font-bold c-primary">4. Операція на боці отримувача</td>
+                <td class="font-mono">Зворотне D_K</td>
+                <td class="font-mono c-cyan">Пряме E_K + XOR</td>
+                <td class="font-mono c-emerald">Пряме E_K + XOR</td>
+              </tr>
+              <tr>
+                <td class="font-bold c-primary">5. Можливість паралельної обробки</td>
+                <td>Шифрування і дешифрування</td>
+                <td class="c-cyan font-bold">Шифрування, дешифрування + попередня гама</td>
+                <td>Тільки дешифрування (шифрування послідовне)</td>
+              </tr>
+              <tr>
+                <td class="font-bold c-primary">6. Вплив спотворення 1 біта в Cᵢ</td>
+                <td>Весь поточний блок Pᵢ (~50% бітів)</td>
+                <td class="c-emerald font-bold">Лише 1 відповідний біт у Pᵢ</td>
+                <td>1 біт у Pᵢ та ~50% у наступному блоці Pᵢ₊₁</td>
+              </tr>
+              <tr>
+                <td class="font-bold c-primary">7. Маскування однакових блоків</td>
+                <td class="c-coral font-bold">Ні (однакові P ⇒ однакові C)</td>
+                <td class="c-emerald font-bold">Так (за умови унікальності S)</td>
+                <td class="c-emerald font-bold">Так (залежність від усіх попередніх)</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== АНІМОВАНИЙ РОЗБІР ==================== -->
+    <section id="sec-anim" class="tzs-section reveal">
+      <div class="tzs-head">
+        <span class="tzs-kicker">Анімований розбір</span>
+        <h2 class="tzs-title">Зображення під шифром: проста заміна проти гамування</h2>
+        <p class="tzs-lead">Шифруємо картинку справжнім алгоритмом ГОСТ 28147-89 («Магма») у режимах простої заміни, гамування та гамування зі зворотним зв'язком — і бачимо, чому проста заміна видає структуру даних.</p>
+      </div>
+      <div class="tzs-root" data-tzs="20"><p class="tzs-lead">Завантаження анімації…</p></div>
+    </section>
+
+    <!-- ==================== СЕКЦІЯ «ПРОСТОЮ МОВОЮ» (8 КАРТОК) ==================== -->
+    <section id="sec-plain" class="section-block reveal">
+      <div class="section-header">
+        <div>
+          <div class="section-kicker">На зрозумілість</div>
+          <h2 class="section-title">Простою мовою (8 карток із життєвими аналогіями)</h2>
+        </div>
+        <span class="section-meta">Натисніть на картку, щоб розкрити пояснення</span>
+      </div>
+      <div id="plainGrid" class="grid-4"></div>
+    </section>
+
+    <!-- ==================== ІНТЕРАКТИВНИЙ САМОКОНТРОЛЬ (6 ПИТАНЬ) ==================== -->
+    <section id="sec-quiz" class="section-block reveal">
+      <div class="ec-card ec-card-strong p-6 space-y-5">
+        <div class="flex-between pb-3" style="border-bottom:1px solid var(--border-subtle);">
+          <div>
+            <div class="section-kicker">Перевірка знань</div>
+            <h2 class="section-title">Інтерактивний самоконтроль (6 запитань)</h2>
+          </div>
+          <div class="flex-wrap-gap">
+            <span id="quizScore" class="badge b-emerald">Бали: 0 / 6</span>
+            <button id="quizReset" type="button" class="btn">↺ Пройти ще раз</button>
+          </div>
+        </div>
+
+        <div class="meter-track">
+          <div id="quizProgress" class="meter-fill" style="width:0%; background: linear-gradient(90deg, var(--emerald), var(--cyan), var(--amber));"></div>
+        </div>
+
+        <div id="quizList" class="space-y-4"></div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- FOOTER -->
+  <footer style="border-top:1px solid var(--border-subtle); background: var(--bg-elevated); padding: 1.75rem 0;">
+    <div class="container flex-between text-xs font-mono c-muted">
+      <div>Дисципліна: <strong class="c-primary">Технології захисту інформації</strong> · Лекція №20 (Пара №44)</div>
+      <div>Викладач: <strong class="c-emerald">Микола Пошивак</strong> · Режими роботи ГОСТ 28147-89</div>
+    </div>
+  </footer>
+
+  <!-- ==========================================================================
+       VANILLA JAVASCRIPT — MINI GOST ENGINE & 4 INTERACTIVE LABS
+       ========================================================================== -->
+  <script>
+    document.addEventListener('DOMContentLoaded', () => {
+      try {
+        /* 1. DARK / LIGHT THEME SWITCHER (localStorage) */
+        const htmlEl = document.documentElement;
+        const themeToggle = document.getElementById('themeToggle');
+        const themeKnob = document.getElementById('themeKnob');
+
+        function applyTheme(mode) {
+          htmlEl.setAttribute('data-theme', mode);
+          if (mode === 'light') {
+            themeKnob.style.transform = 'translateX(1.5rem)';
+            themeKnob.textContent = '☀';
+          } else {
+            themeKnob.style.transform = 'translateX(0rem)';
+            themeKnob.textContent = '☾';
+          }
+          try { localStorage.setItem('tzi_lec20_theme', mode); } catch (_) {}
+        }
+
+        let savedTheme = 'dark';
+        try { savedTheme = localStorage.getItem('tzi_lec20_theme') || 'dark'; } catch (_) {}
+        applyTheme(savedTheme);
+
+        themeToggle.addEventListener('click', () => {
+          applyTheme(htmlEl.getAttribute('data-theme') === 'light' ? 'dark' : 'light');
+        });
+
+        /* 2. READING PROGRESS & MOBILE MENU */
+        const progressEl = document.getElementById('readingProgress');
+        window.addEventListener('scroll', () => {
+          const st = window.scrollY;
+          const dh = document.documentElement.scrollHeight - window.innerHeight;
+          progressEl.style.width = (dh > 0 ? Math.min(100, (st / dh) * 100) : 0) + '%';
+        }, { passive: true });
+
+        const mobileBtn = document.getElementById('mobileMenuBtn');
+        const mobileMenu = document.getElementById('mobileMenu');
+        mobileBtn.addEventListener('click', () => mobileMenu.classList.toggle('open'));
+        document.querySelectorAll('.mob-item').forEach(a => {
+          a.addEventListener('click', () => mobileMenu.classList.remove('open'));
+        });
+
+        /* 3. SCROLL REVEAL & SCROLLSPY */
+        const revealObs = new IntersectionObserver(entries => {
+          entries.forEach(e => { if (e.isIntersecting) e.target.classList.add('visible'); });
+        }, { threshold: 0.06 });
+        document.querySelectorAll('.reveal').forEach(el => revealObs.observe(el));
+
+        const navLinks = document.querySelectorAll('.nav-link');
+        const spyIds = ['sec-01', 'sec-02', 'sec-03', 'sec-04', 'sec-05', 'sec-plain', 'sec-quiz'];
+        const spyObs = new IntersectionObserver(entries => {
+          entries.forEach(e => {
+            if (e.isIntersecting) {
+              navLinks.forEach(l => l.classList.remove('active'));
+              const active = document.querySelector(`.nav-link[href="#${e.target.id}"]`);
+              if (active) active.classList.add('active');
+            }
+          });
+        }, { rootMargin: '-28% 0px -58% 0px' });
+        spyIds.forEach(id => { const el = document.getElementById(id); if (el) spyObs.observe(el); });
+
+        /* ======================================================================
+           EMBEDDED REAL 64-BIT GOST 28147-89 MINI-ENGINE
+           ====================================================================== */
+        const GOST_SBOX = [
+          [4, 10, 9, 2, 13, 8, 0, 14, 6, 11, 1, 12, 7, 15, 5, 3],
+          [14, 11, 4, 12, 6, 13, 15, 10, 2, 3, 8, 1, 0, 7, 5, 9],
+          [5, 8, 1, 13, 10, 3, 4, 2, 14, 15, 12, 7, 6, 0, 9, 11],
+          [7, 13, 10, 1, 0, 8, 9, 15, 14, 4, 6, 12, 11, 2, 5, 3],
+          [6, 12, 7, 1, 5, 15, 13, 8, 4, 10, 9, 14, 0, 3, 11, 2],
+          [4, 11, 10, 0, 7, 2, 1, 13, 3, 6, 8, 5, 9, 12, 15, 14],
+          [13, 11, 4, 1, 3, 15, 5, 9, 0, 10, 14, 7, 6, 8, 2, 12],
+          [1, 15, 13, 0, 5, 7, 10, 4, 9, 2, 3, 14, 6, 11, 8, 12]
+        ];
+        const GOST_KEY = [
+          0x12345678, 0x9ABCDEF0, 0x0F1E2D3C, 0x4B5A6978,
+          0x8796A5B4, 0xC3D2E1F0, 0x13579BDF, 0x2468ACE0
+        ];
+        const ENC_SCH = Array.from({ length: 32 }, (_, r) => (r < 24 ? r % 8 : 31 - r));
+        const DEC_SCH = Array.from({ length: 32 }, (_, r) => ENC_SCH[31 - r]);
+
+        function gostF(n1, k) {
+          const sum = (n1 + k) >>> 0;
+          let out = 0;
+          for (let i = 0; i < 8; i++) {
+            out = (out | (GOST_SBOX[i][(sum >>> (i * 4)) & 0xF] << (i * 4))) >>> 0;
+          }
+          return (((out << 11) | (out >>> 21)) >>> 0);
+        }
+
+        function gostBlock(n1In, n2In, decrypt = false) {
+          let n1 = n1In >>> 0, n2 = n2In >>> 0;
+          const sch = decrypt ? DEC_SCH : ENC_SCH;
+          for (let r = 0; r < 32; r++) {
+            const f = gostF(n1, GOST_KEY[sch[r]]);
+            if (r < 31) {
+              const nextN1 = (n2 ^ f) >>> 0;
+              n2 = n1;
+              n1 = nextN1;
+            } else {
+              n2 = (n2 ^ f) >>> 0;
+            }
+          }
+          return [n1, n2];
+        }
+
+        const hex8 = u => (u >>> 0).toString(16).toUpperCase().padStart(8, '0');
+        function strToBlock(s) {
+          const p = (s || '').padEnd(8, ' ').slice(0, 8);
+          const b = Array.from({ length: 8 }, (_, i) => p.charCodeAt(i) & 0xFF);
+          const n1 = (b[0] | (b[1] << 8) | (b[2] << 16) | (b[3] << 24)) >>> 0;
+          const n2 = (b[4] | (b[5] << 8) | (b[6] << 16) | (b[7] << 24)) >>> 0;
+          return [n1, n2];
+        }
+        function blockToStr(n1, n2) {
+          const b = [
+            n1 & 0xFF, (n1 >>> 8) & 0xFF, (n1 >>> 16) & 0xFF, (n1 >>> 24) & 0xFF,
+            n2 & 0xFF, (n2 >>> 8) & 0xFF, (n2 >>> 16) & 0xFF, (n2 >>> 24) & 0xFF
+          ];
+          return b.map(c => (c >= 32 && c <= 126) ? String.fromCharCode(c) : '·').join('');
+        }
+        function countBitsDiff(a1, a2, b1, b2) {
+          let d1 = (a1 ^ b1) >>> 0, d2 = (a2 ^ b2) >>> 0, cnt = 0;
+          while (d1) { cnt += d1 & 1; d1 >>>= 1; }
+          while (d2) { cnt += d2 & 1; d2 >>>= 1; }
+          return cnt;
+        }
+
+        /* ======================================================================
+           LAB №1: 8x8 PIXEL MATRIX DETERMINISM VISUALIZER (ECB vs CTR vs CFB)
+           ====================================================================== */
+        const PATTERNS = {
+          shield: [
+            0,0,1,1,1,1,0,0,
+            0,1,1,1,1,1,1,0,
+            0,1,1,0,0,1,1,0,
+            0,1,1,1,1,1,1,0,
+            0,1,1,1,1,1,1,0,
+            0,0,1,1,1,1,0,0,
+            0,0,0,1,1,0,0,0,
+            0,0,0,0,0,0,0,0
+          ],
+          smile: [
+            0,0,1,1,1,1,0,0,
+            0,1,0,0,0,0,1,0,
+            1,0,1,0,0,1,0,1,
+            1,0,0,0,0,0,0,1,
+            1,0,1,0,0,1,0,1,
+            1,0,0,1,1,0,0,1,
+            0,1,0,0,0,0,1,0,
+            0,0,1,1,1,1,0,0
+          ],
+          chess: Array.from({ length: 64 }, (_, i) => ((Math.floor(i / 8) + (i % 8)) % 2))
+        };
+
+        let curPat = 'shield';
+        let curPMode = 'ecb';
+
+        function renderLab1() {
+          const pat = PATTERNS[curPat];
+          const origGrid = document.getElementById('patOrigGrid');
+          const ciphGrid = document.getElementById('patCipherGrid');
+          origGrid.innerHTML = '';
+          ciphGrid.innerHTML = '';
+
+          // Colors for encrypted visualization
+          const palette = ['#0A1626', '#00F5A0', '#00D9F5', '#F59E0B', '#F43F5E', '#6366F1', '#10B981', '#38BDF8'];
+
+          let prevC = [0x11223344, 0x55667788];
+          let [n3, n4] = gostBlock(0xAABBCCDD, 0x11223344, false);
+
+          pat.forEach((px, idx) => {
+            // Original cell
+            const oCell = document.createElement('div');
+            oCell.className = 'px-cell';
+            oCell.style.background = px ? 'var(--emerald)' : 'var(--bg-card-solid)';
+            origGrid.appendChild(oCell);
+
+            // Encrypted cell
+            const pBlock = px ? [0xFFFFFFFF, 0xFFFFFFFF] : [0x00000000, 0x00000000];
+            let cBlock;
+            if (curPMode === 'ecb') {
+              cBlock = gostBlock(pBlock[0], pBlock[1], false);
+            } else if (curPMode === 'ctr') {
+              n3 = (n3 + 0x01010101) >>> 0;
+              n4 = (n4 + 0x01010104) % 0xFFFFFFFF;
+              const gam = gostBlock(n3, n4, false);
+              cBlock = [(pBlock[0] ^ gam[0]) >>> 0, (pBlock[1] ^ gam[1]) >>> 0];
+            } else {
+              const gam = gostBlock(prevC[0], prevC[1], false);
+              cBlock = [(pBlock[0] ^ gam[0]) >>> 0, (pBlock[1] ^ gam[1]) >>> 0];
+              prevC = cBlock;
+            }
+
+            const cCell = document.createElement('div');
+            cCell.className = 'px-cell';
+            if (curPMode === 'ecb') {
+              // Deterministic: all 0-blocks map to exact same color, all 1-blocks map to exact same other color!
+              cCell.style.background = px ? 'var(--cyan)' : '#1E293B';
+            } else {
+              cCell.style.background = palette[cBlock[0] % palette.length];
+            }
+            ciphGrid.appendChild(cCell);
+          });
+
+          const title = document.getElementById('patCipherTitle');
+          const vBox = document.getElementById('patVerdictBox');
+          if (curPMode === 'ecb') {
+            title.textContent = 'Шифротекст у режимі ECB (Контури видно!)';
+            title.className = 'font-mono text-xs font-bold c-coral';
+            vBox.className = 'p-4 rounded-xl b-coral text-xs sm:text-sm font-medium leading-relaxed';
+            vBox.innerHTML = '⛔ <strong>ЕФЕКТ ПАТЕРНУ ECB:</strong> Оскільки <code>Pᵢ = Pⱼ ⇒ Cᵢ = Cⱼ</code>, усі однакові блоки фону та фігури зашифрувалися в однакові значення! Криптоаналітик бачить структуру зображення навіть без знання ключа.';
+          } else if (curPMode === 'ctr') {
+            title.textContent = 'Шифротекст у режимі CTR (Білий шум ✓)';
+            title.className = 'font-mono text-xs font-bold c-cyan';
+            vBox.className = 'p-4 rounded-xl b-cyan text-xs sm:text-sm font-medium leading-relaxed';
+            vBox.innerHTML = '✅ <strong>РЕЖИМ ГАМУВАННЯ (CTR):</strong> Кожен блок накладається на унікальну гаму <code>Γᵢ = E_K(N3 ‖ N4)</code>. Повторювані блоки відкритого тексту повністю замасковані у статистичний білий шум!';
+          } else {
+            title.textContent = 'Шифротекст у режимі CFB (Білий шум ✓)';
+            title.className = 'font-mono text-xs font-bold c-emerald';
+            vBox.className = 'p-4 rounded-xl b-emerald text-xs sm:text-sm font-medium leading-relaxed';
+            vBox.innerHTML = '✅ <strong>РЕЖИМ CFB (ЗВОРОТНИЙ ЗВ\'ЯЗОК):</strong> Кожен блок залежить від усієї передісторії <code>Cᵢ₋₁</code> та випадкової синхропосилки <code>S</code>. Жодних видимих патернів не залишається!';
+          }
+        }
+
+        document.querySelectorAll('.pat-btn').forEach(btn => {
+          btn.addEventListener('click', () => {
+            curPat = btn.dataset.pat;
+            document.querySelectorAll('.pat-btn').forEach(b => b.classList.remove('btn-emerald'));
+            btn.classList.add('btn-emerald');
+            renderLab1();
+          });
+        });
+        document.querySelectorAll('.pmode-btn').forEach(btn => {
+          btn.addEventListener('click', () => {
+            curPMode = btn.dataset.pmode;
+            document.querySelectorAll('.pmode-btn').forEach(b => b.className = 'pmode-btn btn');
+            btn.className = `pmode-btn btn ${curPMode === 'ecb' ? 'btn-coral' : (curPMode === 'ctr' ? 'btn-cyan' : 'btn-emerald')}`;
+            renderLab1();
+          });
+        });
+        renderLab1();
+
+        /* ======================================================================
+           LAB №2: TWO-TIME PAD / KEYSTREAM REUSE SIMULATOR (C1 XOR C2 = P1 XOR P2)
+           ====================================================================== */
+        const ivUniqueToggle = document.getElementById('ivUniqueToggle');
+        const ivMsg1 = document.getElementById('ivMsg1');
+        const ivMsg2 = document.getElementById('ivMsg2');
+
+        function renderLab2() {
+          const unique = ivUniqueToggle.checked;
+          const tLabel = document.getElementById('ivToggleText');
+          tLabel.textContent = unique ? 'S1 ≠ S2 (УНІКАЛЬНІ · БЕЗПЕЧНО ✓)' : 'S1 = S2 (ПОВТОРНА ГАМА · ВРАЗЛИВО!)';
+          tLabel.className = unique ? 'c-emerald' : 'c-coral';
+
+          const p1 = strToBlock(ivMsg1.value);
+          const p2 = strToBlock(ivMsg2.value);
+
+          const gam1 = gostBlock(0x10203040, 0x50607080, false);
+          const gam2 = unique ? gostBlock(0x99887766, 0x55443322, false) : gam1;
+
+          const c1 = [(p1[0] ^ gam1[0]) >>> 0, (p1[1] ^ gam1[1]) >>> 0];
+          const c2 = [(p2[0] ^ gam2[0]) >>> 0, (p2[1] ^ gam2[1]) >>> 0];
+
+          const xorC = [(c1[0] ^ c2[0]) >>> 0, (c1[1] ^ c2[1]) >>> 0];
+          const xorP = [(p1[0] ^ p2[0]) >>> 0, (p1[1] ^ p2[1]) >>> 0];
+
+          document.getElementById('ivC1Out').textContent = `C₁ = 0x${hex8(c1[0])}${hex8(c1[1])}`;
+          document.getElementById('ivC2Out').textContent = `C₂ = 0x${hex8(c2[0])}${hex8(c2[1])}`;
+          document.getElementById('ivXorC').textContent = `0x${hex8(xorC[0])}${hex8(xorC[1])}`;
+          document.getElementById('ivXorP').textContent = `0x${hex8(xorP[0])}${hex8(xorP[1])}`;
+
+          const vBox = document.getElementById('ivVerdictBox');
+          if (!unique) {
+            vBox.className = 'p-4 rounded-xl b-coral text-xs sm:text-sm font-semibold leading-relaxed';
+            vBox.innerHTML = `⛔ <strong>ГАМА ЗНИЩИЛАСЯ (C₁ ⊕ C₂ == P₁ ⊕ P₂)!</strong> Оскільки <code>S1 = S2</code>, гама скоротилася (<code>Γ ⊕ Γ = 0</code>). Помітьте нульові байти <code>00</code> там, де символи P₁ та P₂ збігаються (напр. «PAY_») — криптоаналітик легко відновить обидва тексти!`;
+          } else {
+            vBox.className = 'p-4 rounded-xl b-emerald text-xs sm:text-sm font-semibold leading-relaxed';
+            vBox.innerHTML = `🛡️ <strong>ЗАХИЩЕНО (S1 ≠ S2):</strong> <code>C₁ ⊕ C₂ ≠ P₁ ⊕ P₂</code>! Унікальні синхропосилки породили статистично незалежні гами Γ₁ та Γ₂ — перехоплені шифротексти не розкривають жодного зв'язку між P₁ і P₂.`;
+          }
+        }
+        [ivUniqueToggle, ivMsg1, ivMsg2].forEach(el => el.addEventListener('input', renderLab2));
+        ivUniqueToggle.addEventListener('change', renderLab2);
+        renderLab2();
+
+        /* ======================================================================
+           LAB №3: CTR COUNTER PIPELINE (+C1, +C2) & BIT-FLIPPING ATTACK
+           ====================================================================== */
+        function renderCtrCounters() {
+          const C2 = 0x01010101;
+          const C1 = 0x01010104;
+          let [n3, n4] = gostBlock(0x13572468, 0xABCDEF01, false);
+          const wrap = document.getElementById('ctrCounterCards');
+          wrap.innerHTML = '';
+
+          for (let i = 1; i <= 3; i++) {
+            n3 = (n3 + C2) >>> 0;
+            n4 = (n4 + C1) % 0xFFFFFFFF;
+            const gam = gostBlock(n3, n4, false);
+            const card = document.createElement('div');
+            card.className = 'ec-inset p-3.5 space-y-1';
+            card.innerHTML = `
+              <div class="badge b-cyan mb-1">Блок гами Γ${i}</div>
+              <div>N3 (+C2): <strong class="c-primary">0x${hex8(n3)}</strong></div>
+              <div>N4 (+C1): <strong class="c-primary">0x${hex8(n4)}</strong></div>
+              <div class="c-emerald font-bold pt-1">Γ${i}: 0x${hex8(gam[0])}${hex8(gam[1])}</div>
+            `;
+            wrap.appendChild(card);
+          }
+        }
+        renderCtrCounters();
+
+        let bfMode = 'ctr'; // ctr | cfb
+        document.getElementById('bfModeCtrBtn').addEventListener('click', () => {
+          bfMode = 'ctr';
+          document.getElementById('bfModeCtrBtn').className = 'btn btn-coral';
+          document.getElementById('bfModeCfbBtn').className = 'btn';
+        });
+        document.getElementById('bfModeCfbBtn').addEventListener('click', () => {
+          bfMode = 'cfb';
+          document.getElementById('bfModeCfbBtn').className = 'btn btn-emerald';
+          document.getElementById('bfModeCtrBtn').className = 'btn';
+        });
+
+        document.getElementById('bfAttackBtn').addEventListener('click', () => {
+          // Plaintext blocks: "PAY:1000" and "_UAH_OK!"
+          // '1' is 0x31, '9' is 0x39 -> diff is 0x08 at byte index 4 (lowest byte of n2)
+          const p1 = strToBlock('PAY:1000');
+          const p2 = strToBlock('_UAH_OK!');
+          const iv = [0x11223344, 0x55667788];
+          const resBox = document.getElementById('bfResultBox');
+
+          if (bfMode === 'ctr') {
+            const g1 = gostBlock(iv[0], iv[1], false);
+            const g2 = gostBlock((iv[0] + 0x01010101) >>> 0, (iv[1] + 0x01010104) % 0xFFFFFFFF, false);
+            const c1 = [(p1[0] ^ g1[0]) >>> 0, (p1[1] ^ g1[1]) >>> 0];
+            const c2 = [(p2[0] ^ g2[0]) >>> 0, (p2[1] ^ g2[1]) >>> 0];
+            // Attacker flips 0x08 in byte 4 of C1 without knowing the key!
+            const c1Forged = [c1[0], (c1[1] ^ 0x00000008) >>> 0];
+            const dec1 = blockToStr((c1Forged[0] ^ g1[0]) >>> 0, (c1Forged[1] ^ g1[1]) >>> 0);
+            const dec2 = blockToStr((c2[0] ^ g2[0]) >>> 0, (c2[1] ^ g2[1]) >>> 0);
+
+            resBox.className = 'p-3.5 rounded-xl b-coral text-xs sm:text-sm leading-relaxed';
+            resBox.innerHTML = `⛔ <strong>АТАКА BIT-FLIPPING УСПІШНА (CTR):</strong> Отримувач розшифрував: <code class="font-bold">«${dec1}»</code> + <code class="font-bold">«${dec2}»</code>! Суму непомітно підмінено з 1000 на <strong>9000</strong> без знання ключа (CTR не контролює цілісність!).`;
+          } else {
+            const g1 = gostBlock(iv[0], iv[1], false);
+            const c1 = [(p1[0] ^ g1[0]) >>> 0, (p1[1] ^ g1[1]) >>> 0];
+            const g2 = gostBlock(c1[0], c1[1], false);
+            const c2 = [(p2[0] ^ g2[0]) >>> 0, (p2[1] ^ g2[1]) >>> 0];
+            // Attacker flips 0x08 in C1
+            const c1Forged = [c1[0], (c1[1] ^ 0x00000008) >>> 0];
+            const dec1 = blockToStr((c1Forged[0] ^ g1[0]) >>> 0, (c1Forged[1] ^ g1[1]) >>> 0);
+            // Next gamma uses c1Forged!
+            const g2Bad = gostBlock(c1Forged[0], c1Forged[1], false);
+            const dec2 = blockToStr((c2[0] ^ g2Bad[0]) >>> 0, (c2[1] ^ g2Bad[1]) >>> 0);
+
+            resBox.className = 'p-3.5 rounded-xl b-emerald text-xs sm:text-sm leading-relaxed';
+            resBox.innerHTML = `🛡️ <strong>ВТРУЧАННЯ ВИКРИТО (CFB):</strong> Хоча Блок 1 став <code>«${dec1}»</code>, зміна C₁ зруйнувала зворотний зв'язок і перетворила Блок 2 на нечитабельне сміття: <code>«${dec2}»</code>! Підміна миттєво помітна.`;
+          }
+        });
+
+        /* ======================================================================
+           LAB №4: CHANNEL ERROR PROPAGATION & SELF-SYNCHRONIZATION (ECB / CTR / CFB)
+           ====================================================================== */
+        let errMode = 'ecb';
+        let errCorrupt = false;
+        const ORIG_4 = ['BLOCK_01', 'BLOCK_02', 'BLOCK_03', 'BLOCK_04'].map(strToBlock);
+
+        function renderLab4() {
+          const iv = [0x33445566, 0x778899AA];
+          const cipher = [];
+          const dec = [];
+
+          if (errMode === 'ecb') {
+            for (let i = 0; i < 4; i++) cipher.push(gostBlock(ORIG_4[i][0], ORIG_4[i][1], false));
+            if (errCorrupt) cipher[1] = [(cipher[1][0] ^ 1) >>> 0, cipher[1][1]];
+            for (let i = 0; i < 4; i++) dec.push(gostBlock(cipher[i][0], cipher[i][1], true));
+          } else if (errMode === 'ctr') {
+            let [n3, n4] = gostBlock(iv[0], iv[1], false);
+            const gams = [];
+            for (let i = 0; i < 4; i++) {
+              n3 = (n3 + 0x01010101) >>> 0;
+              n4 = (n4 + 0x01010104) % 0xFFFFFFFF;
+              const g = gostBlock(n3, n4, false);
+              gams.push(g);
+              cipher.push([(ORIG_4[i][0] ^ g[0]) >>> 0, (ORIG_4[i][1] ^ g[1]) >>> 0]);
+            }
+            if (errCorrupt) cipher[1] = [(cipher[1][0] ^ 1) >>> 0, cipher[1][1]];
+            for (let i = 0; i < 4; i++) dec.push([(cipher[i][0] ^ gams[i][0]) >>> 0, (cipher[i][1] ^ gams[i][1]) >>> 0]);
+          } else {
+            let prev = iv;
+            for (let i = 0; i < 4; i++) {
+              const g = gostBlock(prev[0], prev[1], false);
+              const c = [(ORIG_4[i][0] ^ g[0]) >>> 0, (ORIG_4[i][1] ^ g[1]) >>> 0];
+              cipher.push(c);
+              prev = c;
+            }
+            if (errCorrupt) cipher[1] = [(cipher[1][0] ^ 1) >>> 0, cipher[1][1]];
+            let prevDec = iv;
+            for (let i = 0; i < 4; i++) {
+              const g = gostBlock(prevDec[0], prevDec[1], false);
+              dec.push([(cipher[i][0] ^ g[0]) >>> 0, (cipher[i][1] ^ g[1]) >>> 0]);
+              prevDec = cipher[i];
+            }
+          }
+
+          const grid = document.getElementById('errBlocksGrid');
+          grid.innerHTML = '';
+          const diffs = [];
+
+          for (let i = 0; i < 4; i++) {
+            const dBits = countBitsDiff(ORIG_4[i][0], ORIG_4[i][1], dec[i][0], dec[i][1]);
+            diffs.push(dBits);
+            const isBad = dBits > 0;
+            const card = document.createElement('div');
+            card.className = `ec-inset p-3.5 space-y-1.5 ${isBad ? 'b-coral' : 'b-emerald'}`;
+            card.innerHTML = `
+              <div class="flex-between">
+                <span class="font-extrabold">Блок P${i + 1}</span>
+                <span>${isBad ? `⚡ ${dBits} біт` : '✓ 0 біт'}</span>
+              </div>
+              <div style="font-size:0.75rem; font-weight:800;">«${blockToStr(dec[i][0], dec[i][1])}»</div>
+              <div style="font-size:0.65rem; opacity:0.8;">${i === 1 && errCorrupt ? 'Помилка в C2!' : (isBad ? 'Лавина через CFB' : 'Безпомилково')}</div>
+            `;
+            grid.appendChild(card);
+          }
+
+          const btn = document.getElementById('errLabFlipBtn');
+          btn.textContent = errCorrupt ? '↺ Відновити чистий канал' : '⚡ Спотворити 1 біт у блоці C₂';
+
+          const sum = document.getElementById('errLabSummary');
+          if (!errCorrupt) {
+            sum.className = 'p-4 rounded-xl b-emerald text-xs sm:text-sm font-semibold leading-relaxed';
+            sum.textContent = '✅ Канал без перешкод: усі 4 блоки (P1…P4) розшифровано бездоганно. Натисніть «Спотворити 1 біт у блоці C₂»!';
+          } else if (errMode === 'ecb') {
+            sum.className = 'p-4 rounded-xl b-amber text-xs sm:text-sm font-semibold leading-relaxed';
+            sum.innerHTML = `<strong>ECB (Локалізація в 1 блоці):</strong> спотворено весь поточний блок <strong>P2 (${diffs[1]} із 64 біт ≈ 50%)</strong>, але P1, P3 та P4 залишилися цілими!`;
+          } else if (errMode === 'ctr') {
+            sum.className = 'p-4 rounded-xl b-cyan text-xs sm:text-sm font-semibold leading-relaxed';
+            sum.innerHTML = `<strong>CTR (Відсутність розмноження помилок):</strong> спотворено <strong>рівно ${diffs[1]} біт у P2</strong>! Усі інші біти P2 та блоки P1, P3, P4 абсолютно чисті.`;
+          } else {
+            sum.className = 'p-4 rounded-xl b-emerald text-xs sm:text-sm font-semibold leading-relaxed';
+            sum.innerHTML = `<strong>CFB (Самосинхронізація!):</strong> пошкоджено <strong>${diffs[1]} біт у P2</strong> та <strong>${diffs[2]} біт (~50%) у P3</strong> (через зворотний зв'язок C₂ → Γ₃), але вже на <strong>P4 (0 помилок)</strong> шифр автоматично відновив синхронізацію!`;
+          }
+        }
+
+        document.querySelectorAll('.emode-btn').forEach(btn => {
+          btn.addEventListener('click', () => {
+            errMode = btn.dataset.emode;
+            document.querySelectorAll('.emode-btn').forEach(b => b.className = 'emode-btn btn');
+            btn.className = 'emode-btn btn btn-emerald';
+            renderLab4();
+          });
+        });
+        document.getElementById('errLabFlipBtn').addEventListener('click', () => {
+          errCorrupt = !errCorrupt;
+          renderLab4();
+        });
+        renderLab4();
+
+        /* ======================================================================
+           SECTION: «ПРОСТОЮ МОВОЮ» (8 CARDS)
+           ====================================================================== */
+        const plainCards = [
+          { icon: '📖', title: '1. Режим ECB (Кодова книга)', text: 'Кожне слово перекладається окремо за словником. Якщо у тексті 10 разів трапляється слово «ТАК», у шифротексті буде 10 однакових блоків — тому ECB придатний лише для коротких ключів чи PIN-кодів.' },
+          { icon: '🧩', title: '2. Вирівнювання (Padding)', text: 'Якщо коробка вміщує 8 цукерок, а у вас лише 5, ви докладаєте 3 порожні фантики. Так само ECB доповнює неповний блок до 64 бітів, тоді як CTR і CFB узагалі не потребують доповнення.' },
+          { icon: '🧂', title: '3. Синхропосилка (IV / S)', text: 'Як «сіль» для шифру: навіть якщо ви щодня відправляєте однаковий звіт «Усе спокійно», нова відкрита синхропосилка S зробить кожен шифротекст унікальним.' },
+          { icon: '💥', title: '4. Пастка повторної гами', text: 'Якщо зашифрувати два різні листи однією гамою (однаковий ключ і однакова S), хакер просто накладе шифротексти один на одного (XOR) — гама зникне, залишивши чисту різницю листів!' },
+          { icon: '🌊', title: '5. Синхронний потік (CTR)', text: 'Генератор гами працює як метроном за лічильниками +C1/+C2 незалежно від тексту. Гаму можна нагенерувати наперед, але якщо в каналі загубиться 1 біт — ритм зібʼється до кінця файлу.' },
+          { icon: '🎯', title: '6. Атака Bit-Flipping', text: 'У CTR зловмисник, знаючи позицію цифри «1» у переказі «1000», може перевернути 1 біт шифротексту і перетворити суму на «9000» без ключа. Тому до CTR завжди додають імітовставку (MAC).' },
+          { icon: '🔗', title: '7. Самосинхронізація (CFB)', text: 'Ланцюжок, де кожен наступний блок гами будується з попереднього шифротексту. Якщо один блок пошкодився в каналі, зіпсуються лише 2 блоки, а далі система сама «підхопить» правильний ритм.' },
+          { icon: '⚡', title: '8. Паралелізм режимів', text: 'У ECB і CTR усі блоки можна шифрувати одночасно на 16 ядрах процесора. А у CFB шифрування йде суворо по черзі (бо чекає Cᵢ₋₁), зате розшифровувати готові блоки можна паралельно!' }
+        ];
+
+        const plainGrid = document.getElementById('plainGrid');
+        plainCards.forEach(item => {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'ec-card gloss-btn';
+          btn.innerHTML = `
+            <div class="gloss-head">
+              <span class="font-bold text-sm c-primary">${item.icon} ${item.title}</span>
+              <span class="gloss-arr">▼</span>
+            </div>
+            <p class="gloss-body">${item.text}</p>
+          `;
+          btn.addEventListener('click', () => btn.classList.toggle('open'));
+          plainGrid.appendChild(btn);
+        });
+
+        /* ======================================================================
+           INTERACTIVE SELF-CHECK QUIZ (6 QUESTIONS)
+           ====================================================================== */
+        const quizData = [
+          {
+            q: '1. Чому режим простої заміни (ECB) у чистому вигляді рекомендують використовувати лише для коротких даних обсягом до 64 бітів?',
+            opts: [
+              'Через детермінованість (однакові блоки P дають однакові блоки C, зберігаючи статистику) та вразливість до перестановки чи підміни блоків',
+              'Тому що він працює в 10 разів повільніше за CFB',
+              'Тому що він не дозволяє паралельну обробку блоків'
+            ],
+            ok: 0,
+            exp: 'У ECB однакові блоки відкритого тексту завжди шифруються в однакові блоки шифротексту, що розкриває патерни даних.'
+          },
+          {
+            q: '2. Що станеться у режимі гамування (CTR), якщо двічі використати однакову синхропосилку S на одному й тому самому ключі K для двох різних повідомлень P₁ і P₂?',
+            opts: [
+              'Нічого страшного, синхропосилка може повторюватися скільки завгодно разів',
+              'Виробиться однакова гама, і зловмисник обчислить C₁ ⊕ C₂ = P₁ ⊕ P₂, повністю усунувши гаму та отримавши суму відкритих текстів',
+              'Шифратор автоматично змінить ключ K на новий'
+            ],
+            ok: 1,
+            exp: 'Повторне використання пари (K, S) призводить до однакової гами Γ, яка скорочується при C₁ ⊕ C₂ = P₁ ⊕ P₂.'
+          },
+          {
+            q: '3. За якими модулями в режимі гамування (CTR) ГОСТ 28147-89 додаються константи C2 = 0x01010101 та C1 = 0x01010104 до лічильників N3 і N4?',
+            opts: [
+              'Обидві константи додаються через XOR',
+              'N3 збільшується на C2 за модулем 2³², а N4 — на C1 за модулем (2³² − 1)',
+              'Обидві константи додаються за модулем 64'
+            ],
+            ok: 1,
+            exp: 'Використання різних модулів (2³² для N3 і 2³² − 1 для N4) гарантує максимальний період неповторюваності лічильників.'
+          },
+          {
+            q: '4. Яка криптографічна операція виконується на боці отримувача при розшифруванні в режимах гамування (CTR) та гамування зі зворотним звʼязком (CFB)?',
+            opts: [
+              'Зворотне перетворення D_K',
+              'Пряме шифрування E_K (для генерації тієї самої гами Γᵢ) + операція XOR',
+              'Лише циклічний зсув без ключа'
+            ],
+            ok: 1,
+            exp: 'В обох потокових режимах (CTR і CFB) для розшифрування застосовується пряма функція E_K для обчислення гами та повторний XOR.'
+          },
+          {
+            q: '5. Як поведеться режим гамування зі зворотним звʼязком (CFB), якщо в каналі звʼязку спотвориться 1 біт у блоці шифротексту C₂?',
+            opts: [
+              'Спотвориться лише 1 біт у P₂, а P₃ залишиться цілим',
+              'Спотвориться 1 біт у P₂ та ~50% бітів у наступному блоці P₃, а починаючи з блоку P₄ розшифрування автоматично відновиться (самосинхронізація)',
+              'Зіпсуються абсолютно всі наступні блоки до кінця файла'
+            ],
+            ok: 1,
+            exp: 'Через зворотний звʼязок C₂ → E_K → Γ₃ помилка зачіпає P₂ (1 біт) і P₃ (~50% бітів), але C₃ уже чистий, тому P₄ відновлюється автоматично.'
+          },
+          {
+            q: '6. Чим відрізняється можливість паралельної обробки в режимі CFB порівняно з режимом CTR?',
+            opts: [
+              'У CFB шифрування строго послідовне (бо Γᵢ залежить від Cᵢ₋₁), але дешифрування може виконуватися паралельно для всіх блоків',
+              'У CFB неможливо розпаралелити ні шифрування, ні дешифрування',
+              'У CFB шифрування паралельне, а дешифрування послідовне'
+            ],
+            ok: 0,
+            exp: 'Під час розшифрування отримувач уже має всі блоки C₁…Cₙ, тому може обчислювати Γᵢ = E_K(Cᵢ₋₁) паралельно для всіх блоків.'
+          }
+        ];
+
+        let qScore = 0, qAnswered = 0, qDone = {};
+        function renderQuiz() {
+          qScore = 0; qAnswered = 0; qDone = {};
+          document.getElementById('quizScore').textContent = 'Бали: 0 / 6';
+          document.getElementById('quizProgress').style.width = '0%';
+          const list = document.getElementById('quizList');
+          list.innerHTML = '';
+
+          quizData.forEach((item, qi) => {
+            const box = document.createElement('div');
+            box.className = 'ec-inset p-5 space-y-3';
+            let optsHtml = '';
+            item.opts.forEach((opt, oi) => {
+              optsHtml += `<button type="button" data-q="${qi}" data-o="${oi}" class="quiz-opt">${opt}</button>`;
+            });
+            box.innerHTML = `
+              <div class="font-bold c-primary text-sm sm:text-base">${item.q}</div>
+              <div class="space-y-2">${optsHtml}</div>
+              <div id="qExp${qi}" class="hidden p-3 rounded-lg text-xs leading-relaxed"></div>
+            `;
+            list.appendChild(box);
+          });
+
+          list.querySelectorAll('.quiz-opt').forEach(btn => {
+            btn.addEventListener('click', () => {
+              const qi = parseInt(btn.dataset.q, 10);
+              const oi = parseInt(btn.dataset.o, 10);
+              if (qDone[qi]) return;
+              qDone[qi] = true;
+              qAnswered++;
+
+              const qObj = quizData[qi];
+              const isOk = oi === qObj.ok;
+              if (isOk) qScore++;
+
+              list.querySelectorAll(`.quiz-opt[data-q="${qi}"]`).forEach((sb, idx) => {
+                sb.disabled = true;
+                if (idx === qObj.ok) {
+                  sb.style.background = 'var(--emerald-bg)';
+                  sb.style.borderColor = 'var(--emerald)';
+                  sb.style.color = 'var(--emerald)';
+                  sb.style.fontWeight = '700';
+                } else if (idx === oi && !isOk) {
+                  sb.style.background = 'var(--coral-bg)';
+                  sb.style.borderColor = 'var(--coral)';
+                  sb.style.color = 'var(--coral-bright)';
+                } else {
+                  sb.style.opacity = '0.45';
+                }
+              });
+
+              const exp = document.getElementById(`qExp${qi}`);
+              exp.classList.remove('hidden');
+              exp.className = `p-3 rounded-lg text-xs leading-relaxed ${isOk ? 'b-emerald' : 'b-coral'}`;
+              exp.innerHTML = `<strong>${isOk ? '✓ Правильно!' : '✗ Не зовсім.'}</strong> ${qObj.exp}`;
+              document.getElementById('quizScore').textContent = `Бали: ${qScore} / 6`;
+              document.getElementById('quizProgress').style.width = `${Math.round((qAnswered / quizData.length) * 100)}%`;
+            });
+          });
+        }
+        document.getElementById('quizReset').addEventListener('click', renderQuiz);
+        renderQuiz();
+
+      } catch (err) {
+        console.error('Lecture 20 init error:', err);
+      }
+    });
+  </script>
+  <!-- Спільний помічник курсу: прогрес, зміст, тест, навігація -->
+  <script src="../../assets/js/lecture-kit.min.js" defer></script>
+</body>
+</html>

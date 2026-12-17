@@ -1,0 +1,2044 @@
+<!DOCTYPE html>
+<html lang="uk" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Лекція №17 (Пара №38): Аналіз захищеності сучасних ОС — Підсистема захисту Windows | ТЗІ</title>
+  <!-- seo:start -->
+  <meta name="description" content="Клас C2, Winlogon, LSASS, SAM, SRM, маркери доступу, DACL/SACL, UAC та BitLocker.">
+  <meta property="og:type" content="article">
+  <meta property="og:title" content="Лекція №17. Аналіз захищеності сучасних ОС. Підсистема захисту Windows">
+  <meta property="og:description" content="Клас C2, Winlogon, LSASS, SAM, SRM, маркери доступу, DACL/SACL, UAC та BitLocker.">
+  <meta property="og:locale" content="uk_UA">
+  <!-- seo:end -->
+  <link rel="icon" href="../../assets/img/icon.svg" type="image/svg+xml">
+  <link rel="preload" href="../../assets/fonts/inter-cyrillic-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="../../assets/fonts/fonts.css">
+  <style>
+    /* ==========================================================================
+       WINDOWS KERNEL SHIELD & NEON EMERALD MATRIX — DESIGN TOKENS
+       ========================================================================== */
+    :root,
+    html[data-theme="dark"] {
+      --bg-main: #060B10;
+      --bg-elevated: #0A121B;
+      --bg-card: rgba(12, 22, 32, 0.90);
+      --bg-card-solid: #0C1620;
+      --bg-inset: #081018;
+      --border-subtle: rgba(16, 185, 129, 0.18);
+      --border-strong: rgba(0, 255, 157, 0.48);
+
+      --text-primary: #ECFDF5;
+      --text-secondary: #9BB8B0;
+      --text-muted: #5F7A74;
+
+      --emerald: #10B981;
+      --emerald-neon: #00FF9D;
+      --emerald-bg: rgba(16, 185, 129, 0.15);
+      --emerald-glow: rgba(0, 255, 157, 0.28);
+
+      --cyan: #00D4FF;
+      --cyan-bright: #38BDF8;
+      --cyan-bg: rgba(0, 212, 255, 0.14);
+
+      --amber: #F59E0B;
+      --amber-bright: #FBBF24;
+      --amber-bg: rgba(245, 158, 11, 0.16);
+
+      --crimson: #FB7185;
+      --crimson-strong: #F43F5E;
+      --crimson-bg: rgba(244, 63, 94, 0.16);
+
+      --grid-line: rgba(16, 185, 129, 0.045);
+      --grid-major: rgba(0, 212, 255, 0.06);
+      --shadow-card: 0 18px 44px -14px rgba(0, 0, 0, 0.86);
+
+      --svg-surface: #081119;
+      --svg-surface-2: #0F202D;
+      --svg-ink: #ECFDF5;
+      --svg-stroke: #1F443A;
+    }
+
+    html[data-theme="light"] {
+      --bg-main: #F3F8F6;
+      --bg-elevated: #FFFFFF;
+      --bg-card: rgba(255, 255, 255, 0.96);
+      --bg-card-solid: #FFFFFF;
+      --bg-inset: #E6F0EC;
+      --border-subtle: rgba(4, 120, 87, 0.14);
+      --border-strong: rgba(4, 120, 87, 0.46);
+
+      --text-primary: #0F172A;
+      --text-secondary: #39504A;
+      --text-muted: #64748B;
+
+      --emerald: #047857;
+      --emerald-neon: #059669;
+      --emerald-bg: rgba(4, 120, 87, 0.10);
+      --emerald-glow: rgba(4, 120, 87, 0.16);
+
+      --cyan: #0284C7;
+      --cyan-bright: #0369A1;
+      --cyan-bg: rgba(2, 132, 199, 0.10);
+
+      --amber: #B45309;
+      --amber-bright: #92400E;
+      --amber-bg: rgba(180, 83, 9, 0.11);
+
+      --crimson: #DC2626;
+      --crimson-strong: #B91C1C;
+      --crimson-bg: rgba(220, 38, 38, 0.10);
+
+      --grid-line: rgba(4, 120, 87, 0.042);
+      --grid-major: rgba(2, 132, 199, 0.055);
+      --shadow-card: 0 12px 30px -10px rgba(15, 23, 42, 0.08);
+
+      --svg-surface: #EAF3EF;
+      --svg-surface-2: #DCEAE4;
+      --svg-ink: #0F172A;
+      --svg-stroke: #8AB3A5;
+    }
+
+    /* ==========================================================================
+       RESET & BASE
+       ========================================================================== */
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html { scroll-behavior: smooth; font-size: 16px; }
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      background-color: var(--bg-main);
+      color: var(--text-primary);
+      line-height: 1.6;
+      background-image:
+        linear-gradient(var(--grid-major) 1px, transparent 1px),
+        linear-gradient(90deg, var(--grid-major) 1px, transparent 1px),
+        linear-gradient(var(--grid-line) 1px, transparent 1px),
+        linear-gradient(90deg, var(--grid-line) 1px, transparent 1px);
+      background-size: 120px 120px, 120px 120px, 24px 24px, 24px 24px;
+      transition: background-color 0.35s ease, color 0.35s ease;
+      overflow-x: hidden;
+    }
+
+    h1, h2, h3, h4 {
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      line-height: 1.18;
+    }
+    .font-mono {
+      font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+
+    /* ==========================================================================
+       LAYOUT & SECTION CONTAINERS
+       ========================================================================== */
+    .container {
+      width: 100%;
+      max-width: 1260px;
+      margin: 0 auto;
+      padding: 0 1.25rem;
+    }
+    .section-block { padding-top: 4.5rem; }
+    .section-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 0.75rem;
+      padding-bottom: 1rem;
+      margin-bottom: 1.75rem;
+      border-bottom: 1px solid var(--border-subtle);
+    }
+    .section-kicker {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.75rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--emerald-neon);
+    }
+    .section-title {
+      font-size: clamp(1.45rem, 2.5vw, 2.02rem);
+      color: var(--text-primary);
+      margin-top: 0.25rem;
+    }
+    .section-meta {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.74rem;
+      color: var(--text-muted);
+    }
+
+    /* ==========================================================================
+       SURFACES, CARDS & BADGES
+       ========================================================================== */
+    .em-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border-subtle);
+      border-radius: 1.35rem;
+      box-shadow: var(--shadow-card);
+      backdrop-filter: blur(14px);
+      transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.25s ease, box-shadow 0.25s ease, background-color 0.35s ease;
+    }
+    .em-card:hover {
+      border-color: var(--border-strong);
+      box-shadow: 0 18px 42px -14px var(--emerald-glow), var(--shadow-card);
+    }
+    .em-card-strong { border-color: var(--border-strong); }
+    .em-inset {
+      background: var(--bg-inset);
+      border: 1px solid var(--border-subtle);
+      border-radius: 1rem;
+      transition: background-color 0.35s ease, border-color 0.35s ease;
+    }
+
+    .c-primary { color: var(--text-primary); }
+    .c-secondary { color: var(--text-secondary); }
+    .c-muted { color: var(--text-muted); }
+    .c-emerald { color: var(--emerald-neon); }
+    .c-cyan { color: var(--cyan); }
+    .c-amber { color: var(--amber-bright); }
+    .c-crimson { color: var(--crimson); }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.4rem;
+      padding: 0.28rem 0.68rem;
+      border-radius: 0.65rem;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.72rem;
+      font-weight: 700;
+    }
+    .b-emerald { background: var(--emerald-bg); border: 1px solid color-mix(in srgb, var(--emerald) 45%, transparent); color: var(--emerald-neon); }
+    .b-cyan { background: var(--cyan-bg); border: 1px solid color-mix(in srgb, var(--cyan) 44%, transparent); color: var(--cyan); }
+    .b-amber { background: var(--amber-bg); border: 1px solid color-mix(in srgb, var(--amber) 45%, transparent); color: var(--amber-bright); }
+    .b-crimson { background: var(--crimson-bg); border: 1px solid color-mix(in srgb, var(--crimson) 45%, transparent); color: var(--crimson); }
+
+    /* Responsive Grids */
+    .grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.25rem; }
+    .grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1.15rem; }
+    .grid-4 { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 1rem; }
+    @media (max-width: 1024px) {
+      .grid-4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .grid-3 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+    @media (max-width: 680px) {
+      .grid-4, .grid-3, .grid-2 { grid-template-columns: 1fr; }
+    }
+
+    /* ==========================================================================
+       READING PROGRESS BAR & STICKY NAVIGATION
+       ========================================================================== */
+    .progress-wrap {
+      position: fixed;
+      top: 0; left: 0;
+      width: 100%; height: 4px;
+      z-index: 60;
+      background: var(--border-subtle);
+    }
+    .progress-bar {
+      height: 100%; width: 0%;
+      background: linear-gradient(90deg, var(--emerald-neon), var(--cyan), var(--amber));
+      transition: width 0.1s linear;
+    }
+
+    .sticky-header {
+      position: sticky;
+      top: 4px;
+      z-index: 50;
+      padding-top: 0.65rem;
+    }
+    .navbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem;
+      padding: 0.6rem 1rem;
+      border-radius: 1.1rem;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 0.65rem;
+      text-decoration: none;
+      color: var(--text-primary);
+      flex-shrink: 0;
+    }
+    .brand-num {
+      width: 2.25rem; height: 2.25rem;
+      border-radius: 0.7rem;
+      display: flex; align-items: center; justify-content: center;
+      font-family: 'JetBrains Mono', monospace;
+      font-weight: 800; font-size: 0.88rem;
+      color: #060B10;
+      background: linear-gradient(135deg, var(--emerald-neon), var(--cyan));
+      box-shadow: 0 4px 14px var(--emerald-glow);
+    }
+    html[data-theme="light"] .brand-num { color: #ffffff; }
+
+    .nav-links {
+      display: flex;
+      align-items: center;
+      gap: 0.2rem;
+      flex-wrap: wrap;
+    }
+    .nav-link {
+      text-decoration: none;
+      font-size: 0.73rem;
+      font-weight: 600;
+      color: var(--text-secondary);
+      padding: 0.38rem 0.58rem;
+      border-radius: 0.7rem;
+      border: 1px solid transparent;
+      transition: all 0.2s ease;
+    }
+    .nav-link:hover { color: var(--text-primary); }
+    .nav-link.active {
+      color: var(--emerald-neon);
+      background: var(--emerald-bg);
+      border-color: var(--border-strong);
+    }
+    @media (max-width: 1160px) {
+      .nav-links, .hide-tablet { display: none; }
+    }
+
+    /* Theme Toggle */
+    .theme-btn {
+      position: relative;
+      width: 3.5rem; height: 2rem;
+      border-radius: 999px;
+      padding: 0.25rem;
+      display: flex; align-items: center; justify-content: space-between;
+      background: var(--bg-inset);
+      border: 1px solid var(--border-strong);
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+    .theme-knob {
+      position: absolute;
+      left: 0.25rem; top: 0.22rem;
+      width: 1.48rem; height: 1.48rem;
+      border-radius: 50%;
+      background: var(--emerald);
+      color: #ffffff;
+      font-size: 0.7rem;
+      font-weight: 800;
+      display: flex; align-items: center; justify-content: center;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.4);
+      transition: transform 0.3s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    /* Mobile Dropdown */
+    .mob-btn {
+      display: none;
+      padding: 0.45rem 0.65rem;
+      border-radius: 0.7rem;
+      background: var(--bg-inset);
+      border: 1px solid var(--border-subtle);
+      color: var(--text-primary);
+      cursor: pointer;
+    }
+    @media (max-width: 1160px) { .mob-btn { display: inline-flex; } }
+    .mob-menu {
+      display: none;
+      margin-top: 0.5rem;
+      padding: 0.75rem;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 0.5rem;
+    }
+    .mob-menu.open { display: grid; }
+    .mob-menu a {
+      text-decoration: none;
+      font-size: 0.78rem;
+      font-weight: 600;
+      color: var(--text-primary);
+      padding: 0.55rem 0.75rem;
+      border-radius: 0.75rem;
+      background: var(--bg-inset);
+      border: 1px solid var(--border-subtle);
+    }
+
+    /* ==========================================================================
+       HERO SECTION
+       ========================================================================== */
+    .hero-grid {
+      display: grid;
+      grid-template-columns: 1.2fr 1fr;
+      gap: 2rem;
+      align-items: center;
+      padding-top: 2.5rem;
+      padding-bottom: 1.5rem;
+    }
+    @media (max-width: 960px) { .hero-grid { grid-template-columns: 1fr; padding-top: 1.75rem; } }
+    .hero-title {
+      font-size: clamp(1.9rem, 3.8vw, 2.95rem);
+      font-weight: 800;
+      line-height: 1.12;
+      margin: 1rem 0;
+    }
+    .hero-grad {
+      display: block;
+      margin-top: 0.35rem;
+      background: linear-gradient(90deg, var(--emerald-neon), var(--cyan), var(--amber-bright));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+    .plan-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 0.65rem;
+      margin-top: 1.5rem;
+    }
+    @media (max-width: 720px) { .plan-grid { grid-template-columns: repeat(2, 1fr); } }
+    @media (max-width: 480px) { .plan-grid { grid-template-columns: 1fr; } }
+    .plan-link {
+      display: flex;
+      align-items: center;
+      gap: 0.6rem;
+      padding: 0.72rem 0.85rem;
+      text-decoration: none;
+    }
+
+    /* ==========================================================================
+       CONTROLS, TABLES, TERMINALS & METERS
+       ========================================================================== */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.4rem;
+      padding: 0.55rem 0.9rem;
+      border-radius: 0.75rem;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.74rem;
+      font-weight: 700;
+      border: 1px solid var(--border-subtle);
+      background: var(--bg-inset);
+      color: var(--text-secondary);
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+    .btn:hover:not(:disabled) { border-color: var(--border-strong); color: var(--text-primary); }
+    .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+    .btn-emerald { background: var(--emerald); color: #ffffff; border-color: var(--emerald); }
+    .btn-emerald:hover:not(:disabled) { opacity: 0.92; color: #ffffff; }
+    .btn-cyan { background: var(--cyan); color: #060B10; border-color: var(--cyan); }
+    html[data-theme="light"] .btn-cyan { color: #ffffff; }
+    .btn-amber { background: var(--amber); color: #ffffff; border-color: var(--amber); }
+    .btn-crimson { background: var(--crimson-strong); color: #ffffff; border-color: var(--crimson-strong); }
+
+    .select-box {
+      width: 100%;
+      padding: 0.55rem 0.75rem;
+      border-radius: 0.7rem;
+      border: 1px solid var(--border-strong);
+      background: var(--bg-card-solid);
+      color: var(--text-primary);
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.78rem;
+      font-weight: 700;
+      outline: none;
+      cursor: pointer;
+    }
+    input[type="range"] {
+      width: 100%;
+      accent-color: var(--emerald);
+      cursor: pointer;
+    }
+
+    .table-wrap {
+      width: 100%;
+      overflow-x: auto;
+      border-radius: 1rem;
+      border: 1px solid var(--border-subtle);
+    }
+    table.em-tbl {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.8rem;
+      text-align: left;
+    }
+    table.em-tbl th, table.em-tbl td {
+      padding: 0.7rem 0.9rem;
+      border-bottom: 1px solid var(--border-subtle);
+    }
+    table.em-tbl th {
+      background: var(--bg-inset);
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.72rem;
+      text-transform: uppercase;
+      color: var(--text-muted);
+    }
+
+    .terminal-box {
+      background: #04080C;
+      color: #D1FAE5;
+      border: 1px solid var(--border-strong);
+      border-radius: 0.9rem;
+      padding: 0.9rem;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.72rem;
+      line-height: 1.55;
+      max-height: 11.5rem;
+      overflow-y: auto;
+    }
+    html[data-theme="light"] .terminal-box {
+      background: #0F172A;
+      color: #E2E8F0;
+    }
+
+    .meter-track {
+      width: 100%;
+      height: 0.6rem;
+      border-radius: 999px;
+      background: var(--border-subtle);
+      overflow: hidden;
+    }
+    .meter-fill {
+      height: 100%;
+      border-radius: 999px;
+      transition: width 0.35s ease;
+    }
+
+    /* Toggle Switch */
+    .toggle-label {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.55rem;
+      cursor: pointer;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.74rem;
+      font-weight: 700;
+      color: var(--text-primary);
+      user-select: none;
+    }
+    .toggle-switch {
+      position: relative;
+      width: 2.6rem;
+      height: 1.4rem;
+      border-radius: 999px;
+      background: var(--svg-stroke);
+      transition: background-color 0.25s ease;
+    }
+    .toggle-switch::after {
+      content: '';
+      position: absolute;
+      top: 0.18rem; left: 0.18rem;
+      width: 1.04rem; height: 1.04rem;
+      border-radius: 50%;
+      background: #ffffff;
+      transition: transform 0.25s ease;
+    }
+    input.toggle-input { display: none; }
+    input.toggle-input:checked + .toggle-switch { background: var(--emerald); }
+    input.toggle-input:checked + .toggle-switch::after { transform: translateX(1.2rem); }
+
+    /* RAM Page Cells */
+    .ram-page-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 0.55rem;
+    }
+    @media (max-width: 600px) { .ram-page-grid { grid-template-columns: repeat(2, 1fr); } }
+    .ram-page {
+      padding: 0.65rem;
+      border-radius: 0.75rem;
+      border: 1px solid var(--border-subtle);
+      background: var(--bg-card-solid);
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.7rem;
+      transition: all 0.3s ease;
+    }
+
+    /* Accordion Cards */
+    .gloss-btn {
+      width: 100%;
+      text-align: left;
+      padding: 1.15rem;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+    .gloss-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.5rem;
+      width: 100%;
+    }
+    .gloss-body {
+      display: none;
+      margin-top: 0.75rem;
+      padding-top: 0.75rem;
+      border-top: 1px solid var(--border-subtle);
+      font-size: 0.8rem;
+      color: var(--text-secondary);
+      line-height: 1.55;
+    }
+    .gloss-btn.open .gloss-body { display: block; }
+    .gloss-btn.open .gloss-arr { transform: rotate(180deg); }
+    .gloss-arr { transition: transform 0.2s ease; color: var(--emerald-neon); font-family: 'JetBrains Mono', monospace; font-size: 0.75rem; }
+
+    /* Quiz */
+    .quiz-opt {
+      width: 100%;
+      text-align: left;
+      padding: 0.8rem 1rem;
+      border-radius: 0.85rem;
+      border: 1px solid var(--border-subtle);
+      background: var(--bg-card-solid);
+      color: var(--text-primary);
+      font-size: 0.85rem;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+    .quiz-opt:hover:not(:disabled) { border-color: var(--border-strong); }
+    .quiz-opt:disabled { cursor: default; }
+
+    /* Scroll Reveal */
+    .reveal {
+      opacity: 0;
+      transform: translateY(22px);
+      transition: opacity 0.65s cubic-bezier(0.22, 1, 0.36, 1), transform 0.65s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .reveal.visible { opacity: 1; transform: translateY(0); }
+
+    /* ==========================================================================
+       SVG ANIMATIONS
+       ========================================================================== */
+    @keyframes spinCW { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+    @keyframes spinCCW { from { transform: rotate(360deg); } to { transform: rotate(0deg); } }
+    @keyframes dashFlow { to { stroke-dashoffset: -48; } }
+    @keyframes kernelGlow {
+      0%, 100% { filter: drop-shadow(0 0 10px rgba(16, 185, 129, 0.45)); }
+      50% { filter: drop-shadow(0 0 24px rgba(0, 255, 157, 0.85)); }
+    }
+    @keyframes lockPulse {
+      0%, 100% { transform: scale(1); opacity: 0.94; }
+      50% { transform: scale(1.06); opacity: 1; }
+    }
+
+    .orbit-cw { transform-box: fill-box; transform-origin: center; animation: spinCW 24s linear infinite; }
+    .orbit-ccw { transform-box: fill-box; transform-origin: center; animation: spinCCW 16s linear infinite; }
+    .stream-fast { stroke-dasharray: 8 8; animation: dashFlow 0.9s linear infinite; }
+    .stream-med { stroke-dasharray: 6 10; animation: dashFlow 1.75s linear infinite; }
+    .kernel-glow { animation: kernelGlow 3.2s ease-in-out infinite; }
+    .lock-pulse { transform-box: fill-box; transform-origin: center; animation: lockPulse 2.8s ease-in-out infinite; }
+
+    .arch-node { cursor: pointer; transition: filter 0.2s ease; }
+    .arch-node:hover { filter: brightness(1.18); }
+
+    /* Utility Helpers */
+    .p-3 { padding: 0.75rem; }
+    .p-4 { padding: 1rem; }
+    .p-5 { padding: 1.25rem; }
+    .p-6 { padding: 1.5rem; }
+    .mt-1 { margin-top: 0.25rem; }
+    .mt-2 { margin-top: 0.5rem; }
+    .mt-3 { margin-top: 0.75rem; }
+    .mt-4 { margin-top: 1rem; }
+    .mb-1 { margin-bottom: 0.25rem; }
+    .mb-2 { margin-bottom: 0.5rem; }
+    .mb-3 { margin-bottom: 0.75rem; }
+    .mb-4 { margin-bottom: 1rem; }
+    .space-y-2 > * + * { margin-top: 0.5rem; }
+    .space-y-3 > * + * { margin-top: 0.75rem; }
+    .space-y-4 > * + * { margin-top: 1rem; }
+    .space-y-5 > * + * { margin-top: 1.25rem; }
+    .flex-between { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.65rem; }
+    .flex-wrap-gap { display: flex; flex-wrap: wrap; gap: 0.45rem; align-items: center; }
+    .text-xs { font-size: 0.76rem; }
+    .text-sm { font-size: 0.875rem; }
+    .text-base { font-size: 1rem; }
+    .text-lg { font-size: 1.125rem; }
+    .text-xl { font-size: 1.3rem; }
+    .font-bold { font-weight: 700; }
+    .font-extrabold { font-weight: 800; }
+    .hidden { display: none !important; }
+
+    /* Custom Scrollbar */
+    ::-webkit-scrollbar { width: 8px; height: 8px; }
+    ::-webkit-scrollbar-track { background: var(--bg-main); }
+    ::-webkit-scrollbar-thumb { background: var(--svg-stroke); border-radius: 999px; }
+    ::-webkit-scrollbar-thumb:hover { background: var(--emerald); }
+  </style>
+  <link rel="stylesheet" href="../../assets/lecture/fx.min.css">
+  <link rel="stylesheet" href="../../assets/lecture/scenes.min.css">
+  <link rel="stylesheet" href="../../assets/lecture/reader.min.css">
+</head>
+<body>
+
+  <!-- TOP READING PROGRESS BAR -->
+  <div class="progress-wrap">
+    <div id="readingProgress" class="progress-bar"></div>
+  </div>
+
+  <!-- STICKY HEADER & SCROLLSPY NAVIGATION -->
+  <header class="sticky-header">
+    <div class="container">
+      <nav class="em-card navbar">
+        <a href="#hero" class="brand">
+          <span class="brand-num">17</span>
+          <div>
+            <div class="font-mono text-xs c-emerald font-bold" style="font-size:0.68rem;">ТЗІ · ПАРА №38</div>
+            <div class="text-sm font-extrabold c-primary">Захист ОС Windows</div>
+          </div>
+        </a>
+
+        <!-- ScrollSpy Desktop Links -->
+        <div class="nav-links">
+          <a href="#sec-01" class="nav-link">01. Клас C2</a>
+          <a href="#sec-02" class="nav-link">02. Архітектура</a>
+          <a href="#sec-03" class="nav-link">03. SAS &amp; Token</a>
+          <a href="#sec-04" class="nav-link">04. SID &amp; ACL</a>
+          <a href="#sec-05" class="nav-link">05. WFP &amp; Аудит</a>
+          <a href="#sec-06" class="nav-link">06. UAC &amp; BitLocker</a>
+          <a href="#sec-plain" class="nav-link">Простою мовою</a>
+          <a href="#sec-quiz" class="nav-link">Тест (6)</a>
+        </div>
+
+        <div class="flex-wrap-gap">
+          <span class="badge b-emerald hide-tablet">Микола Пошивак</span>
+          <button id="themeToggle" type="button" class="theme-btn" aria-label="Перемкнути темну або світлу тему" title="Змінити тему">
+            <span aria-hidden="true">🌙</span>
+            <span aria-hidden="true">☀️</span>
+            <span id="themeKnob" class="theme-knob">☾</span>
+          </button>
+          <button id="mobileMenuBtn" type="button" class="mob-btn" aria-label="Відкрити меню">☰</button>
+        </div>
+      </nav>
+
+      <!-- Mobile Dropdown -->
+      <div id="mobileMenu" class="em-card mob-menu">
+        <a href="#sec-01" class="mob-item">01. TCSEC, CC &amp; Клас C2</a>
+        <a href="#sec-02" class="mob-item">02. Winlogon, LSA, SAM, SRM</a>
+        <a href="#sec-03" class="mob-item">03. GINA, SAS, Token, Impersonation</a>
+        <a href="#sec-04" class="mob-item">04. SID, Привілеї, DACL/SACL</a>
+        <a href="#sec-05" class="mob-item">05. ОЗП C2, WFP, Sfc, Аудит</a>
+        <a href="#sec-06" class="mob-item">06. UAC, BitLocker, AppLocker</a>
+        <a href="#sec-plain" class="mob-item">💡 Простою мовою (8)</a>
+        <a href="#sec-quiz" class="mob-item" style="color: var(--emerald-neon);">🎯 Самоконтроль (6)</a>
+      </div>
+    </div>
+  </header>
+
+  <main class="container" style="padding-bottom: 5rem;">
+
+    <!-- ==================== HERO SECTION ==================== -->
+    <section id="hero" class="hero-grid">
+      <div>
+        <div class="flex-wrap-gap">
+          <span class="badge b-emerald">Дисципліна: Технології захисту інформації · Викладач: Микола Пошивак</span>
+          <span class="badge b-cyan">Лекція №17 · Пара №38</span>
+        </div>
+
+        <h1 class="hero-title">
+          Аналіз захищеності сучасних операційних систем.
+          <span class="hero-grad">Підсистема захисту ОС Windows</span>
+        </h1>
+
+        <p class="c-secondary text-base" style="max-width: 640px;">
+          Повний технічний розбір підсистеми безпеки ОС Windows без води: вимоги <strong class="c-emerald">класу C2</strong>, взаємодія <strong class="c-primary font-mono">Winlogon, LSASS, SAM, SRM</strong>, маркери доступу й <strong class="c-cyan">Impersonation</strong>, дескриптори <strong class="c-amber">DACL/SACL</strong>, захист ресурсів (<strong class="c-emerald">WFP</strong>) та сучасні засоби (<strong class="c-cyan">UAC, BitLocker, AppLocker, DirectAccess, Defender</strong>).
+        </p>
+
+        <!-- 6 Plan Cards -->
+        <div class="plan-grid">
+          <a href="#sec-01" class="em-card plan-link">
+            <span class="badge b-emerald">01</span>
+            <div>
+              <div class="text-xs font-extrabold c-primary">Нормативний підхід</div>
+              <div class="text-xs c-muted">TCSEC, CC, Клас C2</div>
+            </div>
+          </a>
+          <a href="#sec-02" class="em-card plan-link">
+            <span class="badge b-cyan">02</span>
+            <div>
+              <div class="text-xs font-extrabold c-primary">Архітектура Windows</div>
+              <div class="text-xs c-muted">Рис. 13.3 · Лаб 1</div>
+            </div>
+          </a>
+          <a href="#sec-03" class="em-card plan-link">
+            <span class="badge b-amber">03</span>
+            <div>
+              <div class="text-xs font-extrabold c-primary">Автентифікація</div>
+              <div class="text-xs c-muted">GINA, SAS, Token</div>
+            </div>
+          </a>
+          <a href="#sec-04" class="em-card plan-link">
+            <span class="badge b-emerald">04</span>
+            <div>
+              <div class="text-xs font-extrabold c-primary">Контроль доступу</div>
+              <div class="text-xs c-muted">SID, ACL · Лаб 2</div>
+            </div>
+          </a>
+          <a href="#sec-05" class="em-card plan-link">
+            <span class="badge b-cyan">05</span>
+            <div>
+              <div class="text-xs font-extrabold c-primary">Ресурси і аудит</div>
+              <div class="text-xs c-muted">C2 RAM, WFP · Лаб 3</div>
+            </div>
+          </a>
+          <a href="#sec-06" class="em-card plan-link">
+            <span class="badge b-amber">06</span>
+            <div>
+              <div class="text-xs font-extrabold c-primary">Нові засоби</div>
+              <div class="text-xs c-muted">UAC, BitLocker · Лаб 4</div>
+            </div>
+          </a>
+        </div>
+      </div>
+
+      <!-- Hero Custom Animated SVG: Holographic Windows Kernel Shield on Microprocessor Board -->
+      <div class="em-card p-5 kernel-glow">
+        <div class="flex-between text-xs font-mono c-muted mb-2">
+          <span>WINDOWS KERNEL SHIELD // NTOSKRNL + LSASS</span>
+          <span class="c-emerald font-bold">CLASS C2 · ACTIVE</span>
+        </div>
+
+        <svg viewBox="0 0 430 390" style="width:100%; height:auto;" role="img" aria-label="Голографічний щит ядра Windows на мікропроцесорній платі з пульсуючим замком та потоками автентифікації">
+          <defs>
+            <radialGradient id="emeraldHalo" cx="50%" cy="46%" r="52%">
+              <stop offset="0%" stop-color="#00FF9D" stop-opacity="0.34" />
+              <stop offset="55%" stop-color="#00D4FF" stop-opacity="0.14" />
+              <stop offset="100%" stop-color="#060B10" stop-opacity="0" />
+            </radialGradient>
+            <linearGradient id="shieldMetal" x1="0%" y1="0%" x2="100%" y2="100%">
+              <stop offset="0%" style="stop-color: var(--emerald-neon);" />
+              <stop offset="100%" style="stop-color: var(--cyan);" />
+            </linearGradient>
+          </defs>
+
+          <circle cx="215" cy="180" r="172" fill="url(#emeraldHalo)" />
+
+          <!-- Microprocessor Circuit Traces (Bottom Platform) -->
+          <g stroke="var(--emerald)" stroke-opacity="0.48" stroke-width="1.8" fill="none">
+            <polyline points="20,322 104,322 132,298" class="stream-fast" />
+            <polyline points="410,322 326,322 298,298" class="stream-fast" />
+            <polyline points="42,354 136,354 162,326" class="stream-med" />
+            <polyline points="388,354 294,354 268,326" class="stream-med" />
+          </g>
+
+          <!-- Isometric CPU Socket Base -->
+          <polygon points="215,274 330,308 215,346 100,308" fill="var(--svg-surface-2)" stroke="var(--emerald)" stroke-width="2" />
+          <polygon points="215,286 296,310 215,334 134,310" fill="var(--emerald-bg)" stroke="var(--cyan)" stroke-width="1.4" />
+
+          <!-- Holographic Projection Beams -->
+          <line x1="158" y1="302" x2="146" y2="210" stroke="var(--emerald-neon)" stroke-opacity="0.4" stroke-width="1.5" class="stream-fast" />
+          <line x1="272" y1="302" x2="284" y2="210" stroke="var(--cyan)" stroke-opacity="0.4" stroke-width="1.5" class="stream-fast" />
+          <line x1="215" y1="308" x2="215" y2="246" stroke="var(--emerald-neon)" stroke-opacity="0.6" stroke-width="2" class="stream-fast" />
+
+          <!-- Orbiting Subsystem Badges -->
+          <g class="orbit-cw">
+            <circle cx="215" cy="158" r="134" fill="none" stroke="var(--emerald)" stroke-opacity="0.32" stroke-width="1.5" stroke-dasharray="10 8" />
+            <circle cx="215" cy="24" r="4.5" fill="var(--emerald-neon)" />
+            <circle cx="349" cy="158" r="4.5" fill="var(--cyan)" />
+            <circle cx="81" cy="158" r="4.5" fill="var(--amber-bright)" />
+          </g>
+
+          <!-- Subsystem Callout Tags -->
+          <g font-family="JetBrains Mono" font-size="9" font-weight="800">
+            <rect x="14" y="60" width="76" height="22" rx="6" fill="var(--svg-surface)" stroke="var(--emerald)" />
+            <text x="52" y="75" text-anchor="middle" fill="var(--emerald-neon)">Winlogon</text>
+            <line x1="90" y1="71" x2="136" y2="96" stroke="var(--emerald)" stroke-width="1.4" class="stream-fast" />
+
+            <rect x="340" y="60" width="76" height="22" rx="6" fill="var(--svg-surface)" stroke="var(--cyan)" />
+            <text x="378" y="75" text-anchor="middle" fill="var(--cyan)">LSASS/SAM</text>
+            <line x1="340" y1="71" x2="294" y2="96" stroke="var(--cyan)" stroke-width="1.4" class="stream-fast" />
+
+            <rect x="14" y="198" width="76" height="22" rx="6" fill="var(--svg-surface)" stroke="var(--amber)" />
+            <text x="52" y="213" text-anchor="middle" fill="var(--amber-bright)">SRM · ACL</text>
+            <line x1="90" y1="209" x2="144" y2="188" stroke="var(--amber)" stroke-width="1.4" class="stream-med" />
+
+            <rect x="340" y="198" width="76" height="22" rx="6" fill="var(--svg-surface)" stroke="var(--emerald)" />
+            <text x="378" y="213" text-anchor="middle" fill="var(--emerald-neon)">BitLocker</text>
+            <line x1="340" y1="209" x2="286" y2="188" stroke="var(--emerald)" stroke-width="1.4" class="stream-med" />
+          </g>
+
+          <!-- Central Holographic Kernel Shield + Pulsing Padlock -->
+          <g class="lock-pulse" transform="translate(215, 152)">
+            <path d="M 0 -88 L 76 -58 V 10 C 76 58 40 88 0 106 C -40 88 -76 58 -76 10 V -58 Z"
+                  fill="var(--svg-surface-2)" fill-opacity="0.92" stroke="url(#shieldMetal)" stroke-width="3" stroke-linejoin="round" />
+            <path d="M 0 -74 L 62 -49 V 8 C 62 47 33 72 0 87 C -33 72 -62 47 -62 8 V -49 Z"
+                  fill="var(--emerald-bg)" stroke="var(--emerald-neon)" stroke-opacity="0.65" stroke-width="1.4" />
+
+            <!-- Padlock inside Shield -->
+            <path d="M -22 -14 V -34 C -22 -52, 22 -52, 22 -34 V -14" fill="none" stroke="var(--emerald-neon)" stroke-width="6.5" stroke-linecap="round" />
+            <rect x="-32" y="-14" width="64" height="54" rx="10" fill="var(--svg-surface)" stroke="var(--cyan)" stroke-width="2.2" />
+            <circle cx="0" cy="8" r="7" fill="var(--emerald-neon)" />
+            <path d="M -4 14 L -6 29 H 6 L 4 14 Z" fill="var(--emerald-neon)" />
+          </g>
+
+          <text x="215" y="378" text-anchor="middle" fill="var(--text-muted)" font-family="JetBrains Mono" font-size="9.5">
+            WINLOGON · LSASS · SAM · SRM · ACL · WFP · BITLOCKER · APPLOCKER
+          </text>
+        </svg>
+      </div>
+    </section>
+
+    <!-- ==================== РОЗДІЛ 01. НОРМАТИВНИЙ ПІДХІД І ПОЛІТИКА БЕЗПЕКИ ==================== -->
+    <section id="sec-01" class="section-block reveal">
+      <div class="section-header">
+        <div>
+          <div class="section-kicker">Розділ 01</div>
+          <h2 class="section-title">Нормативний підхід і політика безпеки (TCSEC, Загальні критерії, Клас C2)</h2>
+        </div>
+        <span class="section-meta">«Оранжева книга» · Windows &amp; Linux → Клас C2</span>
+      </div>
+
+      <!-- 3 Standards + 3 Policy Questions -->
+      <div class="grid-2 mb-4">
+        <div class="em-card p-6 space-y-3">
+          <span class="badge b-emerald">3 нормативні стандарти оцінки захищеності</span>
+          <div class="space-y-2 text-xs">
+            <div class="em-inset p-3.5"><strong class="c-amber font-mono">1. TCSEC («Оранжева книга»):</strong> загальноприйнятий базовий стандарт для оцінки захищеності комп'ютерних систем (класи D, C1, C2, B1–B3, A1).</div>
+            <div class="em-inset p-3.5"><strong class="c-cyan font-mono">2. Загальні критерії (Common Criteria):</strong> міжнародний перелік функціональних вимог і вимог гарантії до завдань системи безпеки.</div>
+            <div class="em-inset p-3.5"><strong class="c-emerald font-mono">3. Критерії України:</strong> національні критерії оцінки захищеності комп'ютерних систем від несанкціонованого доступу (НСД).</div>
+          </div>
+          <p class="text-xs c-secondary">Обидва провідні сімейства сучасних ОС — <strong class="c-cyan">Windows</strong> та <strong class="c-emerald">Linux</strong> — переважно задовольняють вимоги <strong class="c-amber">класу C2</strong> «Оранжевої книги».</p>
+        </div>
+
+        <div class="em-card p-6 space-y-3">
+          <span class="badge b-cyan">Політика безпеки системи: 3 ключові питання</span>
+          <div class="space-y-2.5 text-xs sm:text-sm">
+            <div class="em-inset p-4 border-l-4" style="border-left-color: var(--emerald);">
+              <strong class="font-mono c-emerald">Питання 1:</strong> Яку інформацію захищати?
+            </div>
+            <div class="em-inset p-4 border-l-4" style="border-left-color: var(--amber);">
+              <strong class="font-mono c-amber">Питання 2:</strong> Якого роду загрози можуть реалізуватися в системі?
+            </div>
+            <div class="em-inset p-4 border-l-4" style="border-left-color: var(--cyan);">
+              <strong class="font-mono c-cyan">Питання 3:</strong> Які засоби використати для захисту від кожного типу атак?
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 6 Mandatory Requirements of Class C2 -->
+      <div class="grid-3">
+        <div class="em-card p-5 space-y-2" style="border-top: 3px solid var(--emerald);">
+          <span class="badge b-emerald">C2 · 1. Ідентифікація</span>
+          <p class="text-xs c-secondary">Унікальне ім'я і пароль; доступ лише після автентифікації; гарантований захист від фальшивої програми реєстрації (через SAS).</p>
+        </div>
+        <div class="em-card p-5 space-y-2" style="border-top: 3px solid var(--cyan);">
+          <span class="badge b-cyan">C2 · 2. Контроль дій</span>
+          <p class="text-xs c-secondary">Унікальні ідентифікатори (SID) для відстеження дій кожного користувача; власник ресурсу самостійно керує доступом (DAC).</p>
+        </div>
+        <div class="em-card p-5 space-y-2" style="border-top: 3px solid var(--amber);">
+          <span class="badge b-amber">C2 · 3. Ролі</span>
+          <p class="text-xs c-secondary">Підтримка наборів ролей (типи облікових записів) та засобів керування привілейованим доступом адміністраторів.</p>
+        </div>
+        <div class="em-card p-5 space-y-2" style="border-top: 3px solid var(--crimson);">
+          <span class="badge b-crimson">C2 · 4. Повторне використання</span>
+          <p class="text-xs c-secondary">Усі звільнені об'єкти (сторінки ОЗП, дискові блоки файлів) обов'язково ініціюються (занулюються) перед виділенням новому користувачу.</p>
+        </div>
+        <div class="em-card p-5 space-y-2" style="border-top: 3px solid var(--emerald);">
+          <span class="badge b-emerald">C2 · 5. Облік подій (Аудит)</span>
+          <p class="text-xs c-secondary">Адміністратор має інструменти для централізованого обліку всіх подій, що стосуються безпеки системи.</p>
+        </div>
+        <div class="em-card p-5 space-y-2" style="border-top: 3px solid var(--cyan);">
+          <span class="badge b-cyan">C2 · 6. Самозахист</span>
+          <p class="text-xs c-secondary">Захист від несанкціонованої модифікації як завантаженої у пам'ять операційної системи, так і системних файлів на диску (WFP).</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== РОЗДІЛ 02. АРХІТЕКТУРА СИСТЕМИ ЗАХИСТУ WINDOWS ==================== -->
+    <section id="sec-02" class="section-block reveal">
+      <div class="section-header">
+        <div>
+          <div class="section-kicker">Розділ 02 · Рис. 13.3</div>
+          <h2 class="section-title">Архітектура системи захисту ОС Windows (Winlogon, LSA, SAM, SRM)</h2>
+        </div>
+        <span class="section-meta">User Mode ↔ Kernel Mode · HKLM\SECURITY</span>
+      </div>
+
+      <!-- Summary Table of Components -->
+      <div class="em-card p-5 mb-5">
+        <div class="table-wrap">
+          <table class="em-tbl">
+            <thead>
+              <tr>
+                <th>Компонент</th>
+                <th>Реалізація (файл / гілка)</th>
+                <th>Режим і роль у системі захисту</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td class="font-bold c-emerald">Winlogon (GINA)</td>
+                <td class="font-mono c-cyan">Winlogon.exe, Msgina.dll</td>
+                <td class="c-secondary"><strong>Режим користувача:</strong> перехоплює SAS, запускає інтерактивний та віддалений діалог входу, передає облікові дані до LSASS, завантажує профіль і оболонку Explorer.</td>
+              </tr>
+              <tr>
+                <td class="font-bold c-cyan">LSA / LSASS</td>
+                <td class="font-mono c-cyan">Lsasrv.dll (процес LSASS)</td>
+                <td class="c-secondary"><strong>Режим користувача (центральний компонент):</strong> автентифікація, генерація маркерів доступу (Access Token), керування локальною політикою безпеки й журналом аудиту.</td>
+              </tr>
+              <tr>
+                <td class="font-bold c-amber">SAM</td>
+                <td class="font-mono c-cyan">Samsrv.dll (у процесі LSASS)</td>
+                <td class="c-secondary"><strong>Режим користувача:</strong> підтримує автентифікаційну базу даних облікових записів користувачів і груп.</td>
+              </tr>
+              <tr>
+                <td class="font-bold c-crimson">SRM (Диспетчер звернень)</td>
+                <td class="font-mono c-cyan">Ntoskrnl.exe</td>
+                <td class="c-secondary"><strong>Режим ядра (Ring 0):</strong> перехоплює всі звернення до об'єктів, перевіряє права доступу за ACL і генерує повідомлення аудиту для LSASS.</td>
+              </tr>
+              <tr>
+                <td class="font-bold c-primary">База політики LSASS</td>
+                <td class="font-mono c-emerald">HKLM\SECURITY</td>
+                <td class="c-secondary">Гілка реєстру, що зберігає глобальні параметри політики безпеки (а <code>HKLM\SAM</code> — індивідуальні записи користувачів).</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- LABORATORY #1: INTERACTIVE DIAGRAM 13.3 + SAS LOGON SIMULATOR -->
+      <div id="lab-1" class="em-card em-card-strong p-6 space-y-5">
+        <div class="flex-between">
+          <div>
+            <span class="badge b-emerald">Лабораторія №1 · Інтерактивна схема Рис. 13.3 та Симулятор Входу</span>
+            <h3 class="text-xl font-extrabold c-primary mt-1">Система захисту ОС Windows (User Mode ↔ Kernel Mode) та запуск SAS (Ctrl+Alt+Del)</h3>
+          </div>
+          <div class="flex-wrap-gap">
+            <button id="sasRunBtn" type="button" class="btn btn-emerald">⌨️ Натиснути SAS (Ctrl+Alt+Del)</button>
+            <button id="sasResetBtn" type="button" class="btn">↺ Скинути</button>
+          </div>
+        </div>
+
+        <!-- Animated SVG Fig 13.3 -->
+        <div class="em-inset p-4" style="overflow-x:auto;">
+          <svg viewBox="0 0 900 325" style="width:100%; min-width:700px; height:auto;" role="img" aria-label="Рис. 13.3 Архітектура системи захисту ОС Windows з поділом на режим користувача та режим ядра">
+            <!-- User Mode Zone -->
+            <rect x="12" y="10" width="876" height="162" rx="14" fill="var(--cyan-bg)" fill-opacity="0.22" stroke="var(--cyan)" stroke-dasharray="6 4" stroke-width="1.5" />
+            <text x="28" y="30" fill="var(--cyan)" font-family="JetBrains Mono" font-size="10.5" font-weight="800">РЕЖИМ КОРИСТУВАЧА (USER MODE · RING 3)</text>
+
+            <!-- Kernel Mode Zone -->
+            <rect x="12" y="186" width="876" height="128" rx="14" fill="var(--emerald-bg)" fill-opacity="0.22" stroke="var(--emerald)" stroke-dasharray="6 4" stroke-width="1.5" />
+            <text x="28" y="206" fill="var(--emerald-neon)" font-family="JetBrains Mono" font-size="10.5" font-weight="800">РЕЖИМ ЯДРА (KERNEL MODE · RING 0 · NTOSKRNL.EXE)</text>
+
+            <!-- Connections -->
+            <line id="l13_gw" x1="128" y1="88" x2="170" y2="88" stroke="var(--svg-stroke)" stroke-width="2.4" />
+            <line id="l13_wl" x1="296" y1="88" x2="345" y2="88" stroke="var(--svg-stroke)" stroke-width="2.4" />
+            <line id="l13_ls" x1="485" y1="72" x2="540" y2="62" stroke="var(--svg-stroke)" stroke-width="2" />
+            <line id="l13_la" x1="485" y1="104" x2="540" y2="118" stroke="var(--svg-stroke)" stroke-width="2" />
+            <line id="l13_ev" x1="680" y1="88" x2="735" y2="88" stroke="var(--svg-stroke)" stroke-width="2" />
+            <!-- LPC Bridge LSASS <-> SRM -->
+            <line id="l13_lpc" x1="415" y1="136" x2="415" y2="218" stroke="var(--emerald-neon)" stroke-width="2.8" class="stream-fast" />
+            <text x="466" y="180" fill="var(--emerald-neon)" font-family="JetBrains Mono" font-size="9" font-weight="800">LPC-канал ↔</text>
+
+            <!-- User Mode Nodes -->
+            <g data-arch="gina" class="arch-node">
+              <rect id="boxGina" x="26" y="54" width="102" height="68" rx="10" fill="var(--svg-surface)" stroke="var(--cyan)" stroke-width="2" />
+              <text x="77" y="84" text-anchor="middle" fill="var(--cyan)" font-family="JetBrains Mono" font-size="11" font-weight="800">MSGina</text>
+              <text x="77" y="102" text-anchor="middle" fill="var(--text-muted)" font-family="JetBrains Mono" font-size="8.5">Msgina.dll</text>
+            </g>
+
+            <g data-arch="winlogon" class="arch-node">
+              <rect id="boxWinlogon" x="170" y="54" width="126" height="68" rx="10" fill="var(--svg-surface)" stroke="var(--emerald)" stroke-width="2" />
+              <text x="233" y="84" text-anchor="middle" fill="var(--emerald-neon)" font-family="JetBrains Mono" font-size="11.5" font-weight="800">WinLogon</text>
+              <text x="233" y="102" text-anchor="middle" fill="var(--text-muted)" font-family="JetBrains Mono" font-size="8.5">Winlogon.exe</text>
+            </g>
+
+            <g data-arch="lsass" class="arch-node">
+              <rect id="boxLsass" x="345" y="42" width="140" height="94" rx="12" fill="var(--svg-surface-2)" stroke="var(--emerald-neon)" stroke-width="2.4" />
+              <text x="415" y="72" text-anchor="middle" fill="var(--emerald-neon)" font-family="JetBrains Mono" font-size="12.5" font-weight="800">LSASS / LSA</text>
+              <text x="415" y="92" text-anchor="middle" fill="var(--text-primary)" font-family="JetBrains Mono" font-size="9">Lsasrv.dll + NetLogon</text>
+              <text x="415" y="114" text-anchor="middle" fill="var(--amber-bright)" font-family="JetBrains Mono" font-size="8.5">HKLM\SECURITY</text>
+            </g>
+
+            <g data-arch="sam" class="arch-node">
+              <rect id="boxSam" x="540" y="38" width="140" height="46" rx="10" fill="var(--svg-surface)" stroke="var(--amber)" stroke-width="2" />
+              <text x="610" y="58" text-anchor="middle" fill="var(--amber-bright)" font-family="JetBrains Mono" font-size="10.5" font-weight="800">SAM сервер</text>
+              <text x="610" y="74" text-anchor="middle" fill="var(--text-muted)" font-family="JetBrains Mono" font-size="8.5">Samsrv.dll · HKLM\SAM</text>
+            </g>
+
+            <g data-arch="ad" class="arch-node">
+              <rect id="boxAd" x="540" y="96" width="140" height="46" rx="10" fill="var(--svg-surface)" stroke="var(--cyan)" stroke-width="2" />
+              <text x="610" y="116" text-anchor="middle" fill="var(--cyan)" font-family="JetBrains Mono" font-size="10.5" font-weight="800">Active Directory</text>
+              <text x="610" y="132" text-anchor="middle" fill="var(--text-muted)" font-family="JetBrains Mono" font-size="8.5">Доменна БД</text>
+            </g>
+
+            <g data-arch="eventlog" class="arch-node">
+              <rect id="boxEventlog" x="735" y="54" width="136" height="68" rx="10" fill="var(--svg-surface)" stroke="var(--emerald)" stroke-width="2" />
+              <text x="803" y="84" text-anchor="middle" fill="var(--emerald-neon)" font-family="JetBrains Mono" font-size="10.5" font-weight="800">Реєстрація подій</text>
+              <text x="803" y="102" text-anchor="middle" fill="var(--text-muted)" font-family="JetBrains Mono" font-size="8.5">Event Log (Аудит)</text>
+            </g>
+
+            <!-- Kernel Mode Nodes -->
+            <g data-arch="io" class="arch-node">
+              <rect x="26" y="220" width="148" height="68" rx="10" fill="var(--svg-surface)" stroke="var(--svg-stroke)" stroke-width="1.8" />
+              <text x="100" y="248" text-anchor="middle" fill="var(--text-primary)" font-family="Inter" font-size="10.5" font-weight="800">Диспетчер</text>
+              <text x="100" y="266" text-anchor="middle" fill="var(--text-secondary)" font-family="Inter" font-size="10">введення-виведення</text>
+            </g>
+
+            <g data-arch="obj" class="arch-node">
+              <rect x="190" y="220" width="142" height="68" rx="10" fill="var(--svg-surface)" stroke="var(--cyan)" stroke-width="1.8" />
+              <text x="261" y="248" text-anchor="middle" fill="var(--cyan)" font-family="Inter" font-size="10.5" font-weight="800">Диспетчер об'єктів</text>
+              <text x="261" y="266" text-anchor="middle" fill="var(--text-muted)" font-family="JetBrains Mono" font-size="8.5">Object Manager</text>
+            </g>
+
+            <g data-arch="srm" class="arch-node">
+              <rect id="boxSrm" x="348" y="218" width="178" height="72" rx="12" fill="var(--crimson-bg)" stroke="var(--crimson)" stroke-width="2.4" />
+              <text x="437" y="246" text-anchor="middle" fill="var(--crimson)" font-family="JetBrains Mono" font-size="11.5" font-weight="800">Диспетчер звернень (SRM)</text>
+              <text x="437" y="266" text-anchor="middle" fill="var(--text-primary)" font-family="JetBrains Mono" font-size="8.5">Ntoskrnl.exe · ACL Check</text>
+            </g>
+
+            <g data-arch="other" class="arch-node">
+              <rect x="542" y="220" width="150" height="68" rx="10" fill="var(--svg-surface)" stroke="var(--svg-stroke)" stroke-width="1.8" />
+              <text x="617" y="252" text-anchor="middle" fill="var(--text-secondary)" font-family="Inter" font-size="10.5" font-weight="700">Інші диспетчери</text>
+              <text x="617" y="268" text-anchor="middle" fill="var(--text-muted)" font-family="JetBrains Mono" font-size="8.5">VM / Process / Reg</text>
+            </g>
+
+            <g data-arch="kernel" class="arch-node">
+              <rect x="708" y="220" width="163" height="68" rx="10" fill="var(--emerald-bg)" stroke="var(--emerald-neon)" stroke-width="2" />
+              <text x="789" y="252" text-anchor="middle" fill="var(--emerald-neon)" font-family="JetBrains Mono" font-size="13" font-weight="800">Я Д Р О</text>
+              <text x="789" y="269" text-anchor="middle" fill="var(--text-primary)" font-family="JetBrains Mono" font-size="8.5">HAL / CPU Ring 0</text>
+            </g>
+          </svg>
+        </div>
+
+        <!-- Component Inspector + Logon Sequence Output -->
+        <div class="grid-2">
+          <div id="archInfoBox" class="em-inset p-4 text-xs sm:text-sm c-secondary leading-relaxed">
+            💡 Клікніть по будь-якому блоку на схемі <strong>Рис. 13.3</strong>, щоб дізнатися його роль і системний файл, або натисніть <strong>«Натиснути SAS (Ctrl+Alt+Del)»</strong>.
+          </div>
+          <div id="sasTraceBox" class="terminal-box">
+            <div style="color:#64748B;">// Очікування апаратної комбінації SAS (Ctrl+Alt+Del)…</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== РОЗДІЛ 03. АВТЕНТИФІКАЦІЯ І МАРКЕР ДОСТУПУ ==================== -->
+    <section id="sec-03" class="section-block reveal">
+      <div class="section-header">
+        <div>
+          <div class="section-kicker">Розділ 03</div>
+          <h2 class="section-title">Автентифікація, SAS, маркер доступу (Access Token) та Impersonation</h2>
+        </div>
+        <span class="section-meta">GINA · LogonUser · runas · CreateProcessAsUser</span>
+      </div>
+
+      <!-- GINA + SAS + LogonUser + Access Token -->
+      <div class="grid-3 mb-4">
+        <div class="em-card p-5 space-y-2.5">
+          <span class="badge b-emerald">1. GINA та 5 функцій SAS</span>
+          <p class="text-xs c-secondary">
+            <strong>GINA</strong> (<em>Graphic Identification aNd Authentication</em>) — змінний компонент з документованим інтерфейсом, що приймає ім'я і пароль. Комбінація <strong>SAS (Ctrl+Alt+Del)</strong> викликає безпечний екран для 5 дій: 1) перегляд процесів, 2) перезавантаження/вимкнення, 3) зміна пароля, 4) блокування/розблокування, 5) примусовий вихід користувача.
+          </p>
+        </div>
+
+        <div class="em-card p-5 space-y-2.5">
+          <span class="badge b-cyan">2. LogonUser та Access Token</span>
+          <div class="em-inset p-2.5 font-mono text-xs c-cyan">LogonUser(user, pass, domain) → hToken</div>
+          <p class="text-xs c-secondary">
+            <strong>Маркер доступу (Access Token)</strong> зберігає контекст суб'єкта (<strong>SID, групи, привілеї</strong>). Його створює <strong>виключно LSASS</strong>, прив'язує до оболонки <code>Windows Explorer</code> і дублює всім дочірнім процесам.
+          </p>
+        </div>
+
+        <div class="em-card p-5 space-y-2.5">
+          <span class="badge b-amber">3. Мінімальні привілеї та runas</span>
+          <p class="text-xs c-secondary">
+            Усі операції виконуються з мінімальними необхідними правами (не працювати під <code>Administrator</code> щодня). Для разового запуску від іншого облікового запису використовують утиліту <code class="font-mono c-emerald font-bold">runas</code>, а програмно — <strong>обмежений маркер</strong> або <code>CreateProcessAsUser(hToken)</code>.
+          </p>
+        </div>
+      </div>
+
+      <!-- Impersonation Levels & Win32 API Table -->
+      <div class="grid-2">
+        <div class="em-card p-6 space-y-3">
+          <span class="badge b-emerald">Перевтілення (Impersonation) — 2 рівні</span>
+          <p class="text-xs sm:text-sm c-secondary">
+            Один із потоків серверного процесу тимчасово працює з маркером, відмінним від маркера процесу, щоб звернутися до об'єктів від імені клієнта, після чого повертається до власного контексту.
+          </p>
+          <div class="em-inset p-3.5 text-xs space-y-1">
+            <div><strong class="font-mono c-emerald">SecurityImpersonation:</strong> імперсонація на локальній машині (рівень за замовчуванням).</div>
+            <div><strong class="font-mono c-cyan">SecurityDelegation:</strong> сервер діє від імені клієнта і локально, і на віддалених ПК (потрібен домен та Active Directory).</div>
+          </div>
+        </div>
+
+        <div class="em-card p-5">
+          <div class="font-mono text-xs font-bold c-cyan mb-2">Win32 API для керування маркерами та запозичення прав:</div>
+          <div class="table-wrap">
+            <table class="em-tbl">
+              <thead>
+                <tr><th>Функція API</th><th>Призначення</th></tr>
+              </thead>
+              <tbody>
+                <tr><td class="font-mono font-bold c-emerald">GetTokenInformation</td><td class="c-secondary">Отримати інформацію та рівень <code>TokenImpersonationLevel</code></td></tr>
+                <tr><td class="font-mono font-bold c-cyan">DuplicateTokenEx</td><td class="c-secondary">Дублювати маркер, задати права та рівень імперсонації</td></tr>
+                <tr><td class="font-mono font-bold c-amber">ImpersonateLoggedOnUser</td><td class="c-secondary">Тимчасово запозичити права автентифікованого користувача</td></tr>
+                <tr><td class="font-mono font-bold c-crimson">RevertToSelf</td><td class="c-secondary">Повернути потік у початковий контекст безпеки</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== РОЗДІЛ 04. КОНТРОЛЬ ДОСТУПУ (SID, ПРИВІЛЕЇ, ДЕСКРИПТОР, ACL) ==================== -->
+    <section id="sec-04" class="section-block reveal">
+      <div class="section-header">
+        <div>
+          <div class="section-kicker">Розділ 04 · Рис. 13.4</div>
+          <h2 class="section-title">Контроль доступу: SID, привілеї, дескриптор захисту та списки ACL</h2>
+        </div>
+        <span class="section-meta">whoami /user /sid · LUID · DACL / SACL · WinNT.h</span>
+      </div>
+
+      <!-- SID + Privileges vs Permissions + Security Descriptor Theory -->
+      <div class="grid-3 mb-5">
+        <div class="em-card p-5 space-y-2">
+          <span class="badge b-emerald">1. Ідентифікатор безпеки (SID)</span>
+          <p class="text-xs c-secondary">
+            Унікальний внутрішній ID користувача/групи змінної довжини (короткий заголовок + довге випадкове число). Зберігається бінарно (вивід текстом через <code class="font-mono c-emerald">whoami /user /sid</code> або <code>getsid</code>). <strong>При видаленні та повторному створенні користувача з тим самим іменем SID буде іншим!</strong>
+          </p>
+        </div>
+
+        <div class="em-card p-5 space-y-2">
+          <span class="badge b-cyan">2. Привілеї vs Дозволи (LSA)</span>
+          <p class="text-xs c-secondary">
+            Рольовий доступ (<em>Trusted facility management</em> — рівень B): <strong>Привілеї</strong> стосуються системи в цілому (зміна часу, <code>LogonUser</code>, <code>InitiateSystemShutdown</code>; мають дружнє ім'я, програмне ім'я та внутрішній <strong>LUID</strong>; керує <strong>LSA</strong>). <strong>Дозволи</strong> — права щодо конкретних об'єктів. Адміністрування — лише групі <code>Administrators</code>.
+          </p>
+        </div>
+
+        <div class="em-card p-5 space-y-2">
+          <span class="badge b-amber">3. Дескриптор, ACL, ACE та пастки DACL</span>
+          <p class="text-xs c-secondary">
+            Прив'язується до об'єкта при створенні (<code>SECURITY_ATTRIBUTES</code> у <code>CreateFile</code>): містить SID власника, SID групи, <strong>DACL</strong> (дозвільний) і <strong>SACL</strong> (аудит). Кожен <strong>ACE</strong> містить SID + 32-бітну маску доступу (<code>WinNT.h</code>).<br>
+            <strong class="c-crimson">Немає DACL (NULL) → усі мають усі права!</strong><br>
+            <strong class="c-emerald">Порожній DACL → права має лише власник!</strong>
+          </p>
+        </div>
+      </div>
+
+      <!-- LABORATORY #2: LIVE SECURITY DESCRIPTOR & DACL/SACL EVALUATOR (FIG 13.4) -->
+      <div id="lab-2" class="em-card em-card-strong p-6 space-y-5">
+        <div class="flex-between">
+          <div>
+            <span class="badge b-emerald">Лабораторія №2 · Оцінювач дескриптора захисту SRM (Точний приклад Рис. 13.4)</span>
+            <h3 class="text-xl font-extrabold c-primary mt-1">Живий симулятор DACL / SACL для файла «Звіт_ТЗІ.docx» (власник: Олександр)</h3>
+          </div>
+          <span class="font-mono text-xs c-muted">32-бітна маска WinNT.h · Порядок: Deny ACE → Allow ACE</span>
+        </div>
+
+        <!-- 3 Controls -->
+        <div class="grid-3 font-mono text-xs">
+          <div class="em-inset p-3.5 space-y-1.5">
+            <label for="aclUserSel" class="block font-bold c-emerald">1. Суб'єкт (хто звертається):</label>
+            <select id="aclUserSel" class="select-box">
+              <option value="oleksandr">Олександр (Власник · S-1-5-21-…-1001)</option>
+              <option value="pavlo" selected>Павло (Група «Всі» · S-1-5-21-…-1002)</option>
+              <option value="serhii">Сергій (Група «Всі» + SACL · S-1-5-21-…-1003)</option>
+              <option value="mariia">Марія (Група «Всі» · S-1-5-21-…-1004)</option>
+            </select>
+          </div>
+
+          <div class="em-inset p-3.5 space-y-1.5">
+            <label for="aclOpSel" class="block font-bold c-cyan">2. Операція над файлом:</label>
+            <select id="aclOpSel" class="select-box">
+              <option value="read" selected>Зчитування (FILE_READ_DATA · 0x00000001)</option>
+              <option value="write">Запис (FILE_WRITE_DATA · 0x00000002)</option>
+              <option value="delete">Видалення (DELETE · 0x00010000)</option>
+            </select>
+          </div>
+
+          <div class="em-inset p-3.5 space-y-1.5">
+            <label for="aclModeSel" class="block font-bold c-amber">3. Стан списку DACL:</label>
+            <select id="aclModeSel" class="select-box">
+              <option value="standard" selected>Стандартний DACL (з Рис. 13.4)</option>
+              <option value="empty">Порожній DACL (0 записів ACE)</option>
+              <option value="null">Немає DACL (NULL-вказівник!)</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- Live Visual ACE Stack + 32-bit Mask + Audit Output -->
+        <div class="grid-2">
+          <div class="em-inset p-4 space-y-2.5 font-mono text-xs">
+            <div class="font-bold c-primary">Покрокова перевірка Диспетчером звернень (SRM):</div>
+            <div id="aclTraceList" class="space-y-2"></div>
+            <div id="aclMaskDisplay" class="p-2.5 rounded-lg" style="background: var(--bg-card-solid); font-size:0.7rem;"></div>
+          </div>
+
+          <div class="space-y-3">
+            <div id="aclVerdictBox" class="p-4 rounded-xl b-crimson text-xs sm:text-sm font-semibold leading-relaxed"></div>
+            <div class="em-inset p-4 space-y-1.5">
+              <div class="font-mono text-xs font-bold c-amber">📋 Журнал аудиту безпеки (SACL Event Log):</div>
+              <div id="aclAuditLog" class="terminal-box" style="max-height:7.5rem;"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== РОЗДІЛ 05. ЗАХИСТ РЕСУРСІВ І АУДИТ ==================== -->
+    <section id="sec-05" class="section-block reveal">
+      <div class="section-header">
+        <div>
+          <div class="section-kicker">Розділ 05</div>
+          <h2 class="section-title">Захист ресурсів (Повторне використання ОЗП, WFP) та аудит</h2>
+        </div>
+        <span class="section-meta">3 списки сторінок · dllcache · Sfc.exe · SigVerif.exe</span>
+      </div>
+
+      <!-- Object Reuse + WFP + Audit Theory -->
+      <div class="grid-3 mb-5">
+        <div class="em-card p-5 space-y-2">
+          <span class="badge b-emerald">1. Заборона повторного використання (C2)</span>
+          <p class="text-xs c-secondary">
+            Щоб новий процес не прочитав залишки паролів чи екранних буферів, Windows веде <strong>3 списки сторінок ОЗП</strong>: 1) проініційовані (занулені), 2) вільні (заповнюються нулями фоновим потоком), 3) простоюючі (<em>standby</em> — ініціюються перед видачею). Незанулена сторінка видається лише для проектованого файла.
+          </p>
+        </div>
+
+        <div class="em-card p-5 space-y-2">
+          <span class="badge b-cyan">2. Windows File Protection (WFP)</span>
+          <p class="text-xs c-secondary">
+            Захищає системні файли (<code class="font-mono">.sys, .dll, .exe, .ocx</code> та шрифти <code>Micros.ttf, Tahoma.ttf, Tahomabd.ttf</code>) <strong>навіть від адміністратора</strong>! Змінений файл автоматично відновлюється з <code>%systemroot%\system32\dllcache</code>. Утиліти: <code class="font-mono c-emerald">Sfc.exe</code> (перевірка версій) та <code class="font-mono c-cyan">SigVerif.exe</code> (перевірка ЕЦП файлів).
+          </p>
+        </div>
+
+        <div class="em-card p-5 space-y-2">
+          <span class="badge b-amber">3. Аудит — 4 типи подій безпеки</span>
+          <p class="text-xs c-secondary">
+            Оскільки будь-яку систему можуть спробувати зламати, аудит (налаштовується через <strong>SACL</strong>) фіксує: 1) вхід/вихід із системи; 2) операції з файлами (відкрити, закрити, перейменувати, видалити); 3) звернення до віддаленої системи; 4) зміну привілеїв чи атрибутів безпеки.
+          </p>
+        </div>
+      </div>
+
+      <!-- LABORATORY #3: C2 RAM OBJECT REUSE SIMULATOR & WFP / SFC / SIGVERIF CONSOLE -->
+      <div id="lab-3" class="em-card em-card-strong p-6 space-y-5">
+        <div class="flex-between">
+          <div>
+            <span class="badge b-cyan">Лабораторія №3 · Симулятор C2 Object Reuse (ОЗП) та Консоль WFP / Sfc / SigVerif</span>
+            <h3 class="text-xl font-extrabold c-primary mt-1">Занулення сторінок пам'яті Windows та самозахист системних файлів</h3>
+          </div>
+          <label class="toggle-label em-inset p-3" style="padding:0.42rem 0.75rem;">
+            <input id="c2ZeroToggle" type="checkbox" class="toggle-input" checked />
+            <span class="toggle-switch"></span>
+            <span>Захист C2 (Занулення 0x00)</span>
+          </label>
+        </div>
+
+        <div class="grid-2">
+          <!-- Left: RAM Page Reuse Simulator -->
+          <div class="em-inset p-4 space-y-3">
+            <div class="flex-between font-mono text-xs">
+              <span class="font-bold c-emerald">Карта сторінок ОЗП Windows:</span>
+              <div class="flex-wrap-gap">
+                <button id="ramStep1Btn" type="button" class="btn btn-amber">1. Процес А (Пароль) → Стоп</button>
+                <button id="ramStep2Btn" type="button" class="btn btn-emerald">2. Виділити Процесу Б</button>
+              </div>
+            </div>
+
+            <div class="ram-page-grid" id="ramPageGrid"></div>
+
+            <div id="ramReuseVerdict" class="p-3 rounded-lg b-emerald text-xs leading-relaxed">
+              Натисніть крок 1, щоб Процес А записав секретний пароль у сторінку #0 і звільнив пам'ять, а потім крок 2 — щоб Процес Б отримав цю сторінку.
+            </div>
+          </div>
+
+          <!-- Right: Interactive WFP / Sfc / SigVerif Terminal -->
+          <div class="em-inset p-4 space-y-3">
+            <div class="font-mono text-xs font-bold c-cyan">Консоль самозахисту WFP, Sfc.exe та SigVerif.exe:</div>
+            <div class="flex-wrap-gap">
+              <button type="button" data-wfp="ntoskrnl.exe" class="wfp-btn btn btn-crimson">⚡ Підмінити ntoskrnl.exe</button>
+              <button type="button" data-wfp="kernel32.dll" class="wfp-btn btn btn-crimson">⚡ Підмінити kernel32.dll</button>
+              <button type="button" data-wfp="Tahoma.ttf" class="wfp-btn btn btn-amber">⚡ Підмінити Tahoma.ttf</button>
+              <button type="button" id="runSfcBtn" class="btn btn-emerald">▶ sfc /scannow</button>
+              <button type="button" id="runSigverifBtn" class="btn btn-cyan">▶ sigverif.exe</button>
+            </div>
+            <div id="wfpTerminal" class="terminal-box">
+              <div style="color:#10B981;">C:\Windows\System32&gt; WFP Service [ACTIVE] · dllcache verified.</div>
+              <div style="color:#64748B;">Спробуйте змінити захищений файл від імені Administrator або запустіть утиліти перевірки.</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== РОЗДІЛ 06. НОВІ ЗАСОБИ ЗАХИСТУ WINDOWS ==================== -->
+    <section id="sec-06" class="section-block reveal">
+      <div class="section-header">
+        <div>
+          <div class="section-kicker">Розділ 06 · Рис. 13.5 – Рис. 13.9</div>
+          <h2 class="section-title">Нові засоби захисту ОС Windows (UAC, BitLocker, AppLocker, DirectAccess, Defender)</h2>
+        </div>
+        <span class="section-meta">Центр підтримки · gpedit.msc · SpyNet · MSE</span>
+      </div>
+
+      <!-- Concise Overview Grid of Modern Windows Security Tools -->
+      <div class="grid-3 mb-5">
+        <div class="em-card p-5 space-y-2">
+          <span class="badge b-cyan">1. Центр підтримки (Рис. 13.5) &amp; UAC (Рис. 13.6)</span>
+          <p class="text-xs c-secondary">
+            <strong>Центр підтримки</strong> (розширений аналог <em>Microsoft Baseline Security Analyzer</em>) інформує про загрози та шукає рішення в Інтернеті. <strong>UAC</strong> (<em>User Account Control</em>) отримав гнучке 4-рівневе налаштування; повне вимкнення настійливо не рекомендується.
+          </p>
+        </div>
+
+        <div class="em-card p-5 space-y-2">
+          <span class="badge b-emerald">2. BitLocker (Рис. 13.7), EFS та USB GPO (Рис. 13.8)</span>
+          <p class="text-xs c-secondary">
+            <strong>BitLocker</strong> (Vista → Win 7/10 Enterprise &amp; Ultimate) резервує 100 МБ системного NTFS-розділу та виконує суцільне шифрування всього диска (на відміну від <strong>EFS</strong> для окремих файлів). <strong>BitLocker To Go</strong> шифрує знімні носії (NTFS/FAT32/FAT). У <code>gpedit.msc</code> доступні 4 режими блокування USB.
+          </p>
+        </div>
+
+        <div class="em-card p-5 space-y-2">
+          <span class="badge b-amber">3. AppLocker (Рис. 13.9), Firewall, DirectAccess, Defender</span>
+          <p class="text-xs c-secondary">
+            <strong>AppLocker</strong> створює замкнене програмне середовище (майстер правил, аудит, перевірка цифрових підписів). <strong>Брандмауер Win 7</strong> контролює висхідний трафік і підтримує кілька профілів одночасно (Wi-Fi + VPN). <strong>DirectAccess</strong> (Enterprise/Ultimate + Server 2008 R2) піднімає корпоративний тунель у фоні. <strong>Windows Defender</strong> (SpyNet) та <strong>MSE</strong> захищають від spyware та вірусів.
+          </p>
+        </div>
+      </div>
+
+      <!-- LABORATORY #4: MODERN WINDOWS SECURITY CONTROL CENTER -->
+      <div id="lab-4" class="em-card em-card-strong p-6 space-y-6">
+        <div>
+          <span class="badge b-emerald">Лабораторія №4 · Центр Керування Сучасним Захистом Windows</span>
+          <h3 class="text-xl font-extrabold c-primary mt-1">Інтерактивний UAC (Рис. 13.6), Тестувальник AppLocker + USB GPO та порівняння BitLocker / EFS</h3>
+        </div>
+
+        <div class="grid-2">
+          <!-- Left: 4-Level UAC Slider (Fig 13.6) -->
+          <div class="em-inset p-5 space-y-3">
+            <div class="flex-between font-mono text-xs">
+              <span class="font-bold c-cyan">1. Налаштування UAC (Рис. 13.6):</span>
+              <span id="uacRiskBadge" class="badge b-emerald">Рівень 3 (За замовчуванням)</span>
+            </div>
+            <input id="uacLevelSlider" type="range" min="1" max="4" step="1" value="3" />
+            <div class="flex-between font-mono text-xs c-muted" style="font-size:0.68rem;">
+              <span>1: Ніколи</span>
+              <span>2: Без затемнення</span>
+              <span>3: За замовч.</span>
+              <span>4: Завжди</span>
+            </div>
+            <div id="uacDescBox" class="p-3.5 rounded-xl b-emerald text-xs leading-relaxed"></div>
+          </div>
+
+          <!-- Right: AppLocker & USB GPO Policy Tester -->
+          <div class="em-inset p-5 space-y-3">
+            <div class="font-mono text-xs font-bold c-amber">2. Тестувальник політик AppLocker (Рис. 13.9) та USB GPO (Рис. 13.8):</div>
+            <div class="flex-wrap-gap">
+              <button type="button" data-pol="word" class="pol-btn btn btn-emerald">📄 Підписаний WinWord.exe</button>
+              <button type="button" data-pol="crack" class="pol-btn btn btn-crimson">☠️ Непідписаний crack.exe</button>
+              <button type="button" data-pol="corp_usb" class="pol-btn btn btn-cyan">🔐 USB із BitLocker To Go (ID)</button>
+              <button type="button" data-pol="alien_usb" class="pol-btn btn btn-amber">🔌 Чужа USB-флешка</button>
+            </div>
+            <div id="polVerdictBox" class="p-3.5 rounded-xl b-emerald text-xs leading-relaxed">
+              Оберіть сценарій вище, щоб перевірити спрацьовування правил цифрового підпису AppLocker та групової політики знімних дисків <code>gpedit.msc</code>.
+            </div>
+          </div>
+        </div>
+
+        <!-- Bottom: Interactive Comparison Switcher (Encryption & Networking) -->
+        <div class="em-inset p-5 space-y-3">
+          <div class="flex-between">
+            <span class="font-mono text-xs font-bold c-primary uppercase">3. Швидкий порівняльник технологій шифрування та мережного захисту:</span>
+            <div class="flex-wrap-gap">
+              <button type="button" data-cmp="efs" class="cmp-btn btn">EFS</button>
+              <button type="button" data-cmp="bitlocker" class="cmp-btn btn btn-emerald">BitLocker</button>
+              <button type="button" data-cmp="togo" class="cmp-btn btn">BitLocker To Go</button>
+              <button type="button" data-cmp="fw_da" class="cmp-btn btn">Firewall + DirectAccess</button>
+            </div>
+          </div>
+          <div id="cmpDetailBox" class="p-3.5 rounded-xl text-xs sm:text-sm c-secondary leading-relaxed" style="background: var(--bg-card-solid);"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== АНІМОВАНИЙ РОЗБІР ==================== -->
+    <section id="sec-anim" class="tzs-section reveal">
+      <div class="tzs-head">
+        <span class="tzs-kicker">Анімований розбір</span>
+        <h2 class="tzs-title">Від Ctrl+Alt+Del до доступу до файла</h2>
+        <p class="tzs-lead">Шлях користувача у Windows: SAS, Winlogon, LSASS і SAM, маркер доступу, а потім монітор безпеки (SRM) перебирає записи DACL і вирішує, чи відкрити файл.</p>
+      </div>
+      <div class="tzs-root" data-tzs="17"><p class="tzs-lead">Завантаження анімації…</p></div>
+    </section>
+
+    <!-- ==================== СЕКЦІЯ «ПРОСТОЮ МОВОЮ» (8 КАРТОК) ==================== -->
+    <section id="sec-plain" class="section-block reveal">
+      <div class="section-header">
+        <div>
+          <div class="section-kicker">На зрозумілість</div>
+          <h2 class="section-title">Простою мовою (8 карток із життєвими аналогіями)</h2>
+        </div>
+        <span class="section-meta">Натисніть на картку для пояснення</span>
+      </div>
+      <div id="plainGrid" class="grid-4"></div>
+    </section>
+
+    <!-- ==================== ПІДСУМКОВИЙ ІНТЕРАКТИВНИЙ ТЕСТ (6 ПИТАНЬ) ==================== -->
+    <section id="sec-quiz" class="section-block reveal">
+      <div class="em-card em-card-strong p-6 space-y-5">
+        <div class="flex-between pb-3" style="border-bottom:1px solid var(--border-subtle);">
+          <div>
+            <div class="section-kicker">Перевірка знань</div>
+            <h2 class="section-title">Підсумковий інтерактивний тест (6 запитань)</h2>
+          </div>
+          <div class="flex-wrap-gap">
+            <span id="quizScore" class="badge b-emerald">Бали: 0 / 6</span>
+            <button id="quizReset" type="button" class="btn">↺ Пройти ще раз</button>
+          </div>
+        </div>
+
+        <div class="meter-track">
+          <div id="quizProgress" class="meter-fill" style="width:0%; background: linear-gradient(90deg, var(--emerald-neon), var(--cyan), var(--amber));"></div>
+        </div>
+
+        <div id="quizList" class="space-y-4"></div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- FOOTER -->
+  <footer style="border-top:1px solid var(--border-subtle); background: var(--bg-elevated); padding: 1.75rem 0;">
+    <div class="container flex-between text-xs font-mono c-muted">
+      <div>Дисципліна: <strong class="c-primary">Технології захисту інформації</strong> · Лекція №17 (Пара №38)</div>
+      <div>Викладач: <strong class="c-emerald">Микола Пошивак</strong> · Підсистема захисту ОС Windows</div>
+    </div>
+  </footer>
+
+  <!-- ==========================================================================
+       VANILLA JAVASCRIPT — ZERO EXTERNAL DEPENDENCIES
+       ========================================================================== -->
+  <script>
+    document.addEventListener('DOMContentLoaded', () => {
+      try {
+        /* 1. DARK / LIGHT THEME SWITCHER (localStorage) */
+        const htmlEl = document.documentElement;
+        const themeToggle = document.getElementById('themeToggle');
+        const themeKnob = document.getElementById('themeKnob');
+
+        function applyTheme(mode) {
+          htmlEl.setAttribute('data-theme', mode);
+          if (mode === 'light') {
+            themeKnob.style.transform = 'translateX(1.5rem)';
+            themeKnob.textContent = '☀';
+          } else {
+            themeKnob.style.transform = 'translateX(0rem)';
+            themeKnob.textContent = '☾';
+          }
+          try { localStorage.setItem('tzi_lec17_theme', mode); } catch (_) {}
+        }
+
+        let savedTheme = 'dark';
+        try { savedTheme = localStorage.getItem('tzi_lec17_theme') || 'dark'; } catch (_) {}
+        applyTheme(savedTheme);
+
+        themeToggle.addEventListener('click', () => {
+          applyTheme(htmlEl.getAttribute('data-theme') === 'light' ? 'dark' : 'light');
+        });
+
+        /* 2. READING PROGRESS & MOBILE MENU */
+        const progressEl = document.getElementById('readingProgress');
+        window.addEventListener('scroll', () => {
+          const st = window.scrollY;
+          const dh = document.documentElement.scrollHeight - window.innerHeight;
+          progressEl.style.width = (dh > 0 ? Math.min(100, (st / dh) * 100) : 0) + '%';
+        }, { passive: true });
+
+        const mobileBtn = document.getElementById('mobileMenuBtn');
+        const mobileMenu = document.getElementById('mobileMenu');
+        mobileBtn.addEventListener('click', () => mobileMenu.classList.toggle('open'));
+        document.querySelectorAll('.mob-item').forEach(a => {
+          a.addEventListener('click', () => mobileMenu.classList.remove('open'));
+        });
+
+        /* 3. SCROLL REVEAL & SCROLLSPY */
+        const revealObs = new IntersectionObserver(entries => {
+          entries.forEach(e => { if (e.isIntersecting) e.target.classList.add('visible'); });
+        }, { threshold: 0.06 });
+        document.querySelectorAll('.reveal').forEach(el => revealObs.observe(el));
+
+        const navLinks = document.querySelectorAll('.nav-link');
+        const spyIds = ['sec-01', 'sec-02', 'sec-03', 'sec-04', 'sec-05', 'sec-06', 'sec-plain', 'sec-quiz'];
+        const spyObs = new IntersectionObserver(entries => {
+          entries.forEach(e => {
+            if (e.isIntersecting) {
+              navLinks.forEach(l => l.classList.remove('active'));
+              const active = document.querySelector(`.nav-link[href="#${e.target.id}"]`);
+              if (active) active.classList.add('active');
+            }
+          });
+        }, { rootMargin: '-28% 0px -58% 0px' });
+        spyIds.forEach(id => { const el = document.getElementById(id); if (el) spyObs.observe(el); });
+
+        /* ======================================================================
+           LAB №1: INTERACTIVE DIAGRAM 13.3 + SAS LOGON SIMULATOR
+           ====================================================================== */
+        const archDetails = {
+          gina: '<strong>MSGina (Msgina.dll):</strong> стандартна бібліотека графічної ідентифікації та автентифікації (GINA). Перехоплює імʼя й пароль користувача після натискання SAS і може бути замінена розробниками на біометрію чи смарт-картку.',
+          winlogon: '<strong>WinLogon (Winlogon.exe):</strong> процес режиму користувача, який перехоплює запити SAS (Ctrl+Alt+Del), керує інтерактивним і віддаленим входом, завантажує профіль із реєстру та запускає оболонку Windows Explorer.',
+          lsass: '<strong>LSASS / LSA (Lsasrv.dll):</strong> центральний компонент системи захисту Windows. Перевіряє облікові дані через SAM/AD, породжує маркери доступу (Access Token), керує політикою безпеки (HKLM\\SECURITY) та аудитом.',
+          sam: '<strong>SAM сервер (Samsrv.dll):</strong> служба менеджменту облікових записів, що виконується всередині процесу LSASS та зберігає локальну базу користувачів і груп (HKLM\\SAM).',
+          ad: '<strong>Active Directory:</strong> доменна служба каталогів для корпоративної автентифікації, групових політик та рівня делегування SecurityDelegation.',
+          eventlog: '<strong>Реєстрація подій (Event Log):</strong> системна служба аудиту, що приймає від LSASS/SRM записи про входи, доступ до файлів (SACL) та зміни привілеїв.',
+          io: '<strong>Диспетчер введення-виведення (Kernel Mode):</strong> обробляє запити до файлових систем і драйверів пристроїв із передачею перевірок прав до SRM.',
+          obj: '<strong>Диспетчер обʼєктів (Object Manager):</strong> створює й керує обʼєктами ядра (файли, процеси, ключі реєстру), зберігає їхні дескриптори безпеки.',
+          srm: '<strong>Диспетчер звернень — SRM (Ntoskrnl.exe):</strong> компонент режиму ядра (Ring 0), який перехоплює кожне звернення до обʼєкта, звіряє Access Token із DACL/SACL та передає події аудиту до LSASS.',
+          other: '<strong>Інші диспетчери ядра:</strong> диспетчер віртуальної памʼяті (занулення сторінок C2), диспетчер процесів та конфігурації.',
+          kernel: '<strong>Ядро ОС (Ntoskrnl.exe):</strong> найпривілейованіший рівень (Ring 0), забезпечує ізоляцію памʼяті та апаратний самозахист.'
+        };
+
+        document.querySelectorAll('.arch-node').forEach(node => {
+          node.addEventListener('click', () => {
+            document.getElementById('archInfoBox').innerHTML = archDetails[node.dataset.arch] || '';
+          });
+        });
+
+        let sasTimers = [];
+        const sasTraceBox = document.getElementById('sasTraceBox');
+
+        function resetSasAnim() {
+          sasTimers.forEach(clearTimeout);
+          sasTimers = [];
+          ['l13_gw', 'l13_wl', 'l13_ls', 'l13_ev'].forEach(id => {
+            const el = document.getElementById(id);
+            el.setAttribute('stroke', 'var(--svg-stroke)');
+            el.classList.remove('stream-fast');
+          });
+          sasTraceBox.innerHTML = '<div style="color:#64748B;">// Очікування апаратної комбінації SAS (Ctrl+Alt+Del)…</div>';
+        }
+
+        document.getElementById('sasResetBtn').addEventListener('click', resetSasAnim);
+        document.getElementById('sasRunBtn').addEventListener('click', () => {
+          resetSasAnim();
+          sasTraceBox.innerHTML = '';
+          const steps = [
+            { t: 100, line: 'l13_gw', txt: '[1/5] SAS (Ctrl+Alt+Del) перехоплено ядром → WinLogon викликає MSGina.dll (захист від фальшивої програми входу).' },
+            { t: 850, line: 'l13_wl', txt: '[2/5] MSGina отримала (Логін: Олександр, Пароль: ********) → WinLogon передає дані через LogonUser() до LSASS.' },
+            { t: 1650, line: 'l13_ls', txt: '[3/5] LSASS (Lsasrv.dll) звіряє хеш пароля в базі SAM (Samsrv.dll / HKLM\\SAM) → АВТЕНТИФІКАЦІЯ УСПІШНА!' },
+            { t: 2450, line: 'l13_ev', txt: '[4/5] LSASS генерує Access Token (SID: S-1-5-21-…-1001, Групи: Users/Admins, Привілеї) і пише подію в Event Log.' },
+            { t: 3250, line: null, txt: '[5/5] WinLogon зчитує профіль із Реєстру, привʼязує Access Token до Windows Explorer і запускає оболонку! ✅' }
+          ];
+          steps.forEach(s => {
+            sasTimers.push(setTimeout(() => {
+              if (s.line) {
+                const el = document.getElementById(s.line);
+                el.setAttribute('stroke', 'var(--emerald-neon)');
+                el.classList.add('stream-fast');
+              }
+              const d = document.createElement('div');
+              d.style.color = s.line === null ? '#00FF9D' : '#E2E8F0';
+              d.textContent = s.txt;
+              sasTraceBox.appendChild(d);
+              sasTraceBox.scrollTop = sasTraceBox.scrollHeight;
+            }, s.t));
+          });
+        });
+
+        /* ======================================================================
+           LAB №2: SECURITY DESCRIPTOR & DACL / SACL EVALUATOR (FIG 13.4)
+           ====================================================================== */
+        const aclUserSel = document.getElementById('aclUserSel');
+        const aclOpSel = document.getElementById('aclOpSel');
+        const aclModeSel = document.getElementById('aclModeSel');
+        const aclAuditLog = document.getElementById('aclAuditLog');
+
+        const ACL_USERS = {
+          oleksandr: { name: 'Олександр', sid: 'S-1-5-21-7741-1001', isOwner: true, groups: ['Всі', 'Users'] },
+          pavlo:     { name: 'Павло',     sid: 'S-1-5-21-7741-1002', isOwner: false, groups: ['Всі', 'Users'] },
+          serhii:    { name: 'Сергій',    sid: 'S-1-5-21-7741-1003', isOwner: false, groups: ['Всі', 'Users'] },
+          mariia:    { name: 'Марія',     sid: 'S-1-5-21-7741-1004', isOwner: false, groups: ['Всі', 'Users'] }
+        };
+        const ACL_OPS = {
+          read:   { label: 'Зчитування (FILE_READ_DATA)', hex: '0x00000001', bits: '00000000 00000000 00000000 00000001' },
+          write:  { label: 'Запис (FILE_WRITE_DATA)',     hex: '0x00000002', bits: '00000000 00000000 00000000 00000010' },
+          delete: { label: 'Видалення (DELETE)',          hex: '0x00010000', bits: '00000000 00000001 00000000 00000000' }
+        };
+
+        function evaluateAcl() {
+          const uKey = aclUserSel.value;
+          const opKey = aclOpSel.value;
+          const mode = aclModeSel.value;
+          const user = ACL_USERS[uKey];
+          const op = ACL_OPS[opKey];
+
+          const traceList = document.getElementById('aclTraceList');
+          const maskDisp = document.getElementById('aclMaskDisplay');
+          const verdictBox = document.getElementById('aclVerdictBox');
+          traceList.innerHTML = '';
+
+          maskDisp.innerHTML = `<span class="c-muted">Запитана 32-бітна маска (WinNT.h):</span> <strong class="c-cyan">${op.hex}</strong> <span class="c-muted">(${op.bits})</span>`;
+
+          let allowed = false;
+          let reason = '';
+          const steps = [];
+
+          if (mode === 'null') {
+            allowed = true;
+            steps.push({ cls: 'b-amber', txt: '⚠️ DACL = NULL (відсутній): SRM пропускає перевірку ACE — надано повний доступ усім!' });
+            reason = 'У дескрипторі захисту НЕМАЄ DACL (NULL) → усі користувачі автоматично отримують усі права!';
+          } else if (mode === 'empty') {
+            if (user.isOwner) {
+              allowed = true;
+              steps.push({ cls: 'b-emerald', txt: '✓ DACL порожній (0 ACE), але субʼєкт є ВЛАСНИКОМ файла (SID Олександра) — власник зберігає контроль!' });
+              reason = 'Порожній DACL блокує всіх сторонніх, але власник (Олександр) має право керувати своїм обʼєктом.';
+            } else {
+              allowed = false;
+              steps.push({ cls: 'b-crimson', txt: '✕ DACL порожній (0 записів ACE) → неявна відмова (Implicit Deny) для всіх, крім власника!' });
+              reason = `Порожній DACL: жодного дозвільного ACE не знайдено — ${user.name} отримав відмову.`;
+            }
+          } else {
+            // Standard DACL from Fig. 13.4: Deny Pavlo (All) -> Allow Oleksandr (All) -> Allow Everyone (Read)
+            // Step 1: Deny ACE for Pavlo
+            if (uKey === 'pavlo') {
+              allowed = false;
+              steps.push({ cls: 'b-crimson', txt: '✕ [ACE #1 · DENY] SID Павла (усі операції) → ЗБІГ! Перевірка миттєво зупиняється (Deny має пріоритет над групою «Всі»).' });
+              reason = 'Спрацював заборонний запис (Deny ACE) для SID Павла — навіть попри членство у групі «Всі»!';
+            } else {
+              steps.push({ cls: 'em-inset', txt: '• [ACE #1 · DENY] SID Павла → не збігається, йдемо далі.' });
+              // Step 2: Allow ACE for Oleksandr
+              if (uKey === 'oleksandr') {
+                allowed = true;
+                steps.push({ cls: 'b-emerald', txt: '✓ [ACE #2 · ALLOW] SID Олександра (усі операції: 0x001F01FF) → ЗБІГ! Доступ надано.' });
+                reason = 'Олександр (власник) має повний дозвільний запис Allow ACE на всі операції.';
+              } else {
+                steps.push({ cls: 'em-inset', txt: '• [ACE #2 · ALLOW] SID Олександра → не збігається, йдемо далі.' });
+                // Step 3: Allow ACE for Everyone (Read only)
+                if (opKey === 'read') {
+                  allowed = true;
+                  steps.push({ cls: 'b-emerald', txt: '✓ [ACE #3 · ALLOW] SID групи «Всі» (маска: лише Зчитування 0x00000001) → ЗБІГ! Читання дозволено.' });
+                  reason = `${user.name} входить до групи «Всі», якій дозволено операцію зчитування.`;
+                } else {
+                  allowed = false;
+                  steps.push({ cls: 'b-crimson', txt: `✕ [ACE #3 · ALLOW] SID групи «Всі» дозволяє лише Зчитування; запитано «${op.label}» → Неявна відмова!` });
+                  reason = `Група «Всі» має право лише на читання. Операцію «${op.label}» заблоковано SRM.`;
+                }
+              }
+            }
+          }
+
+          steps.forEach(s => {
+            const d = document.createElement('div');
+            d.className = `p-2.5 rounded-lg ${s.cls}`;
+            d.textContent = s.txt;
+            traceList.appendChild(d);
+          });
+
+          verdictBox.className = `p-4 rounded-xl text-xs sm:text-sm font-semibold leading-relaxed ${allowed ? 'b-emerald' : 'b-crimson'}`;
+          verdictBox.innerHTML = `${allowed ? '✅ <strong>ВЕРДИКТ SRM: ДОЗВОЛЕНО (ALLOW)</strong>' : '⛔ <strong>ВЕРДИКТ SRM: ВІДМОВЛЕНО (ACCESS_DENIED)</strong>'}<br>${reason}`;
+
+          // SACL Audit Trigger (Fig 13.4: Serhii is audited!)
+          const ts = new Date().toTimeString().slice(0, 8);
+          if (uKey === 'serhii') {
+            const entry = document.createElement('div');
+            entry.innerHTML = `<span style="color:#F59E0B;">[${ts}] [SACL AUDIT TRIGGER]</span> SID Сергія (${user.sid}) → Операція: ${op.label} → Результат: <strong style="color:${allowed ? '#00FF9D' : '#FB7185'};">${allowed ? 'SUCCESS' : 'FAILURE'}</strong>`;
+            aclAuditLog.prepend(entry);
+          } else if (aclAuditLog.children.length === 0) {
+            aclAuditLog.innerHTML = '<div style="color:#64748B;">// Оберіть користувача «Сергій», щоб побачити спрацювання запису SACL (Рис. 13.4) у журналі безпеки!</div>';
+          }
+        }
+
+        [aclUserSel, aclOpSel, aclModeSel].forEach(el => el.addEventListener('change', evaluateAcl));
+        evaluateAcl();
+
+        /* ======================================================================
+           LAB №3: C2 RAM OBJECT REUSE & WFP / SFC / SIGVERIF CONSOLE
+           ====================================================================== */
+        const c2ZeroToggle = document.getElementById('c2ZeroToggle');
+        const ramPageGrid = document.getElementById('ramPageGrid');
+        const ramReuseVerdict = document.getElementById('ramReuseVerdict');
+
+        let ramPages = [
+          { id: '#0', list: 'Проініційовані', data: '0x00 0x00 0x00', owner: 'Вільна', cls: 'b-emerald' },
+          { id: '#1', list: 'Проініційовані', data: '0x00 0x00 0x00', owner: 'Вільна', cls: 'b-emerald' },
+          { id: '#2', list: 'Standby',        data: '0x00 0x00 0x00', owner: 'Кеш ОС', cls: 'b-cyan' },
+          { id: '#3', list: 'Зайнята',        data: 'Explorer.exe',   owner: 'Система', cls: 'em-inset' }
+        ];
+
+        function renderRamPages() {
+          ramPageGrid.innerHTML = '';
+          ramPages.forEach(p => {
+            const div = document.createElement('div');
+            div.className = `ram-page ${p.cls}`;
+            div.innerHTML = `
+              <div class="font-bold">Сторінка ${p.id}</div>
+              <div style="font-size:0.65rem; opacity:0.8;">Список: ${p.list}</div>
+              <div class="mt-1 font-extrabold">${p.data}</div>
+              <div style="font-size:0.65rem;">Власник: ${p.owner}</div>
+            `;
+            ramPageGrid.appendChild(div);
+          });
+        }
+
+        document.getElementById('ramStep1Btn').addEventListener('click', () => {
+          const c2On = c2ZeroToggle.checked;
+          if (c2On) {
+            ramPages[0] = { id: '#0', list: 'Вільні → Занулені', data: '0x00 0x00 0x00', owner: 'Очищено (C2)', cls: 'b-emerald' };
+            ramReuseVerdict.className = 'p-3 rounded-lg b-emerald text-xs leading-relaxed';
+            ramReuseVerdict.innerHTML = '✅ <strong>Процес А завершено (C2 УВІМКНЕНО):</strong> сторінка #0 (де був розшифрований пароль <code>P@ssw0rd!</code>) потрапила у список вільних і була негайно <strong>занулена (0x00)</strong> перед повторним виділенням!';
+          } else {
+            ramPages[0] = { id: '#0', list: 'Вільні (Брудні!)', data: '"P@ssw0rd!2026"', owner: 'Звільнено', cls: 'b-crimson' };
+            ramReuseVerdict.className = 'p-3 rounded-lg b-crimson text-xs leading-relaxed';
+            ramReuseVerdict.innerHTML = '⚠️ <strong>УВАГА (C2 ВИМКНЕНО):</strong> Процес А завершився, але залишки пароля <code>"P@ssw0rd!2026"</code> залишилися в оперативній памʼяті сторінки #0!';
+          }
+          renderRamPages();
+        });
+
+        document.getElementById('ramStep2Btn').addEventListener('click', () => {
+          const c2On = c2ZeroToggle.checked;
+          if (c2On || ramPages[0].data.startsWith('0x00')) {
+            ramPages[0] = { id: '#0', list: 'Зайнята (Процес Б)', data: '0x00 (Чиста!)', owner: 'Процес Б', cls: 'b-cyan' };
+            ramReuseVerdict.className = 'p-3 rounded-lg b-emerald text-xs leading-relaxed';
+            ramReuseVerdict.innerHTML = '🛡️ <strong>ВИТІК ПОПЕРЕДЖЕНО (C2):</strong> Процес Б отримав чисту, занулену сторінку #0. Отримати конфіденційні дані Процесу А неможливо!';
+          } else {
+            ramPages[0] = { id: '#0', list: 'Зайнята (Процес Б)', data: 'ВИТІК: P@ssw0rd!', owner: 'Процес Б', cls: 'b-crimson' };
+            ramReuseVerdict.className = 'p-3 rounded-lg b-crimson text-xs leading-relaxed';
+            ramReuseVerdict.innerHTML = '⛔ <strong>КОМПРОМЕТАЦІЯ ПАМʼЯТІ:</strong> Сторонній Процес Б прочитав розшифрований пароль Процесу А зі звільненої сторінки ОЗП! Увімкніть захист C2.';
+          }
+          renderRamPages();
+        });
+        renderRamPages();
+
+        // WFP / Sfc / SigVerif Terminal
+        const wfpTerminal = document.getElementById('wfpTerminal');
+        function pushWfpLine(html) {
+          const d = document.createElement('div');
+          d.innerHTML = html;
+          wfpTerminal.prepend(d);
+        }
+
+        document.querySelectorAll('.wfp-btn').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const fname = btn.dataset.wfp;
+            pushWfpLine(`<span style="color:#00FF9D;">[WFP RESTORED]</span> Системний файл <strong>${fname}</strong> автоматично відновлено з <code>%systemroot%\\system32\\dllcache\\${fname}</code>!`);
+            pushWfpLine(`<span style="color:#FB7185;">[WFP ALERT]</span> Виявлено спробу модифікації захищеного файла <strong>${fname}</strong> (навіть від імені Administrator) — зміну перехоплено!`);
+          });
+        });
+
+        document.getElementById('runSfcBtn').addEventListener('click', () => {
+          pushWfpLine(`<span style="color:#00FF9D;">C:\\&gt; sfc /scannow</span> → Перевірку версій усіх системних файлів завершено: порушень цілісності не виявлено (протокол збережено).`);
+        });
+        document.getElementById('runSigverifBtn').addEventListener('click', () => {
+          pushWfpLine(`<span style="color:#38BDF8;">C:\\&gt; sigverif.exe</span> → Перевірено 412 системних файлів. Усі підписано дійсним ЕЦП Microsoft; непідписаних драйверів: 0.`);
+        });
+
+        /* ======================================================================
+           LAB №4: MODERN WINDOWS SECURITY CONTROL CENTER (UAC, APPLOCKER, BITLOCKER)
+           ====================================================================== */
+        const uacSlider = document.getElementById('uacLevelSlider');
+        const uacLevels = {
+          1: { badge: 'Рівень 1 · Ніколи не повідомляти', cls: 'b-crimson', desc: '⛔ <strong>Настійливо не рекомендується!</strong> Програми можуть непомітно встановлювати ПЗ та змінювати параметри Windows без жодного запиту до користувача.' },
+          2: { badge: 'Рівень 2 · Без затемнення робочого столу', cls: 'b-amber', desc: '⚠️ Повідомляє лише при спробах програм внести зміни, але <strong>без захищеного робочого столу</strong> (ризик підміни натискання шкідливим ПЗ).' },
+          3: { badge: 'Рівень 3 · За замовчуванням (Рекомендовано)', cls: 'b-emerald', desc: '✅ <strong>Оптимальний баланс:</strong> затемнює робочий стіл і запитує підтвердження, коли програми намагаються внести зміни, але не турбує при ручній зміні параметрів самим користувачем.' },
+          4: { badge: 'Рівень 4 · Завжди повідомляти (Максимум)', cls: 'b-cyan', desc: '🛡️ <strong>Максимальний захист:</strong> запитує підтвердження на захищеному робочому столі при будь-якій зміні — як з боку програм, так і при зміні параметрів Windows користувачем.' }
+        };
+
+        function renderUac() {
+          const lvl = uacLevels[parseInt(uacSlider.value, 10)];
+          const b = document.getElementById('uacRiskBadge');
+          b.textContent = lvl.badge;
+          b.className = `badge ${lvl.cls}`;
+          const d = document.getElementById('uacDescBox');
+          d.className = `p-3.5 rounded-xl text-xs leading-relaxed ${lvl.cls}`;
+          d.innerHTML = lvl.desc;
+        }
+        uacSlider.addEventListener('input', renderUac);
+        renderUac();
+
+        // AppLocker & USB GPO Policy Tester
+        const policyCases = {
+          word: { cls: 'b-emerald', txt: '✅ <strong>AppLocker ALLOW:</strong> Файл <code>WinWord.exe</code> має дійсний цифровий підпис видавця Microsoft Corporation (відповідає правилу Publisher Rule). Запуск дозволено.' },
+          crack: { cls: 'b-crimson', txt: '⛔ <strong>AppLocker BLOCK + AUDIT:</strong> Файл <code>Downloads\\crack.exe</code> не має довіреного цифрового підпису і не входить до білого списку замкненого програмного середовища. Запуск заблоковано, подію записано в аудит!' },
+          corp_usb: { cls: 'b-cyan', txt: '✅ <strong>USB GPO + BitLocker To Go ALLOW:</strong> Знімний носій розпізнано за унікальним ID пристрою організації, захищено шифруванням <strong>BitLocker To Go</strong>. Доступ на читання й запис надано.' },
+          alien_usb: { cls: 'b-crimson', txt: '⛔ <strong>USB GPO (gpedit.msc) BLOCK:</strong> Пристрій відсутній у списку дозволених ID або знаходиться в чорному списку групової політики. Читання та запис на чужу флешку заблоковано!' }
+        };
+
+        document.querySelectorAll('.pol-btn').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const p = policyCases[btn.dataset.pol];
+            const box = document.getElementById('polVerdictBox');
+            box.className = `p-3.5 rounded-xl text-xs leading-relaxed ${p.cls}`;
+            box.innerHTML = p.txt;
+          });
+        });
+
+        // Encryption & Network Comparison Switcher
+        const cmpCases = {
+          efs: '<strong>EFS (Encrypted File System):</strong> шифрує окремі файли й папки на томі NTFS. Залишає незашифрованими системні файли, файл підкачки та тимчасові файли — менша стійкість при фізичному викраденні диска.',
+          bitlocker: '<strong>BitLocker (Vista → Windows 7/10 Enterprise та Ultimate):</strong> суцільне криптографічне шифрування всього диска (системного та інших розділів NTFS; резервується 100 МБ активного диска). Максимальний захист при фізичному доступі.',
+          togo: '<strong>BitLocker To Go (починаючи з Windows 7):</strong> розширює технологію суцільного шифрування на знімні USB-накопичувачі з файловими системами <strong>NTFS, FAT32 або FAT</strong> (захист від втрати флешки).',
+          fw_da: '<strong>Брандмауер Windows 7 + DirectAccess:</strong> Брандмауер фільтрує і вхідний, і <strong>висхідний</strong> трафік та дозволяє одночасно активні профілі (громадський Wi-Fi + доменний VPN). <strong>DirectAccess</strong> (Enterprise/Ultimate + Windows Server 2008 R2) автоматично встановлює захищений корпоративний тунель у фоні без дій користувача.'
+        };
+        document.querySelectorAll('.cmp-btn').forEach(btn => {
+          btn.addEventListener('click', () => {
+            document.querySelectorAll('.cmp-btn').forEach(b => b.classList.remove('btn-emerald'));
+            btn.classList.add('btn-emerald');
+            document.getElementById('cmpDetailBox').innerHTML = cmpCases[btn.dataset.cmp];
+          });
+        });
+        document.getElementById('cmpDetailBox').innerHTML = cmpCases.bitlocker;
+
+        /* ======================================================================
+           SECTION: «ПРОСТОЮ МОВОЮ» (8 CARDS)
+           ====================================================================== */
+        const plainCards = [
+          { icon: '📙', title: '1. Клас C2 («Оранжева книга»)', text: 'Базовий «золотий стандарт» безпеки для Windows і Linux: кожен має свій пароль, система памʼятає, хто що відкривав, прибирає чужі сліди в памʼяті й не дає підмінити саму себе.' },
+          { icon: '🛡️', title: '2. LSASS та SRM (Мозок і Охоронець)', text: 'LSASS — це відділ кадрів, який перевіряє паспорт при вході й видає перепустку (Token). SRM — охоронець у самому ядрі, який перевіряє цю перепустку перед кожним файлом.' },
+          { icon: '⌨️', title: '3. SAS (Ctrl+Alt+Del)', text: 'Секретний дзвінок напряму в ядро Windows: жодна вірусна програма не може перехопити цю комбінацію і підсунути вам фальшиве вікно введення пароля.' },
+          { icon: '🪪', title: '4. Маркер доступу та Impersonation', text: 'Access Token — ваш електронний бейдж, який успадковують усі запущені вами програми. Impersonation — коли сервер на секунду «позичає» ваш бейдж, щоб відкрити саме вашу папку, і повертає назад (RevertToSelf).' },
+          { icon: '🔢', title: '5. Чому SID важливіший за імʼя?', text: 'Імʼя «Олександр» — лише підпис для людини, а Windows орієнтується на унікальний номер SID. Якщо видалити Олександра й створити знову — це вже інший SID без старих прав!' },
+          { icon: '⚠️', title: '6. Пастка «Порожній vs NULL DACL»', text: 'Порожній DACL — це список гостей, де нікого не вписано (пускають лише хазяїна). Немає DACL (NULL) — це коли взагалі зняли двері з петель: заходь хто хочеш і роби що завгодно!' },
+          { icon: '🩹', title: '7. WFP і dllcache (Аптечка ядра)', text: 'Якщо шкідлива програма або навіть сам адміністратор спробує пошкодити системний .dll чи шрифт Tahoma.ttf, Windows File Protection миттєво підмінить його чистим оригіналом із схованої папки dllcache.' },
+          { icon: '🔐', title: '8. BitLocker vs EFS та AppLocker', text: 'EFS кладе в сейф окремі листи, а BitLocker замикає в сейф увесь жорсткий диск цілком. А AppLocker працює як фейс-контроль у клубі: запускаються лише підписані програми зі списку.' }
+        ];
+
+        const plainGrid = document.getElementById('plainGrid');
+        plainCards.forEach(item => {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'em-card gloss-btn';
+          btn.innerHTML = `
+            <div class="gloss-head">
+              <span class="font-bold text-sm c-primary">${item.icon} ${item.title}</span>
+              <span class="gloss-arr">▼</span>
+            </div>
+            <p class="gloss-body">${item.text}</p>
+          `;
+          btn.addEventListener('click', () => btn.classList.toggle('open'));
+          plainGrid.appendChild(btn);
+        });
+
+        /* ======================================================================
+           FINAL INTERACTIVE QUIZ (6 QUESTIONS)
+           ====================================================================== */
+        const quizData = [
+          {
+            q: '1. Який компонент системи захисту ОС Windows виконується в режимі ядра (Ntoskrnl.exe) і безпосередньо перевіряє права доступу до обʼєктів?',
+            opts: [
+              'Winlogon (Winlogon.exe)',
+              'Диспетчер звернень — SRM (Security Reference Monitor)',
+              'Менеджер облікових записів — SAM (Samsrv.dll)'
+            ],
+            ok: 1,
+            exp: 'SRM (Ntoskrnl.exe) працює в режимі ядра, перехоплює всі звернення до обʼєктів, перевіряє ACL і генерує події аудиту для LSASS.'
+          },
+          {
+            q: '2. Що станеться, якщо видалити обліковий запис користувача «Олександр», а потім створити нового користувача з точно таким самим іменем «Олександр»?',
+            opts: [
+              'Новий користувач автоматично отримає старий SID і всі попередні права',
+              'Новий користувач отримає зовсім інший унікальний SID, оскільки SID генерується з довгим випадковим числом',
+              'Система Windows забороняє повторно використовувати імена'
+            ],
+            ok: 1,
+            exp: 'SID — унікальний ідентифікатор змінної довжини з випадковим числом; після видалення й повторного створення облікового запису з тим самим іменем SID буде іншим.'
+          },
+          {
+            q: '3. У чому полягає принципова різниця між «Немає DACL (NULL)» та «Порожнім DACL» у дескрипторі захисту Windows?',
+            opts: [
+              'Коли немає DACL (NULL) — усі користувачі мають усі права; коли DACL порожній — права має лише власник обʼєкта',
+              'Порожній DACL відкриває доступ усім, а NULL DACL блокує навіть власника',
+              'Обидва варіанти працюють абсолютно однаково'
+            ],
+            ok: 0,
+            exp: 'Відсутність DACL (NULL) означає повний доступ для всіх користувачів, тоді як порожній DACL (0 записів ACE) залишає права виключно за власником.'
+          },
+          {
+            q: '4. Яка функція Win32 API повертає потік серверного процесу в початковий контекст безпеки після завершення Impersonation?',
+            opts: [
+              'LogonUser',
+              'RevertToSelf',
+              'CreateFile'
+            ],
+            ok: 1,
+            exp: 'Функція RevertToSelf завершує запозичення прав (Impersonation) і повертає потік до власного маркера процесу.'
+          },
+          {
+            q: '5. Звідки технологія Windows File Protection (WFP) насамперед відновлює пошкоджений або змінений системний файл (.sys, .dll, .exe, .ocx, Tahoma.ttf)?',
+            opts: [
+              'Із кешу %systemroot%\\system32\\dllcache (а за його відсутності — з інсталяційного носія Windows або мережі)',
+              'Із кошика робочого столу користувача',
+              'Із гілки реєстру HKLM\\SAM'
+            ],
+            ok: 0,
+            exp: 'WFP захищає системні файли навіть від адміністратора і при зміні миттєво підміняє їх оригінальною копією з %systemroot%\\system32\\dllcache.'
+          },
+          {
+            q: '6. Чим технологія BitLocker принципово відрізняється від EFS (Encrypted File System), і для чого призначено BitLocker To Go?',
+            opts: [
+              'EFS шифрує окремі файли, BitLocker забезпечує суцільне шифрування всього диска NTFS, а BitLocker To Go шифрує знімні носії (NTFS, FAT32, FAT)',
+              'BitLocker працює лише з текстовими файлами .txt, а EFS — лише з USB-флешками',
+              'BitLocker призначений для блокування запуску програм замість AppLocker'
+            ],
+            ok: 0,
+            exp: 'BitLocker шифрує весь диск цілком (вища стійкість при фізичному доступі), на відміну від пофайлового EFS, а BitLocker To Go захищає знімні диски.'
+          }
+        ];
+
+        let qScore = 0, qAnswered = 0, qDone = {};
+        function renderQuiz() {
+          qScore = 0; qAnswered = 0; qDone = {};
+          document.getElementById('quizScore').textContent = 'Бали: 0 / 6';
+          document.getElementById('quizProgress').style.width = '0%';
+          const list = document.getElementById('quizList');
+          list.innerHTML = '';
+
+          quizData.forEach((item, qi) => {
+            const box = document.createElement('div');
+            box.className = 'em-inset p-5 space-y-3';
+            let optsHtml = '';
+            item.opts.forEach((opt, oi) => {
+              optsHtml += `<button type="button" data-q="${qi}" data-o="${oi}" class="quiz-opt">${opt}</button>`;
+            });
+            box.innerHTML = `
+              <div class="font-bold c-primary text-sm sm:text-base">${item.q}</div>
+              <div class="space-y-2">${optsHtml}</div>
+              <div id="qExp${qi}" class="hidden p-3 rounded-lg text-xs leading-relaxed"></div>
+            `;
+            list.appendChild(box);
+          });
+
+          list.querySelectorAll('.quiz-opt').forEach(btn => {
+            btn.addEventListener('click', () => {
+              const qi = parseInt(btn.dataset.q, 10);
+              const oi = parseInt(btn.dataset.o, 10);
+              if (qDone[qi]) return;
+              qDone[qi] = true;
+              qAnswered++;
+
+              const qObj = quizData[qi];
+              const isOk = oi === qObj.ok;
+              if (isOk) qScore++;
+
+              list.querySelectorAll(`.quiz-opt[data-q="${qi}"]`).forEach((sb, idx) => {
+                sb.disabled = true;
+                if (idx === qObj.ok) {
+                  sb.style.background = 'var(--emerald-bg)';
+                  sb.style.borderColor = 'var(--emerald)';
+                  sb.style.color = 'var(--emerald-neon)';
+                  sb.style.fontWeight = '700';
+                } else if (idx === oi && !isOk) {
+                  sb.style.background = 'var(--crimson-bg)';
+                  sb.style.borderColor = 'var(--crimson)';
+                  sb.style.color = 'var(--crimson)';
+                } else {
+                  sb.style.opacity = '0.45';
+                }
+              });
+
+              const exp = document.getElementById(`qExp${qi}`);
+              exp.classList.remove('hidden');
+              exp.className = `p-3 rounded-lg text-xs leading-relaxed ${isOk ? 'b-emerald' : 'b-crimson'}`;
+              exp.innerHTML = `<strong>${isOk ? '✓ Правильно!' : '✗ Не зовсім.'}</strong> ${qObj.exp}`;
+              document.getElementById('quizScore').textContent = `Бали: ${qScore} / 6`;
+              document.getElementById('quizProgress').style.width = `${Math.round((qAnswered / quizData.length) * 100)}%`;
+            });
+          });
+        }
+        document.getElementById('quizReset').addEventListener('click', renderQuiz);
+        renderQuiz();
+
+      } catch (err) {
+        console.error('Lecture 17 init error:', err);
+      }
+    });
+  </script>
+  <!-- Спільний помічник курсу: прогрес, зміст, тест, навігація -->
+  <script src="../../assets/js/lecture-kit.min.js" defer></script>
+</body>
+</html>

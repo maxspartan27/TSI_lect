@@ -1,0 +1,1789 @@
+<!DOCTYPE html>
+<html lang="uk" class="scroll-smooth">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Шифр «Мухомор» — Національні криптографічні стандарти | Лекція №22</title>
+  <!-- seo:start -->
+  <meta name="description" content="Відмова від ГОСТ 28147-89, двошарова архітектура фіналіста конкурсу ХНУРЕ, стандарт ДСТУ 7624:2014 «Калина».">
+  <meta property="og:type" content="article">
+  <meta property="og:title" content="Лекція №22. Національні криптографічні стандарти. Шифр «Мухомор»">
+  <meta property="og:description" content="Відмова від ГОСТ 28147-89, двошарова архітектура фіналіста конкурсу ХНУРЕ, стандарт ДСТУ 7624:2014 «Калина».">
+  <meta property="og:locale" content="uk_UA">
+  <!-- seo:end -->
+  <link rel="icon" href="../../assets/img/icon.svg" type="image/svg+xml">
+  <link rel="preload" href="../../assets/fonts/inter-cyrillic-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="../../assets/fonts/fonts.css">
+  <style>
+    /* Blueprint grid background */
+    body {
+      background-color: #050b18;
+      color: #e2e8f0;
+      background-image:
+        linear-gradient(rgba(56, 189, 248, 0.055) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(56, 189, 248, 0.055) 1px, transparent 1px),
+        linear-gradient(rgba(56, 189, 248, 0.025) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(56, 189, 248, 0.025) 1px, transparent 1px);
+      background-size: 120px 120px, 120px 120px, 24px 24px, 24px 24px;
+      background-position: -1px -1px;
+      overflow-x: hidden;
+    }
+
+    /* Glass Blueprint Card */
+    .bp-card {
+      background: linear-gradient(180deg, rgba(13, 29, 53, 0.85) 0%, rgba(7, 17, 34, 0.92) 100%);
+      border: 1px solid rgba(56, 189, 248, 0.22);
+      box-shadow: 0 10px 30px -10px rgba(0, 0, 0, 0.6), inset 0 1px 0 rgba(56, 189, 248, 0.12);
+      backdrop-filter: blur(8px);
+      transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.28s ease, box-shadow 0.28s ease;
+    }
+    .bp-card:hover {
+      border-color: rgba(56, 189, 248, 0.5);
+      box-shadow: 0 16px 36px -10px rgba(56, 189, 248, 0.15), inset 0 1px 0 rgba(56, 189, 248, 0.25);
+    }
+
+    /* Scroll Reveal */
+    .reveal {
+      opacity: 0;
+      transform: translateY(24px);
+      transition: opacity 0.65s cubic-bezier(0.22, 1, 0.36, 1), transform 0.65s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .reveal.visible {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    /* SVG Blueprint Animations */
+    @keyframes spinSlow {
+      from { transform: rotate(0deg); }
+      to { transform: rotate(360deg); }
+    }
+    @keyframes spinReverse {
+      from { transform: rotate(360deg); }
+      to { transform: rotate(0deg); }
+    }
+    @keyframes dashFlow {
+      to { stroke-dashoffset: -48; }
+    }
+    @keyframes pulseGlow {
+      0%, 100% { opacity: 0.55; filter: drop-shadow(0 0 4px rgba(56, 189, 248, 0.4)); }
+      50% { opacity: 1; filter: drop-shadow(0 0 10px rgba(244, 63, 94, 0.85)); }
+    }
+    @keyframes bitWave {
+      0% { transform: scale(1); }
+      50% { transform: scale(1.12); }
+      100% { transform: scale(1); }
+    }
+
+    .gear-cw {
+      transform-box: fill-box;
+      transform-origin: center;
+      animation: spinSlow 18s linear infinite;
+    }
+    .gear-ccw {
+      transform-box: fill-box;
+      transform-origin: center;
+      animation: spinReverse 13s linear infinite;
+    }
+    .bit-stream {
+      stroke-dasharray: 8 8;
+      animation: dashFlow 1.4s linear infinite;
+    }
+    .bit-stream-slow {
+      stroke-dasharray: 6 10;
+      animation: dashFlow 2.6s linear infinite;
+    }
+    .node-pulse {
+      animation: pulseGlow 2.8s ease-in-out infinite;
+    }
+    .byte-flash {
+      animation: bitWave 0.35s ease;
+    }
+
+    /* Active Navigation Pill */
+    .nav-link.active {
+      color: #38bdf8;
+      background: rgba(56, 189, 248, 0.14);
+      border-color: rgba(56, 189, 248, 0.45);
+    }
+
+    /* Lai-Massey Step Highlight */
+    .lm-node {
+      transition: all 0.35s ease;
+    }
+    .lm-active {
+      filter: drop-shadow(0 0 12px rgba(251, 191, 36, 0.85));
+    }
+    .lm-dim {
+      opacity: 0.32;
+    }
+
+    /* Custom Scrollbar */
+    ::-webkit-scrollbar { width: 8px; height: 8px; }
+    ::-webkit-scrollbar-track { background: #050b18; }
+    ::-webkit-scrollbar-thumb { background: #1e3a5f; border-radius: 999px; }
+    ::-webkit-scrollbar-thumb:hover { background: #38bdf8; }
+  </style>
+  <link rel="stylesheet" href="../../assets/lecture/tw/lecture-22.css">
+  <link rel="stylesheet" href="../../assets/lecture/fx.min.css">
+  <link rel="stylesheet" href="../../assets/lecture/scenes.min.css">
+  <link rel="stylesheet" href="../../assets/lecture/reader.min.css">
+</head>
+<body class="font-sans antialiased selection:bg-bp-cyan/30 selection:text-white">
+
+  <!-- TOP READING PROGRESS BAR -->
+  <div class="fixed top-0 left-0 w-full h-1 z-50 bg-slate-900/80">
+    <div id="readingProgress" class="h-full w-0 bg-gradient-to-r from-bp-cyan via-bp-gold to-bp-rose transition-all duration-100"></div>
+  </div>
+
+  <!-- STICKY NAVIGATION -->
+  <header class="sticky top-1 z-40 mx-auto max-w-7xl px-4 sm:px-6 pt-3">
+    <nav class="bp-card rounded-2xl px-4 py-2.5 flex items-center justify-between gap-3">
+      <a href="#hero" class="flex items-center gap-2.5 shrink-0 group">
+        <span class="w-8 h-8 rounded-lg bg-bp-rose/20 border border-bp-rose/50 flex items-center justify-center text-bp-rose font-mono font-bold text-sm group-hover:scale-105 transition-transform">M</span>
+        <div class="leading-tight">
+          <div class="text-xs font-mono text-bp-cyan uppercase tracking-wider">ТЗІ • Лекція №22</div>
+          <div class="text-sm font-bold text-white">Шифр «Мухомор»</div>
+        </div>
+      </a>
+
+      <div class="hidden lg:flex items-center gap-1.5 text-xs font-medium">
+        <a href="#sec-01" class="nav-link px-3 py-1.5 rounded-xl border border-transparent text-slate-300 hover:text-white transition">01. Передумови</a>
+        <a href="#sec-02" class="nav-link px-3 py-1.5 rounded-xl border border-transparent text-slate-300 hover:text-white transition">02. Алгоритм</a>
+        <a href="#sec-03" class="nav-link px-3 py-1.5 rounded-xl border border-transparent text-slate-300 hover:text-white transition">03. Архітектура</a>
+        <a href="#sec-04" class="nav-link px-3 py-1.5 rounded-xl border border-transparent text-slate-300 hover:text-white transition">04. Оцінка</a>
+        <a href="#sec-glossary" class="nav-link px-3 py-1.5 rounded-xl border border-transparent text-slate-300 hover:text-white transition">Словник</a>
+        <a href="#sec-quiz" class="nav-link px-3 py-1.5 rounded-xl border border-transparent text-slate-300 hover:text-white transition">Квіз</a>
+      </div>
+
+      <div class="flex items-center gap-2">
+        <span class="hidden sm:inline-block text-[11px] font-mono px-2.5 py-1 rounded-lg bg-bp-gold/10 border border-bp-gold/30 text-bp-gold">Микола Пошивак</span>
+        <button id="mobileMenuBtn" class="lg:hidden p-2 rounded-xl border border-bp-cyan/30 text-bp-cyan hover:bg-bp-cyan/10" aria-label="Меню">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16"/></svg>
+        </button>
+      </div>
+    </nav>
+
+    <!-- Mobile Dropdown -->
+    <div id="mobileMenu" class="hidden lg:hidden mt-2 bp-card rounded-2xl p-3 grid grid-cols-2 gap-2 text-xs font-medium">
+      <a href="#sec-01" class="mobile-nav-item px-3 py-2 rounded-xl bg-slate-900/60 text-slate-200 hover:text-bp-cyan">01. Передумови</a>
+      <a href="#sec-02" class="mobile-nav-item px-3 py-2 rounded-xl bg-slate-900/60 text-slate-200 hover:text-bp-cyan">02. Алгоритм</a>
+      <a href="#sec-03" class="mobile-nav-item px-3 py-2 rounded-xl bg-slate-900/60 text-slate-200 hover:text-bp-cyan">03. Архітектура</a>
+      <a href="#sec-04" class="mobile-nav-item px-3 py-2 rounded-xl bg-slate-900/60 text-slate-200 hover:text-bp-cyan">04. Оцінка</a>
+      <a href="#sec-glossary" class="mobile-nav-item px-3 py-2 rounded-xl bg-slate-900/60 text-slate-200 hover:text-bp-cyan">Словник понять</a>
+      <a href="#sec-quiz" class="mobile-nav-item px-3 py-2 rounded-xl bg-slate-900/60 text-slate-200 hover:text-bp-cyan">Міні-квіз (5)</a>
+    </div>
+  </header>
+
+  <main class="max-w-7xl mx-auto px-4 sm:px-6 pb-24">
+
+    <!-- ==================== HERO SECTION ==================== -->
+    <section id="hero" class="pt-10 sm:pt-14 pb-12">
+      <div class="grid lg:grid-cols-12 gap-8 items-center">
+        <!-- Left Text -->
+        <div class="lg:col-span-7 space-y-6">
+          <div class="flex flex-wrap gap-2">
+            <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-mono bg-bp-cyan/10 border border-bp-cyan/40 text-bp-cyan">
+              <span class="w-1.5 h-1.5 rounded-full bg-bp-cyan animate-ping"></span>
+              Дисципліна: Технології захисту інформації
+            </span>
+            <span class="inline-flex items-center px-3 py-1 rounded-full text-xs font-mono bg-bp-gold/10 border border-bp-gold/40 text-bp-gold">
+              Викладач: Микола Пошивак
+            </span>
+            <span class="inline-flex items-center px-3 py-1 rounded-full text-xs font-mono bg-bp-rose/15 border border-bp-rose/40 text-bp-rose">
+              Лекція №22 • Пара №51
+            </span>
+          </div>
+
+          <h1 class="text-3xl sm:text-5xl font-extrabold tracking-tight text-white leading-[1.12]">
+            Національні криптографічні стандарти.
+            <span class="block mt-2 text-transparent bg-clip-text bg-gradient-to-r from-bp-cyan via-bp-gold to-bp-rose">
+              Шифр «Мухомор»
+            </span>
+          </h1>
+
+          <p class="text-slate-300 text-base sm:text-lg leading-relaxed max-w-2xl">
+            Інтерактивний конспект-креслення без води: як Україна відмовлялася від застарілого ГОСТ 28147-89, як влаштована двошарова архітектура фіналіста конкурсу ХНУРЕ та чому стандартом ДСТУ 7624:2014 стала «Калина».
+          </p>
+
+          <!-- Quick Plan Cards -->
+          <div class="grid sm:grid-cols-2 gap-3 pt-2">
+            <a href="#sec-01" class="bp-card rounded-xl p-3.5 flex items-center gap-3 group">
+              <span class="font-mono text-sm font-bold text-bp-cyan bg-bp-cyan/10 border border-bp-cyan/30 px-2.5 py-1 rounded-lg">01</span>
+              <span class="text-sm font-semibold text-slate-100 group-hover:text-bp-cyan transition">Передумови вітчизняних стандартів</span>
+            </a>
+            <a href="#sec-02" class="bp-card rounded-xl p-3.5 flex items-center gap-3 group">
+              <span class="font-mono text-sm font-bold text-bp-gold bg-bp-gold/10 border border-bp-gold/30 px-2.5 py-1 rounded-lg">02</span>
+              <span class="text-sm font-semibold text-slate-100 group-hover:text-bp-gold transition">Алгоритм «Мухомор» та специфікації</span>
+            </a>
+            <a href="#sec-03" class="bp-card rounded-xl p-3.5 flex items-center gap-3 group">
+              <span class="font-mono text-sm font-bold text-bp-rose bg-bp-rose/10 border border-bp-rose/30 px-2.5 py-1 rounded-lg">03</span>
+              <span class="text-sm font-semibold text-slate-100 group-hover:text-bp-rose transition">Архітектура: Лай — Мессі + SDS</span>
+            </a>
+            <a href="#sec-04" class="bp-card rounded-xl p-3.5 flex items-center gap-3 group">
+              <span class="font-mono text-sm font-bold text-bp-emerald bg-bp-emerald/10 border border-bp-emerald/30 px-2.5 py-1 rounded-lg">04</span>
+              <span class="text-sm font-semibold text-slate-100 group-hover:text-bp-emerald transition">Сильні/слабкі сторони та порівняння</span>
+            </a>
+          </div>
+        </div>
+
+        <!-- Right Animated Blueprint SVG: Cryptographic Mukhomor -->
+        <div class="lg:col-span-5">
+          <div class="bp-card rounded-3xl p-4 sm:p-6 relative overflow-hidden">
+            <div class="flex items-center justify-between text-[11px] font-mono text-bp-cyan/70 mb-2">
+              <span>BLUEPRINT // FIG.01-MUKHOMOR</span>
+              <span class="text-bp-gold">GF(2⁸) • LAI-MASSEY</span>
+            </div>
+
+            <svg viewBox="0 0 420 400" class="w-full h-auto" role="img" aria-label="Анімоване технічне креслення шифру Мухомор">
+              <defs>
+                <radialGradient id="capGlow" cx="50%" cy="40%" r="60%">
+                  <stop offset="0%" stop-color="#f43f5e" stop-opacity="0.32" />
+                  <stop offset="70%" stop-color="#38bdf8" stop-opacity="0.12" />
+                  <stop offset="100%" stop-color="#050b18" stop-opacity="0" />
+                </radialGradient>
+                <linearGradient id="stemGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+                  <stop offset="0%" stop-color="#38bdf8" stop-opacity="0.25" />
+                  <stop offset="100%" stop-color="#fbbf24" stop-opacity="0.08" />
+                </linearGradient>
+              </defs>
+
+              <!-- Blueprint Coordinate Axes & Reticles -->
+              <circle cx="210" cy="195" r="168" fill="none" stroke="#38bdf8" stroke-opacity="0.16" stroke-dasharray="4 6" />
+              <circle cx="210" cy="195" r="138" fill="none" stroke="#38bdf8" stroke-opacity="0.1" />
+              <line x1="20" y1="195" x2="400" y2="195" stroke="#38bdf8" stroke-opacity="0.16" stroke-dasharray="3 5" />
+              <line x1="210" y1="15" x2="210" y2="385" stroke="#38bdf8" stroke-opacity="0.16" stroke-dasharray="3 5" />
+
+              <!-- Dimension Lines -->
+              <g stroke="#fbbf24" stroke-opacity="0.5" stroke-width="1">
+                <line x1="56" y1="36" x2="364" y2="36" />
+                <line x1="56" y1="30" x2="56" y2="42" />
+                <line x1="364" y1="30" x2="364" y2="42" />
+              </g>
+              <text x="210" y="29" text-anchor="middle" fill="#fbbf24" font-family="JetBrains Mono" font-size="10">BLOCK: 128 / 256 / 512 BIT</text>
+
+              <!-- Stem (Data Bus) -->
+              <path d="M175 198 C178 250, 162 308, 156 346 C154 360, 266 360, 264 346 C258 308, 242 250, 245 198 Z"
+                    fill="url(#stemGrad)" stroke="#38bdf8" stroke-width="1.6" />
+
+              <!-- Animated Bit Streams inside Stem -->
+              <line x1="192" y1="348" x2="192" y2="196" stroke="#38bdf8" stroke-width="2" class="bit-stream" />
+              <line x1="210" y1="352" x2="210" y2="196" stroke="#fbbf24" stroke-width="2.2" class="bit-stream" />
+              <line x1="228" y1="348" x2="228" y2="196" stroke="#f43f5e" stroke-width="2" class="bit-stream" />
+
+              <!-- Stem Ring (Orthomorphism π) -->
+              <ellipse cx="210" cy="242" rx="44" ry="12" fill="#0a1628" stroke="#fbbf24" stroke-width="1.6" />
+              <text x="210" y="246" text-anchor="middle" fill="#fbbf24" font-family="JetBrains Mono" font-size="10" font-weight="700">π(L) ORTHO</text>
+
+              <!-- Mushroom Cap Outline -->
+              <path d="M56 196 C56 96, 128 54, 210 54 C292 54, 364 96, 364 196 Z"
+                    fill="url(#capGlow)" stroke="#38bdf8" stroke-width="2.2" />
+              <!-- Cap Gill Ellipse -->
+              <ellipse cx="210" cy="196" rx="154" ry="22" fill="#071326" stroke="#38bdf8" stroke-width="1.5" />
+              <!-- Gill Lines -->
+              <g stroke="#38bdf8" stroke-opacity="0.35" stroke-width="1">
+                <line x1="90" y1="196" x2="178" y2="196" />
+                <line x1="242" y1="196" x2="330" y2="196" />
+                <line x1="125" y1="208" x2="185" y2="198" />
+                <line x1="295" y1="208" x2="235" y2="198" />
+              </g>
+
+              <!-- Rotating Cryptographic Gears inside Cap -->
+              <!-- Main Center Gear (Gold) -->
+              <g class="gear-cw" stroke="#fbbf24" fill="none">
+                <circle cx="210" cy="128" r="32" stroke-width="2" />
+                <circle cx="210" cy="128" r="22" stroke-width="1.2" stroke-dasharray="4 3" />
+                <circle cx="210" cy="128" r="8" fill="#fbbf24" fill-opacity="0.25" stroke-width="1.5" />
+                <!-- Gear teeth -->
+                <g stroke-width="4" stroke-linecap="round">
+                  <line x1="210" y1="90" x2="210" y2="95" />
+                  <line x1="210" y1="161" x2="210" y2="166" />
+                  <line x1="172" y1="128" x2="177" y2="128" />
+                  <line x1="243" y1="128" x2="248" y2="128" />
+                  <line x1="183" y1="101" x2="187" y2="105" />
+                  <line x1="233" y1="151" x2="237" y2="155" />
+                  <line x1="237" y1="101" x2="233" y2="105" />
+                  <line x1="187" y1="151" x2="183" y2="155" />
+                </g>
+              </g>
+
+              <!-- Left Gear (Cyan) -->
+              <g class="gear-ccw" stroke="#38bdf8" fill="none">
+                <circle cx="145" cy="148" r="22" stroke-width="1.8" />
+                <circle cx="145" cy="148" r="8" stroke-width="1.2" />
+                <g stroke-width="3.5" stroke-linecap="round">
+                  <line x1="145" y1="121" x2="145" y2="126" />
+                  <line x1="145" y1="170" x2="145" y2="175" />
+                  <line x1="118" y1="148" x2="123" y2="148" />
+                  <line x1="167" y1="148" x2="172" y2="148" />
+                  <line x1="126" y1="129" x2="130" y2="133" />
+                  <line x1="160" y1="163" x2="164" y2="167" />
+                </g>
+              </g>
+
+              <!-- Right Gear (Rose) -->
+              <g class="gear-ccw" stroke="#f43f5e" fill="none">
+                <circle cx="275" cy="148" r="22" stroke-width="1.8" />
+                <circle cx="275" cy="148" r="8" stroke-width="1.2" />
+                <g stroke-width="3.5" stroke-linecap="round">
+                  <line x1="275" y1="121" x2="275" y2="126" />
+                  <line x1="275" y1="170" x2="275" y2="175" />
+                  <line x1="248" y1="148" x2="253" y2="148" />
+                  <line x1="297" y1="148" x2="302" y2="148" />
+                  <line x1="256" y1="129" x2="260" y2="133" />
+                  <line x1="290" y1="163" x2="294" y2="167" />
+                </g>
+              </g>
+
+              <!-- Mukhomor Spots as Pulsing S-Box Nodes -->
+              <g class="node-pulse">
+                <circle cx="110" cy="122" r="7" fill="#f43f5e" fill-opacity="0.35" stroke="#f43f5e" stroke-width="1.5" />
+                <circle cx="172" cy="84" r="6" fill="#f43f5e" fill-opacity="0.35" stroke="#f43f5e" stroke-width="1.5" />
+                <circle cx="252" cy="84" r="6" fill="#f43f5e" fill-opacity="0.35" stroke="#f43f5e" stroke-width="1.5" />
+                <circle cx="310" cy="122" r="7" fill="#f43f5e" fill-opacity="0.35" stroke="#f43f5e" stroke-width="1.5" />
+              </g>
+
+              <!-- Callout Labels -->
+              <g font-family="JetBrains Mono" font-size="9.5" fill="#94a3b8">
+                <line x1="110" y1="122" x2="48" y2="96" stroke="#f43f5e" stroke-width="1" stroke-dasharray="2 2" />
+                <text x="16" y="92" fill="#f43f5e">S-BOX 8×8</text>
+
+                <line x1="310" y1="122" x2="365" y2="96" stroke="#38bdf8" stroke-width="1" stroke-dasharray="2 2" />
+                <text x="342" y="92" fill="#38bdf8">MDS-CORE</text>
+
+                <text x="210" y="380" text-anchor="middle" fill="#38bdf8" font-size="10">L ⊕ R ➔ F(L⊕R, Kᵢ) ➔ SDS</text>
+              </g>
+            </svg>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== SECTION 01: PREREQUISITES ==================== -->
+    <section id="sec-01" class="pt-14 space-y-8 reveal">
+      <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4 border-b border-bp-cyan/20 pb-4">
+        <div>
+          <span class="font-mono text-xs uppercase tracking-widest text-bp-cyan">Розділ 01</span>
+          <h2 class="text-2xl sm:text-3xl font-extrabold text-white mt-1">Передумови створення вітчизняних криптоалгоритмів</h2>
+        </div>
+        <span class="font-mono text-xs text-slate-400">ГОСТ 28147-89 ➔ ДСТУ нового покоління</span>
+      </div>
+
+      <p class="text-slate-300 leading-relaxed max-w-4xl">
+        Після здобуття незалежності основним симетричним стандартом в Україні тривалий час залишався міждержавний <strong class="text-white">ГОСТ 28147-89</strong> (гармонізований як <span class="font-mono text-bp-cyan">ДСТУ ГОСТ 28147:2009</span>). У середині 2000-х років перед науковою школою та державою постала гостра потреба у власних стандартах нового покоління через чотири об'єктивні чинники:
+      </p>
+
+      <!-- 4 Factor Cards with clickable "Простою мовою" -->
+      <div class="grid md:grid-cols-2 gap-5">
+        <!-- Factor 1 -->
+        <div class="bp-card rounded-2xl p-6 flex flex-col justify-between gap-4">
+          <div class="space-y-3">
+            <div class="flex items-center justify-between">
+              <span class="font-mono text-xs px-2.5 py-1 rounded-md bg-bp-rose/15 text-bp-rose border border-bp-rose/30">Чинник 01 • Старіння</span>
+              <span class="font-mono text-xs text-slate-400">64-бітний блок</span>
+            </div>
+            <h3 class="text-lg font-bold text-white">Технічне та моральне старіння ГОСТ 28147-89</h3>
+            <ul class="text-sm text-slate-300 space-y-2 list-disc list-inside marker:text-bp-rose">
+              <li><strong class="text-white">Малий блок (64 біти):</strong> атака <span class="font-mono text-bp-rose">Sweet32</span> (парадокс днів народження) створює ризик колізій шифротексту вже після кількох ГБ на одному ключі.</li>
+              <li><strong class="text-white">Низька програмна швидкість:</strong> орієнтація на мікросхеми 1980-х і 4-бітні напівбайти програє на 32/64-бітних CPU.</li>
+              <li><strong class="text-white">Нефіксовані S-блоки:</strong> відсутність жорсткої стандартизації таблиць замін та ризик слабких ключів.</li>
+            </ul>
+          </div>
+          <button type="button" class="plain-toggle w-full text-left rounded-xl bg-bp-cyan/10 hover:bg-bp-cyan/15 border border-bp-cyan/30 px-4 py-2.5 transition">
+            <div class="flex items-center justify-between text-xs font-mono text-bp-cyan font-semibold">
+              <span>💡 Простою мовою: що таке Sweet32?</span>
+              <span class="toggle-icon transition-transform">▼</span>
+            </div>
+            <p class="plain-content hidden mt-2 text-xs text-slate-300 leading-relaxed">
+              Якщо у кімнаті 23 людини, шанс збігу днів народження вже 50%. Так само у 64-бітного шифру: після ~32 ГБ трафіку на одному ключі блоки починають повторюватися, і зловмисник може витягти приховані дані (наприклад, cookie-файли).
+            </p>
+          </button>
+        </div>
+
+        <!-- Factor 2 -->
+        <div class="bp-card rounded-2xl p-6 flex flex-col justify-between gap-4">
+          <div class="space-y-3">
+            <div class="flex items-center justify-between">
+              <span class="font-mono text-xs px-2.5 py-1 rounded-md bg-bp-cyan/15 text-bp-cyan border border-bp-cyan/30">Чинник 02 • Світ</span>
+              <span class="font-mono text-xs text-slate-400">NIST AES (2001)</span>
+            </div>
+            <h3 class="text-lg font-bold text-white">Зміна світової криптографічної парадигми</h3>
+            <p class="text-sm text-slate-300 leading-relaxed">
+              Після конкурсу NIST та затвердження американського стандарту <strong class="text-white">AES (2001)</strong> світовим мінімумом став розмір блоку <span class="font-mono text-bp-cyan font-semibold">128 біт</span> і підтримка ключів <span class="font-mono text-bp-gold font-semibold">128–256 біт</span> (для перспективних систем — до <span class="font-mono text-bp-gold font-semibold">512 біт</span>).
+            </p>
+          </div>
+          <button type="button" class="plain-toggle w-full text-left rounded-xl bg-bp-cyan/10 hover:bg-bp-cyan/15 border border-bp-cyan/30 px-4 py-2.5 transition">
+            <div class="flex items-center justify-between text-xs font-mono text-bp-cyan font-semibold">
+              <span>💡 Простою мовою: навіщо більший блок?</span>
+              <span class="toggle-icon transition-transform">▼</span>
+            </div>
+            <p class="plain-content hidden mt-2 text-xs text-slate-300 leading-relaxed">
+              Перехід з 64 на 128 біт не просто «подвоює» простір блоків — він збільшує його у 2⁶⁴ разів. Це робить колізії практично неможливими навіть при передачі ексабайтів трафіку.
+            </p>
+          </button>
+        </div>
+
+        <!-- Factor 3 -->
+        <div class="bp-card rounded-2xl p-6 flex flex-col justify-between gap-4">
+          <div class="space-y-3">
+            <div class="flex items-center justify-between">
+              <span class="font-mono text-xs px-2.5 py-1 rounded-md bg-bp-gold/15 text-bp-gold border border-bp-gold/30">Чинник 03 • Держава</span>
+              <span class="font-mono text-xs text-slate-400">НБУ • Оборона</span>
+            </div>
+            <h3 class="text-lg font-bold text-white">Криптографічний суверенітет держави</h3>
+            <p class="text-sm text-slate-300 leading-relaxed">
+              Для захисту державних інформаційних ресурсів, банківської системи (НБУ), електронного документообігу та оборонного сектору критично мати алгоритми власної розробки. Це виключає ризик <strong class="text-white">іноземних бекдорів</strong> та експортно-ліцензійних обмежень.
+            </p>
+          </div>
+          <button type="button" class="plain-toggle w-full text-left rounded-xl bg-bp-cyan/10 hover:bg-bp-cyan/15 border border-bp-cyan/30 px-4 py-2.5 transition">
+            <div class="flex items-center justify-between text-xs font-mono text-bp-cyan font-semibold">
+              <span>💡 Простою мовою: що таке криптосуверенітет?</span>
+              <span class="toggle-icon transition-transform">▼</span>
+            </div>
+            <p class="plain-content hidden mt-2 text-xs text-slate-300 leading-relaxed">
+              Це як мати власні замки на сейфі держбюджету, креслення яких перевірили твої інженери — ніхто за кордоном не може мати «запасний майстер-ключ» або заборонити користуватися замком.
+            </p>
+          </button>
+        </div>
+
+        <!-- Factor 4 -->
+        <div class="bp-card rounded-2xl p-6 flex flex-col justify-between gap-4">
+          <div class="space-y-3">
+            <div class="flex items-center justify-between">
+              <span class="font-mono text-xs px-2.5 py-1 rounded-md bg-bp-emerald/15 text-bp-emerald border border-bp-emerald/30">Чинник 04 • Майбутнє</span>
+              <span class="font-mono text-xs text-slate-400">2ⁿ ➔ 2ⁿ/²</span>
+            </div>
+            <h3 class="text-lg font-bold text-white">Підготовка до постквантової епохи</h3>
+            <p class="text-sm text-slate-300 leading-relaxed">
+              Квантовий <strong class="text-white">алгоритм Гровера</strong> скорочує складність повного перебору ключа вдвічі — з <span class="font-mono text-bp-cyan">2ⁿ</span> до <span class="font-mono text-bp-rose">2ⁿ/²</span>. Щоб гарантувати стійкість на 20–30 років уперед, потрібні ключі довжиною <strong class="text-white">256 та 512 біт</strong>.
+            </p>
+          </div>
+          <button type="button" class="plain-toggle w-full text-left rounded-xl bg-bp-cyan/10 hover:bg-bp-cyan/15 border border-bp-cyan/30 px-4 py-2.5 transition">
+            <div class="flex items-center justify-between text-xs font-mono text-bp-cyan font-semibold">
+              <span>💡 Простою мовою: як б'є алгоритм Гровера?</span>
+              <span class="toggle-icon transition-transform">▼</span>
+            </div>
+            <p class="plain-content hidden mt-2 text-xs text-slate-300 leading-relaxed">
+              Квантовий комп'ютер перетворює 128-бітний ключ на 64-бітний за реальною складністю (вже небезпечно!). А от 256-бітний ключ після Гровера дає 128 біт стійкості, а 512-бітний — цілих 256 біт!
+            </p>
+          </button>
+        </div>
+      </div>
+
+      <!-- INTERACTIVE FEATURE #1: CRYPTO STRENGTH SIMULATOR -->
+      <div class="bp-card rounded-3xl p-6 sm:p-8 border-bp-gold/35">
+        <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-6">
+          <div>
+            <span class="font-mono text-xs uppercase tracking-wider text-bp-gold">Інтерактив №1 • Симулятор криптостійкості</span>
+            <h3 class="text-xl font-bold text-white mt-1">Sweet32 vs Алгоритм Гровера</h3>
+          </div>
+          <div id="simTabs" class="flex flex-wrap gap-2">
+            <button data-cfg="gost" class="sim-btn px-3.5 py-2 rounded-xl text-xs font-mono font-semibold border border-bp-rose/50 bg-bp-rose/20 text-white transition">ГОСТ (64 / 256)</button>
+            <button data-cfg="m128" class="sim-btn px-3.5 py-2 rounded-xl text-xs font-mono font-semibold border border-slate-700 bg-slate-900/70 text-slate-300 hover:border-bp-cyan transition">Мухомор-128</button>
+            <button data-cfg="m256" class="sim-btn px-3.5 py-2 rounded-xl text-xs font-mono font-semibold border border-slate-700 bg-slate-900/70 text-slate-300 hover:border-bp-cyan transition">Мухомор-256</button>
+            <button data-cfg="m512" class="sim-btn px-3.5 py-2 rounded-xl text-xs font-mono font-semibold border border-slate-700 bg-slate-900/70 text-slate-300 hover:border-bp-cyan transition">Мухомор-512</button>
+          </div>
+        </div>
+
+        <div class="grid md:grid-cols-3 gap-5">
+          <!-- Metric 1: Sweet32 -->
+          <div class="rounded-2xl bg-slate-950/70 border border-slate-800 p-4 space-y-3">
+            <div class="flex items-center justify-between text-xs font-mono text-slate-400">
+              <span>Поріг колізій Sweet32</span>
+              <span id="simBlockBadge" class="text-bp-rose font-bold">Блок 64 біт</span>
+            </div>
+            <div id="simSweetVal" class="text-xl font-mono font-bold text-bp-rose">~32 ГБ даних</div>
+            <div class="w-full h-2.5 bg-slate-900 rounded-full overflow-hidden">
+              <div id="simSweetBar" class="h-full bg-bp-rose transition-all duration-500 rounded-full" style="width: 12%"></div>
+            </div>
+            <p id="simSweetDesc" class="text-xs text-slate-400">Критичний ризик у швидкісних каналах зв'язку на одному ключі.</p>
+          </div>
+
+          <!-- Metric 2: Classical -->
+          <div class="rounded-2xl bg-slate-950/70 border border-slate-800 p-4 space-y-3">
+            <div class="flex items-center justify-between text-xs font-mono text-slate-400">
+              <span>Класичний перебір</span>
+              <span class="text-bp-cyan font-bold">2ⁿ операцій</span>
+            </div>
+            <div id="simClassVal" class="text-xl font-mono font-bold text-bp-cyan">2²⁵⁶</div>
+            <div class="w-full h-2.5 bg-slate-900 rounded-full overflow-hidden">
+              <div id="simClassBar" class="h-full bg-bp-cyan transition-all duration-500 rounded-full" style="width: 75%"></div>
+            </div>
+            <p id="simClassDesc" class="text-xs text-slate-400">Довгий ключ, але нефіксовані S-блоки та 64-бітний блок знижують реальну довіру.</p>
+          </div>
+
+          <!-- Metric 3: Grover -->
+          <div class="rounded-2xl bg-slate-950/70 border border-slate-800 p-4 space-y-3">
+            <div class="flex items-center justify-between text-xs font-mono text-slate-400">
+              <span>Постквантово (Гровер)</span>
+              <span class="text-bp-gold font-bold">2ⁿ/² операцій</span>
+            </div>
+            <div id="simGroverVal" class="text-xl font-mono font-bold text-bp-gold">2¹²⁸ (ключ)</div>
+            <div class="w-full h-2.5 bg-slate-900 rounded-full overflow-hidden">
+              <div id="simGroverBar" class="h-full bg-bp-gold transition-all duration-500 rounded-full" style="width: 55%"></div>
+            </div>
+            <p id="simGroverDesc" class="text-xs text-slate-400">Навіть із 256-бітним ключем 64-бітний блок залишається вразливим.</p>
+          </div>
+        </div>
+
+        <div id="simVerdict" class="mt-5 rounded-xl px-4 py-3 border border-bp-rose/40 bg-bp-rose/10 text-sm text-rose-200 flex items-center gap-3">
+          <span class="text-lg">⚠️</span>
+          <span><strong>Вердикт:</strong> ГОСТ 28147-89 застарів — занадто малий блок даних (Sweet32) і повільна програмна реалізація.</span>
+        </div>
+      </div>
+
+      <!-- UKRAINIAN CRYPTO CONTEST (2007-2010) -->
+      <div class="bp-card rounded-2xl p-6">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-5">
+          <div>
+            <span class="font-mono text-xs text-bp-cyan uppercase">2007–2010 рр. • Держспецзв'язку України</span>
+            <h3 class="text-lg font-bold text-white">Український національний криптографічний конкурс БСШ</h3>
+          </div>
+          <span class="text-xs font-mono text-slate-400">5 провідних кандидатів</span>
+        </div>
+        <div class="grid sm:grid-cols-2 lg:grid-cols-5 gap-3">
+          <div class="rounded-xl p-3.5 bg-bp-emerald/10 border border-bp-emerald/45">
+            <div class="text-[11px] font-mono text-bp-emerald font-bold uppercase">Переможець</div>
+            <div class="text-base font-bold text-white mt-0.5">«Калина»</div>
+            <div class="text-xs text-slate-300 mt-1">Затверджена як стандарт <span class="font-mono text-bp-emerald">ДСТУ 7624:2014</span>.</div>
+          </div>
+          <div class="rounded-xl p-3.5 bg-bp-rose/15 border border-bp-rose/50 shadow-lg shadow-bp-rose/10">
+            <div class="text-[11px] font-mono text-bp-rose font-bold uppercase">Головний фіналіст</div>
+            <div class="text-base font-bold text-white mt-0.5">«Мухомор»</div>
+            <div class="text-xs text-slate-200 mt-1">Визначне досягнення школи ХНУРЕ, тема нашої лекції.</div>
+          </div>
+          <div class="rounded-xl p-3.5 bg-slate-900/70 border border-slate-700/70">
+            <div class="text-[11px] font-mono text-slate-400 uppercase">Кандидат</div>
+            <div class="text-base font-bold text-slate-200 mt-0.5">«Лабіринт»</div>
+            <div class="text-xs text-slate-400 mt-1">Оригінальна українська розробка блокового шифру.</div>
+          </div>
+          <div class="rounded-xl p-3.5 bg-slate-900/70 border border-slate-700/70">
+            <div class="text-[11px] font-mono text-slate-400 uppercase">Кандидат</div>
+            <div class="text-base font-bold text-slate-200 mt-0.5">ADE</div>
+            <div class="text-xs text-slate-400 mt-1">Альтернативний блоковий алгоритм конкурсу.</div>
+          </div>
+          <div class="rounded-xl p-3.5 bg-slate-900/70 border border-slate-700/70">
+            <div class="text-[11px] font-mono text-slate-400 uppercase">Кандидат</div>
+            <div class="text-base font-bold text-slate-200 mt-0.5">RSB-32</div>
+            <div class="text-xs text-slate-400 mt-1">Вітчизняний проєкт симетричного шифрування.</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== SECTION 02: ALGORITHM MUKHOMOR ==================== -->
+    <section id="sec-02" class="pt-16 space-y-8 reveal">
+      <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4 border-b border-bp-gold/25 pb-4">
+        <div>
+          <span class="font-mono text-xs uppercase tracking-widest text-bp-gold">Розділ 02</span>
+          <h2 class="text-2xl sm:text-3xl font-extrabold text-white mt-1">Алгоритм «Мухомор»: походження та специфікації</h2>
+        </div>
+        <span class="font-mono text-xs text-slate-400">2007 рік • Харківська школа криптографії</span>
+      </div>
+
+      <!-- Authors & Scientific Genealogy -->
+      <div class="grid lg:grid-cols-12 gap-6">
+        <div class="lg:col-span-5 bp-card rounded-2xl p-6 space-y-4">
+          <div class="text-xs font-mono text-bp-gold uppercase">Колектив розробників</div>
+          <h3 class="text-lg font-bold text-white">ХНУРЕ та Інститут інформаційних технологій</h3>
+          <p class="text-sm text-slate-300 leading-relaxed">
+            Перспективний блоковий симетричний алгоритм, створений у 2007 році спеціально для національного конкурсу під керівництвом провідних українських науковців:
+          </p>
+          <div class="grid grid-cols-2 gap-2.5 pt-1 font-mono text-xs">
+            <div class="rounded-xl bg-slate-950/70 border border-bp-cyan/25 px-3 py-2 text-slate-100">І. Д. Горбенко</div>
+            <div class="rounded-xl bg-slate-950/70 border border-bp-cyan/25 px-3 py-2 text-slate-100">М. Ф. Бондаренко</div>
+            <div class="rounded-xl bg-slate-950/70 border border-bp-cyan/25 px-3 py-2 text-slate-100">В. І. Долгов</div>
+            <div class="rounded-xl bg-slate-950/70 border border-bp-cyan/25 px-3 py-2 text-slate-100">Р. В. Олійников</div>
+          </div>
+        </div>
+
+        <!-- Visual Genealogy Scheme -->
+        <div class="lg:col-span-7 bp-card rounded-2xl p-6 flex flex-col justify-between">
+          <div class="text-xs font-mono text-bp-cyan uppercase mb-3">Науково-методологічне підґрунтя</div>
+          <div class="grid sm:grid-cols-2 gap-4 items-stretch">
+            <div class="rounded-xl bg-slate-950/80 border border-bp-cyan/30 p-4 space-y-2">
+              <div class="text-xs font-mono text-bp-cyan font-bold">ВЕРХНІЙ РІВЕНЬ</div>
+              <div class="text-base font-bold text-white">Схема Лая — Мессі</div>
+              <p class="text-xs text-slate-300 leading-relaxed">
+                Узагальнена та вдосконалена у швейцарському шифрі <strong class="text-white">FOX (IDEA NXT)</strong> криптографів Паскаля Жюно та Сержа Водене.
+              </p>
+            </div>
+            <div class="rounded-xl bg-slate-950/80 border border-bp-gold/30 p-4 space-y-2">
+              <div class="text-xs font-mono text-bp-gold font-bold">ВНУТРІШНЄ ЯДРО</div>
+              <div class="text-base font-bold text-white">SP-перетворення у GF(2⁸)</div>
+              <p class="text-xs text-slate-300 leading-relaxed">
+                Підстановки та лінійне матричне змішування, що поєднують найкращі властивості <strong class="text-white">IDEA NXT</strong> та <strong class="text-white">Rijndael (AES)</strong>.
+              </p>
+            </div>
+          </div>
+          <div class="mt-4 flex items-center justify-center gap-3 text-xs font-mono">
+            <span class="px-3 py-1 rounded-full bg-bp-cyan/15 text-bp-cyan border border-bp-cyan/30">FOX / IDEA NXT</span>
+            <span class="text-slate-400">+</span>
+            <span class="px-3 py-1 rounded-full bg-bp-gold/15 text-bp-gold border border-bp-gold/30">Rijndael (AES)</span>
+            <span class="text-slate-400">➔</span>
+            <span class="px-3 py-1 rounded-full bg-bp-rose/20 text-bp-rose border border-bp-rose/50 font-bold">Шифр «Мухомор»</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- INTERACTIVE MODIFICATION SWITCHER -->
+      <div class="bp-card rounded-3xl p-6 sm:p-8">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
+          <div>
+            <span class="font-mono text-xs text-bp-cyan uppercase">Масштабоване сімейство БСШ</span>
+            <h3 class="text-xl font-bold text-white mt-0.5">Базові специфікації модифікацій</h3>
+          </div>
+          <div class="inline-flex rounded-xl bg-slate-950/80 p-1 border border-slate-800">
+            <button data-mod="128" class="mod-btn px-4 py-2 rounded-lg text-xs font-mono font-bold bg-bp-cyan text-slate-950 transition">Мухомор-128</button>
+            <button data-mod="256" class="mod-btn px-4 py-2 rounded-lg text-xs font-mono font-bold text-slate-300 hover:text-white transition">Мухомор-256</button>
+            <button data-mod="512" class="mod-btn px-4 py-2 rounded-lg text-xs font-mono font-bold text-slate-300 hover:text-white transition">Мухомор-512</button>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 lg:grid-cols-5 gap-4">
+          <div class="rounded-2xl bg-slate-950/75 border border-slate-800 p-4">
+            <div class="text-xs font-mono text-slate-400">Розмір блоку</div>
+            <div id="specBlock" class="text-2xl font-mono font-bold text-bp-cyan mt-1">128 біт</div>
+          </div>
+          <div class="rounded-2xl bg-slate-950/75 border border-slate-800 p-4">
+            <div class="text-xs font-mono text-slate-400">Довжина ключа</div>
+            <div id="specKey" class="text-2xl font-mono font-bold text-bp-gold mt-1">128 / 256</div>
+            <div class="text-[11px] text-slate-400 mt-0.5">до 2× від блоку</div>
+          </div>
+          <div class="rounded-2xl bg-slate-950/75 border border-slate-800 p-4">
+            <div class="text-xs font-mono text-slate-400">Кількість раундів</div>
+            <div id="specRounds" class="text-2xl font-mono font-bold text-bp-rose mt-1">12 раундів</div>
+          </div>
+          <div class="rounded-2xl bg-slate-950/75 border border-slate-800 p-4">
+            <div class="text-xs font-mono text-slate-400">Половини L та R</div>
+            <div id="specHalves" class="text-2xl font-mono font-bold text-white mt-1">по 64 біти</div>
+          </div>
+          <div class="col-span-2 lg:col-span-1 rounded-2xl bg-slate-950/75 border border-slate-800 p-4">
+            <div class="text-xs font-mono text-slate-400">Циклова функція</div>
+            <div id="specFunc" class="text-2xl font-mono font-bold text-bp-emerald mt-1">f₆₄</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== SECTION 03: ARCHITECTURE ==================== -->
+    <section id="sec-03" class="pt-16 space-y-10 reveal">
+      <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4 border-b border-bp-rose/30 pb-4">
+        <div>
+          <span class="font-mono text-xs uppercase tracking-widest text-bp-rose">Розділ 03</span>
+          <h2 class="text-2xl sm:text-3xl font-extrabold text-white mt-1">Дворівнева архітектура шифру «Мухомор»</h2>
+        </div>
+        <span class="font-mono text-xs text-slate-400">Лай — Мессі (Зовні) + SDS / SPN (Всередині)</span>
+      </div>
+
+      <!-- INTERACTIVE FEATURE #2: LIVE LAI-MASSEY VISUALIZER -->
+      <div class="bp-card rounded-3xl p-6 sm:p-8 border-bp-cyan/35">
+        <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4 mb-6">
+          <div>
+            <span class="font-mono text-xs uppercase tracking-wider text-bp-cyan">Інтерактив №2 • Зовнішній каркас</span>
+            <h3 class="text-xl font-bold text-white mt-1">Живий візуалізатор раунду Лая — Мессі</h3>
+            <p class="text-xs text-slate-400 mt-1">На відміну від мережі Фейстеля, у кожному раунді змінюються ОБИДВІ половини блоку одночасно.</p>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-2">
+            <button id="lmPrev" class="px-3.5 py-2 rounded-xl text-xs font-mono font-semibold bg-slate-900 border border-slate-700 text-slate-200 hover:border-bp-cyan transition">← Назад</button>
+            <button id="lmNext" class="px-3.5 py-2 rounded-xl text-xs font-mono font-semibold bg-bp-cyan text-slate-950 hover:bg-sky-300 transition">Наступний крок →</button>
+            <button id="lmAuto" class="px-3.5 py-2 rounded-xl text-xs font-mono font-semibold bg-bp-gold/15 border border-bp-gold/40 text-bp-gold hover:bg-bp-gold/25 transition">▶ Авто-анімація</button>
+          </div>
+        </div>
+
+        <div class="grid lg:grid-cols-12 gap-6 items-center">
+          <!-- Interactive SVG Diagram -->
+          <div class="lg:col-span-7 rounded-2xl bg-slate-950/85 border border-bp-cyan/20 p-4">
+            <svg viewBox="0 0 540 360" class="w-full h-auto" role="img" aria-label="Схема одного раунду Лая-Мессі">
+              <!-- Step 1: L and R inputs -->
+              <g id="lmStep1" class="lm-node">
+                <rect x="45" y="16" width="130" height="44" rx="10" fill="#0d1d35" stroke="#38bdf8" stroke-width="2" />
+                <text x="110" y="36" text-anchor="middle" fill="#38bdf8" font-family="JetBrains Mono" font-size="13" font-weight="700">Lᵢ (ліва)</text>
+                <text x="110" y="52" text-anchor="middle" fill="#94a3b8" font-family="JetBrains Mono" font-size="10">0xA5 (10100101)</text>
+
+                <rect x="365" y="16" width="130" height="44" rx="10" fill="#0d1d35" stroke="#38bdf8" stroke-width="2" />
+                <text x="430" y="36" text-anchor="middle" fill="#38bdf8" font-family="JetBrains Mono" font-size="13" font-weight="700">Rᵢ (права)</text>
+                <text x="430" y="52" text-anchor="middle" fill="#94a3b8" font-family="JetBrains Mono" font-size="10">0x3C (00111100)</text>
+              </g>
+
+              <!-- Vertical rails -->
+              <line x1="110" y1="60" x2="110" y2="215" stroke="#38bdf8" stroke-width="2" stroke-opacity="0.55" />
+              <line x1="430" y1="60" x2="430" y2="215" stroke="#38bdf8" stroke-width="2" stroke-opacity="0.55" />
+
+              <!-- Step 2: L XOR R -->
+              <g id="lmStep2" class="lm-node">
+                <line x1="110" y1="92" x2="252" y2="92" stroke="#38bdf8" stroke-width="2" class="bit-stream" />
+                <line x1="430" y1="92" x2="288" y2="92" stroke="#38bdf8" stroke-width="2" class="bit-stream" />
+                <circle cx="270" cy="92" r="18" fill="#0a1628" stroke="#fbbf24" stroke-width="2.2" />
+                <text x="270" y="97" text-anchor="middle" fill="#fbbf24" font-family="JetBrains Mono" font-size="18" font-weight="700">⊕</text>
+                <text x="270" y="70" text-anchor="middle" fill="#fbbf24" font-family="JetBrains Mono" font-size="10">Lᵢ ⊕ Rᵢ = 0x99</text>
+              </g>
+
+              <!-- Step 3: Function F -->
+              <g id="lmStep3" class="lm-node">
+                <line x1="270" y1="110" x2="270" y2="136" stroke="#fbbf24" stroke-width="2" class="bit-stream" />
+                <rect x="195" y="136" width="150" height="50" rx="12" fill="#1e1025" stroke="#f43f5e" stroke-width="2.2" />
+                <text x="270" y="158" text-anchor="middle" fill="#f43f5e" font-family="JetBrains Mono" font-size="13" font-weight="700">F(L⊕R, Kᵢ)</text>
+                <text x="270" y="175" text-anchor="middle" fill="#fda4af" font-family="JetBrains Mono" font-size="10">SDS-ядро ➔ 0x5E</text>
+                <!-- Key arrow -->
+                <line x1="395" y1="161" x2="345" y2="161" stroke="#fbbf24" stroke-width="1.8" stroke-dasharray="4 3" />
+                <text x="403" y="165" fill="#fbbf24" font-family="JetBrains Mono" font-size="11" font-weight="700">Kᵢ</text>
+              </g>
+
+              <!-- Step 4: XOR F into both halves -->
+              <g id="lmStep4" class="lm-node">
+                <line x1="270" y1="186" x2="270" y2="215" stroke="#f43f5e" stroke-width="2" />
+                <line x1="270" y1="215" x2="128" y2="215" stroke="#f43f5e" stroke-width="2" class="bit-stream" />
+                <line x1="270" y1="215" x2="412" y2="215" stroke="#f43f5e" stroke-width="2" class="bit-stream" />
+
+                <circle cx="110" cy="215" r="16" fill="#0a1628" stroke="#f43f5e" stroke-width="2.2" />
+                <text x="110" y="220" text-anchor="middle" fill="#f43f5e" font-family="JetBrains Mono" font-size="16" font-weight="700">⊕</text>
+
+                <circle cx="430" cy="215" r="16" fill="#0a1628" stroke="#f43f5e" stroke-width="2.2" />
+                <text x="430" y="220" text-anchor="middle" fill="#f43f5e" font-family="JetBrains Mono" font-size="16" font-weight="700">⊕</text>
+              </g>
+
+              <!-- Step 5: Orthomorphism π + Output -->
+              <g id="lmStep5" class="lm-node">
+                <line x1="110" y1="231" x2="110" y2="258" stroke="#38bdf8" stroke-width="2" />
+                <rect id="orthoBoxSvg" x="52" y="258" width="116" height="36" rx="9" fill="#172554" stroke="#fbbf24" stroke-width="2.2" />
+                <text id="orthoTextSvg" x="110" y="280" text-anchor="middle" fill="#fbbf24" font-family="JetBrains Mono" font-size="12" font-weight="700">π( L ⊕ F )</text>
+                <line x1="110" y1="294" x2="110" y2="314" stroke="#fbbf24" stroke-width="2" />
+
+                <line x1="430" y1="231" x2="430" y2="314" stroke="#38bdf8" stroke-width="2" />
+
+                <!-- Output Boxes -->
+                <rect x="45" y="314" width="130" height="36" rx="9" fill="#0d1d35" stroke="#10b981" stroke-width="1.8" />
+                <text id="outLeftSvg" x="110" y="336" text-anchor="middle" fill="#10b981" font-family="JetBrains Mono" font-size="12" font-weight="700">Lᵢ₊₁ = 0x7D</text>
+
+                <rect x="365" y="314" width="130" height="36" rx="9" fill="#0d1d35" stroke="#10b981" stroke-width="1.8" />
+                <text id="outRightSvg" x="430" y="336" text-anchor="middle" fill="#10b981" font-family="JetBrains Mono" font-size="12" font-weight="700">Rᵢ₊₁ = 0x62</text>
+              </g>
+            </svg>
+          </div>
+
+          <!-- Step Explanation + Orthomorphism Proof Toggle -->
+          <div class="lg:col-span-5 space-y-4">
+            <div class="rounded-2xl bg-slate-950/75 border border-bp-cyan/30 p-5">
+              <div class="flex items-center justify-between text-xs font-mono mb-2">
+                <span id="lmStepCounter" class="text-bp-cyan font-bold">КРОК 1 З 5</span>
+                <span class="text-slate-400">Раунд i</span>
+              </div>
+              <h4 id="lmStepTitle" class="text-lg font-bold text-white">1. Поділ вхідного блоку на L та R</h4>
+              <p id="lmStepDesc" class="text-sm text-slate-300 mt-2 leading-relaxed">
+                Вхідний блок ділиться на дві рівні половини (по 64, 128 або 256 біт). Обидві половини будуть модифіковані вже в цьому ж раунді.
+              </p>
+            </div>
+
+            <!-- SPECIAL TOGGLE: DISABLE ORTHOMORPHISM π -->
+            <div class="rounded-2xl bg-slate-950/85 border border-bp-gold/40 p-5 space-y-3">
+              <div class="flex items-center justify-between gap-3">
+                <div>
+                  <div class="text-xs font-mono text-bp-gold font-bold uppercase">Експеримент</div>
+                  <div class="text-sm font-bold text-white">Навіщо потрібен ортоморфізм π?</div>
+                </div>
+                <label class="inline-flex items-center cursor-pointer shrink-0">
+                  <input id="orthoToggle" type="checkbox" class="sr-only peer" checked>
+                  <div class="w-11 h-6 bg-bp-rose/70 peer-checked:bg-bp-emerald rounded-full relative transition after:content-[''] after:absolute after:top-0.5 after:left-0.5 after:bg-white after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:after:translate-x-5"></div>
+                </label>
+              </div>
+
+              <div id="orthoProofBox" class="rounded-xl p-3.5 text-xs font-mono leading-relaxed bg-bp-emerald/10 border border-bp-emerald/35 text-emerald-200">
+                <div><strong>π УВІМКНЕНО:</strong> L' = 0xFB ➔ π(L') = <strong>0x7D</strong></div>
+                <div class="mt-1">Нова різниця: 0x7D ⊕ 0x62 = <strong class="text-white">0x1F ≠ 0x99</strong></div>
+                <div class="mt-1.5 text-slate-300 font-sans">Інваріантність зруйнована! У наступному раунді функція F отримає зовсім нові дані.</div>
+              </div>
+
+              <p class="text-[11px] text-slate-400">
+                * У фінальному раунді шифру ортоморфізм <strong>π</strong> не застосовується — це забезпечує структурну симетрію зашифрування та розшифрування.
+              </p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- INNER STRUCTURE: SDS PIPELINE -->
+      <div class="bp-card rounded-3xl p-6 sm:p-8">
+        <div class="mb-6">
+          <span class="font-mono text-xs uppercase tracking-wider text-bp-rose">Внутрішнє ядро • Конструкція SDS</span>
+          <h3 class="text-xl font-bold text-white mt-1">Підстановка — Дифузія — Підстановка у полі Галуа GF(2⁸)</h3>
+          <p class="text-sm text-slate-300 mt-1">Двошарова нелінійна будова робить кожен раунд «Мухомора» надзвичайно насиченим криптографічно:</p>
+        </div>
+
+        <div class="grid sm:grid-cols-2 lg:grid-cols-4 gap-4">
+          <div class="rounded-2xl bg-slate-950/75 border border-bp-cyan/30 p-4 relative">
+            <span class="font-mono text-xs text-bp-cyan font-bold">КРОК 01</span>
+            <h4 class="text-base font-bold text-white mt-1">Накладання підключа ⊕</h4>
+            <p class="text-xs text-slate-300 mt-2 leading-relaxed">Вхідний вектор побітово складається (XOR) із першою частиною раундового підключа.</p>
+          </div>
+          <div class="rounded-2xl bg-slate-950/75 border border-bp-rose/40 p-4 relative">
+            <span class="font-mono text-xs text-bp-rose font-bold">КРОК 02 • S</span>
+            <h4 class="text-base font-bold text-white mt-1">1-й шар S-блоків (8×8)</h4>
+            <p class="text-xs text-slate-300 mt-2 leading-relaxed">Кожен байт замінюється через фіксовану таблицю на 256 елементів (мультиплікативна інверсія в GF(2⁸) + афінне перетворення).</p>
+          </div>
+          <div class="rounded-2xl bg-slate-950/75 border border-bp-gold/45 p-4 relative">
+            <span class="font-mono text-xs text-bp-gold font-bold">КРОК 03 • D</span>
+            <h4 class="text-base font-bold text-white mt-1">MDS-матриця (Дифузія)</h4>
+            <p class="text-xs text-slate-300 mt-2 leading-relaxed">Множення вектора байтів на невироджену MDS-матрицю над GF(2⁸). Зміна навіть 1 байта змінює <strong class="text-white">ВСІ</strong> вихідні байти.</p>
+          </div>
+          <div class="rounded-2xl bg-slate-950/75 border border-bp-emerald/40 p-4 relative">
+            <span class="font-mono text-xs text-bp-emerald font-bold">КРОК 04 • S + ⊕</span>
+            <h4 class="text-base font-bold text-white mt-1">2-й шар S-блоків + XOR</h4>
+            <p class="text-xs text-slate-300 mt-2 leading-relaxed">Друге накладання підключа ➔ повторна нелінійна заміна через S-блоки ➔ фінальний XOR із підключем.</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- INTERACTIVE FEATURE #3: AVALANCHE & MDS DIFFUSION LAB -->
+      <div class="bp-card rounded-3xl p-6 sm:p-8 border-bp-rose/40">
+        <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-6">
+          <div>
+            <span class="font-mono text-xs uppercase tracking-wider text-bp-rose">Інтерактив №3 • Лабораторія дифузії</span>
+            <h3 class="text-xl font-bold text-white mt-1">Лавинний ефект та MDS-матриця в дії</h3>
+            <p class="text-xs text-slate-300 mt-1">Клікніть по <strong class="text-white">будь-якому ОДНОМУ біту</strong> вхідного 64-бітного вектора і спостерігайте, як змінюються всі 8 байтів на виході SDS-ядра.</p>
+          </div>
+          <div class="flex items-center gap-2 shrink-0">
+            <button id="avRandomBtn" class="px-3.5 py-2 rounded-xl text-xs font-mono font-semibold bg-bp-rose text-white hover:bg-rose-400 transition">⚡ Змінити 1 біт</button>
+            <button id="avResetBtn" class="px-3.5 py-2 rounded-xl text-xs font-mono font-semibold bg-slate-900 border border-slate-700 text-slate-300 hover:border-bp-cyan transition">↺ Скинути</button>
+          </div>
+        </div>
+
+        <div class="grid lg:grid-cols-12 gap-6 items-start">
+          <!-- Input Vector -->
+          <div class="lg:col-span-6 space-y-2.5">
+            <div class="flex items-center justify-between text-xs font-mono">
+              <span class="text-bp-cyan font-bold">ВХІДНИЙ ВЕКТОР (8 БАЙТІВ = 64 БІТИ)</span>
+              <span class="text-slate-400">Клікніть на біт 0/1</span>
+            </div>
+            <div id="avInputGrid" class="grid grid-cols-2 sm:grid-cols-4 gap-2"></div>
+          </div>
+
+          <!-- Output Vector -->
+          <div class="lg:col-span-6 space-y-2.5">
+            <div class="flex items-center justify-between text-xs font-mono">
+              <span class="text-bp-gold font-bold">ВИХІД ПІСЛЯ S-БЛОК ➔ MDS ➔ S-БЛОК</span>
+              <span id="avStatsBadge" class="px-2 py-0.5 rounded bg-slate-800 text-slate-300">Змінено: 0 / 64 біт (0%)</span>
+            </div>
+            <div id="avOutputGrid" class="grid grid-cols-2 sm:grid-cols-4 gap-2"></div>
+          </div>
+        </div>
+
+        <div class="mt-5 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 rounded-xl bg-slate-950/75 border border-slate-800 px-4 py-3 text-xs">
+          <div class="text-slate-300">
+            <strong class="text-bp-gold">Результат лавини:</strong>
+            <span id="avMessage">Натисніть будь-який біт ліворуч (або кнопку «Змінити 1 біт»), щоб перевірити властивість MDS та лавинного ефекту (~50% змінених бітів).</span>
+          </div>
+          <div class="w-full sm:w-48 h-2 bg-slate-900 rounded-full overflow-hidden shrink-0">
+            <div id="avBar" class="h-full bg-gradient-to-r from-bp-cyan via-bp-gold to-bp-rose transition-all duration-300" style="width: 0%"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- KEY SCHEDULE COMPARISON -->
+      <div class="grid md:grid-cols-2 gap-5">
+        <div class="bp-card rounded-2xl p-6 border-slate-700/70">
+          <span class="font-mono text-xs text-slate-400 uppercase">Розгортання ключа • ГОСТ 28147-89</span>
+          <h3 class="text-lg font-bold text-slate-200 mt-1">Проста індексна вибірка</h3>
+          <p class="text-sm text-slate-400 mt-2 leading-relaxed">
+            У старому стандарті підключі просто читаються по черзі з пам'яті без математичних перетворень. Це швидко, але створює вразливість до слабких ключів, атак ковзання (slide attacks) та атак на пов'язаних ключах.
+          </p>
+        </div>
+        <div class="bp-card rounded-2xl p-6 border-bp-gold/40">
+          <span class="font-mono text-xs text-bp-gold uppercase">Розгортання ключа • «Мухомор»</span>
+          <h3 class="text-lg font-bold text-white mt-1">Повноцінне нелінійне перетворення</h3>
+          <ul class="text-sm text-slate-300 mt-2 space-y-1.5 list-disc list-inside marker:text-bp-gold">
+            <li>Майстер-ключ доповнюється фіксованими <strong class="text-white">раундовими константами</strong> (виключає нульові/слабкі ключі).</li>
+            <li>На кожен раундовий підключ витрачається <strong class="text-white">2 повноцінні нелінійні цикли</strong> з тими самими S-блоками та MDS-матрицями.</li>
+            <li><strong class="text-bp-gold">Миттєва лавина:</strong> 1 біт майстер-ключа змінює ~50% бітів усіх підключів.</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== SECTION 04: STRENGTHS, WEAKNESSES & COMPARISON ==================== -->
+    <section id="sec-04" class="pt-16 space-y-8 reveal">
+      <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4 border-b border-bp-emerald/30 pb-4">
+        <div>
+          <span class="font-mono text-xs uppercase tracking-widest text-bp-emerald">Розділ 04</span>
+          <h2 class="text-2xl sm:text-3xl font-extrabold text-white mt-1">Сильні та слабкі сторони. Чому перемогла «Калина»?</h2>
+        </div>
+        <span class="font-mono text-xs text-slate-400">Аналіз фіналіста конкурсу</span>
+      </div>
+
+      <div class="grid lg:grid-cols-2 gap-6">
+        <!-- Strengths -->
+        <div class="bp-card rounded-2xl p-6 border-bp-emerald/35 space-y-4">
+          <div class="flex items-center gap-2.5">
+            <span class="w-8 h-8 rounded-lg bg-bp-emerald/15 border border-bp-emerald/40 flex items-center justify-center text-bp-emerald font-bold">✓</span>
+            <h3 class="text-lg font-bold text-white">Сильні сторони (Переваги)</h3>
+          </div>
+          <div class="space-y-3">
+            <div class="rounded-xl bg-slate-950/70 border border-bp-emerald/20 p-3.5">
+              <div class="text-sm font-bold text-bp-emerald">1. Висока криптостійкість до всіх відомих атак</div>
+              <p class="text-xs text-slate-300 mt-1">Лай — Мессі + двошарова SDS + MDS дають надшвидкий лавинний ефект та опір диференціальному, лінійному, інтегральному й алгебраїчному аналізу.</p>
+            </div>
+            <div class="rounded-xl bg-slate-950/70 border border-bp-emerald/20 p-3.5">
+              <div class="text-sm font-bold text-bp-emerald">2. Гнучкість та постквантовий запас</div>
+              <p class="text-xs text-slate-300 mt-1">Блоки й ключі 128, 256 та 512 біт повністю знімають проблему Sweet32 і витримують квантовий алгоритм Гровера.</p>
+            </div>
+            <div class="rounded-xl bg-slate-950/70 border border-bp-emerald/20 p-3.5">
+              <div class="text-sm font-bold text-bp-emerald">3. Не потрібно інвертувати F при дешифруванні</div>
+              <p class="text-xs text-slate-300 mt-1">Використовуються ті самі S-блоки та MDS-матриця (інвертується лише π і порядок підключів) — суттєва економія пам'яті в мікроконтролерах.</p>
+            </div>
+            <div class="rounded-xl bg-slate-950/70 border border-bp-emerald/20 p-3.5">
+              <div class="text-sm font-bold text-bp-emerald">4. Висока якість розкладу ключів</div>
+              <p class="text-xs text-slate-300 mt-1">Глибоке нелінійне перемішування виключає слабкі ключі, захищає від slide attacks та related-key атак.</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Weaknesses -->
+        <div class="bp-card rounded-2xl p-6 border-bp-rose/35 space-y-4">
+          <div class="flex items-center gap-2.5">
+            <span class="w-8 h-8 rounded-lg bg-bp-rose/15 border border-bp-rose/40 flex items-center justify-center text-bp-rose font-bold">!</span>
+            <h3 class="text-lg font-bold text-white">Слабкі сторони (Чому обрали «Калину»)</h3>
+          </div>
+          <div class="space-y-3">
+            <div class="rounded-xl bg-slate-950/70 border border-bp-rose/20 p-3.5">
+              <div class="text-sm font-bold text-bp-rose">1. Нижча програмна продуктивність</div>
+              <p class="text-xs text-slate-300 mt-1">2 шари S-блоків + 3 XOR + MDS-множення роблять один раунд «Мухомора» обчислювально важчим за раунд SPN у «Калині» чи AES.</p>
+            </div>
+            <div class="rounded-xl bg-slate-950/70 border border-bp-rose/20 p-3.5">
+              <div class="text-sm font-bold text-bp-rose">2. Трудомістке розгортання ключа</div>
+              <p class="text-xs text-slate-300 mt-1">2 нелінійні цикли на кожен підключ гальмують старт шифрування. Для коротких мережевих пакетів із частою зміною ключів накладні витрати завеликі.</p>
+            </div>
+            <div class="rounded-xl bg-slate-950/70 border border-bp-rose/20 p-3.5">
+              <div class="text-sm font-bold text-bp-rose">3. Обмежений внутрішньораундовий паралелізм</div>
+              <p class="text-xs text-slate-300 mt-1">Послідовне обчислення L⊕R ➔ F створює інформаційну залежність усередині раунду, заважаючи прискоренню через SIMD/AVX та T-tables.</p>
+            </div>
+            <div class="rounded-xl bg-slate-950/70 border border-bp-rose/20 p-3.5">
+              <div class="text-sm font-bold text-bp-rose">4. Складність формального доведення меж стійкості</div>
+              <p class="text-xs text-slate-300 mt-1">Дослідження 32-бітних мінімоделей у ХНУРЕ показали нерівномірну динаміку на малих циклах — складніше довести строгі верхні межі порівняно з однорідною «Калиною».</p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- INTERACTIVE COMPARISON TABLE + METRIC BARS -->
+      <div class="bp-card rounded-3xl p-6 sm:p-8 space-y-6">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div>
+            <span class="font-mono text-xs text-bp-cyan uppercase">Порівняльна матриця</span>
+            <h3 class="text-xl font-bold text-white mt-0.5">Місце «Мухомора» серед українських стандартів</h3>
+          </div>
+          <div class="flex flex-wrap gap-2 text-xs font-mono">
+            <button data-hl="all" class="hl-btn px-3 py-1.5 rounded-lg bg-bp-cyan text-slate-950 font-bold transition">Усі</button>
+            <button data-hl="gost" class="hl-btn px-3 py-1.5 rounded-lg bg-slate-900 border border-slate-700 text-slate-300 hover:text-white transition">ГОСТ</button>
+            <button data-hl="mukhomor" class="hl-btn px-3 py-1.5 rounded-lg bg-slate-900 border border-slate-700 text-slate-300 hover:text-white transition">«Мухомор»</button>
+            <button data-hl="kalyna" class="hl-btn px-3 py-1.5 rounded-lg bg-slate-900 border border-slate-700 text-slate-300 hover:text-white transition">«Калина»</button>
+          </div>
+        </div>
+
+        <!-- Visual Comparison Bars -->
+        <div class="grid md:grid-cols-3 gap-4">
+          <div class="rounded-xl bg-slate-950/75 border border-slate-800 p-4 space-y-2.5 text-xs font-mono">
+            <div class="text-slate-300 font-bold">Криптостійкість</div>
+            <div class="space-y-1.5">
+              <div class="flex justify-between"><span>ГОСТ 28147-89</span><span class="text-bp-rose">45%</span></div>
+              <div class="h-1.5 bg-slate-900 rounded-full"><div class="h-full bg-bp-rose rounded-full" style="width:45%"></div></div>
+              <div class="flex justify-between"><span>«Мухомор»</span><span class="text-bp-gold">95%</span></div>
+              <div class="h-1.5 bg-slate-900 rounded-full"><div class="h-full bg-bp-gold rounded-full" style="width:95%"></div></div>
+              <div class="flex justify-between"><span>«Калина»</span><span class="text-bp-emerald">96%</span></div>
+              <div class="h-1.5 bg-slate-900 rounded-full"><div class="h-full bg-bp-emerald rounded-full" style="width:96%"></div></div>
+            </div>
+          </div>
+          <div class="rounded-xl bg-slate-950/75 border border-slate-800 p-4 space-y-2.5 text-xs font-mono">
+            <div class="text-slate-300 font-bold">Програмна швидкість (CPU)</div>
+            <div class="space-y-1.5">
+              <div class="flex justify-between"><span>ГОСТ 28147-89</span><span class="text-bp-rose">35%</span></div>
+              <div class="h-1.5 bg-slate-900 rounded-full"><div class="h-full bg-bp-rose rounded-full" style="width:35%"></div></div>
+              <div class="flex justify-between"><span>«Мухомор»</span><span class="text-bp-gold">65%</span></div>
+              <div class="h-1.5 bg-slate-900 rounded-full"><div class="h-full bg-bp-gold rounded-full" style="width:65%"></div></div>
+              <div class="flex justify-between"><span>«Калина»</span><span class="text-bp-emerald">92%</span></div>
+              <div class="h-1.5 bg-slate-900 rounded-full"><div class="h-full bg-bp-emerald rounded-full" style="width:92%"></div></div>
+            </div>
+          </div>
+          <div class="rounded-xl bg-slate-950/75 border border-slate-800 p-4 space-y-2.5 text-xs font-mono">
+            <div class="text-slate-300 font-bold">Внутрішній паралелізм (SIMD)</div>
+            <div class="space-y-1.5">
+              <div class="flex justify-between"><span>ГОСТ 28147-89</span><span class="text-bp-rose">25%</span></div>
+              <div class="h-1.5 bg-slate-900 rounded-full"><div class="h-full bg-bp-rose rounded-full" style="width:25%"></div></div>
+              <div class="flex justify-between"><span>«Мухомор»</span><span class="text-bp-gold">50%</span></div>
+              <div class="h-1.5 bg-slate-900 rounded-full"><div class="h-full bg-bp-gold rounded-full" style="width:50%"></div></div>
+              <div class="flex justify-between"><span>«Калина»</span><span class="text-bp-emerald">95%</span></div>
+              <div class="h-1.5 bg-slate-900 rounded-full"><div class="h-full bg-bp-emerald rounded-full" style="width:95%"></div></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Table -->
+        <div class="overflow-x-auto rounded-2xl border border-slate-800">
+          <table class="w-full text-left text-xs sm:text-sm border-collapse">
+            <thead>
+              <tr class="bg-slate-950/90 font-mono text-xs uppercase border-b border-slate-800">
+                <th class="p-3.5 text-slate-400">Критерій</th>
+                <th class="p-3.5 text-slate-300 col-gost">ГОСТ 28147-89</th>
+                <th class="p-3.5 text-bp-rose col-mukhomor">«Мухомор» (2007)</th>
+                <th class="p-3.5 text-bp-emerald col-kalyna">«Калина» (ДСТУ 7624)</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-slate-800/80 text-slate-300">
+              <tr class="hover:bg-slate-900/40">
+                <td class="p-3.5 font-semibold text-white">Статус</td>
+                <td class="p-3.5 col-gost">Застарілий (замінений у 2015)</td>
+                <td class="p-3.5 col-mukhomor">Фіналіст нац. конкурсу</td>
+                <td class="p-3.5 col-kalyna font-medium text-bp-emerald">Чинний стандарт України</td>
+              </tr>
+              <tr class="hover:bg-slate-900/40">
+                <td class="p-3.5 font-semibold text-white">Архітектура</td>
+                <td class="p-3.5 col-gost">32-раундова мережа Фейстеля</td>
+                <td class="p-3.5 col-mukhomor">Модифікована Лай — Мессі + SDS</td>
+                <td class="p-3.5 col-kalyna">SPN-мережа</td>
+              </tr>
+              <tr class="hover:bg-slate-900/40">
+                <td class="p-3.5 font-semibold text-white">Розмір блоку</td>
+                <td class="p-3.5 col-gost text-bp-rose font-mono">64 біти</td>
+                <td class="p-3.5 col-mukhomor font-mono">128, 256, 512 біт</td>
+                <td class="p-3.5 col-kalyna font-mono">128, 256, 512 біт</td>
+              </tr>
+              <tr class="hover:bg-slate-900/40">
+                <td class="p-3.5 font-semibold text-white">Довжина ключа</td>
+                <td class="p-3.5 col-gost font-mono">256 біт (+ нефікс. S-блоки)</td>
+                <td class="p-3.5 col-mukhomor font-mono">128, 256, 512 біт</td>
+                <td class="p-3.5 col-kalyna font-mono">128, 256, 512 біт</td>
+              </tr>
+              <tr class="hover:bg-slate-900/40">
+                <td class="p-3.5 font-semibold text-white">S-блоки</td>
+                <td class="p-3.5 col-gost">8 блоків 4×4 біти (64 байти)</td>
+                <td class="p-3.5 col-mukhomor">Фіксовані 8×8 бітів у GF(2⁸)</td>
+                <td class="p-3.5 col-kalyna">4 різні фіксовані 8×8 у GF(2⁸)</td>
+              </tr>
+              <tr class="hover:bg-slate-900/40">
+                <td class="p-3.5 font-semibold text-white">Розгортання ключа</td>
+                <td class="p-3.5 col-gost">Проста індексна вибірка</td>
+                <td class="p-3.5 col-mukhomor">Складне нелінійне (2 цикли/підключ)</td>
+                <td class="p-3.5 col-kalyna">Нелінійне на основі раундів шифру</td>
+              </tr>
+              <tr class="hover:bg-slate-900/40">
+                <td class="p-3.5 font-semibold text-white">Швидкодія</td>
+                <td class="p-3.5 col-gost">Висока апаратно, низька програмно</td>
+                <td class="p-3.5 col-mukhomor">Висока стійкість, середня швидкість</td>
+                <td class="p-3.5 col-kalyna">Оптимальний баланс швидкості й захисту</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== АНІМОВАНИЙ РОЗБІР ==================== -->
+    <section id="sec-anim" class="tzs-section reveal">
+      <div class="tzs-head">
+        <span class="tzs-kicker">Анімований розбір</span>
+        <h2 class="tzs-title">Конкурс 2007–2010 і принцип «Підстановка — Дифузія — Підстановка»</h2>
+        <p class="tzs-lead">Як п'ять кандидатів національного конкурсу дійшли до стандарту ДСТУ 7624:2014 «Калина», і як шар SDS розносить зміну одного байта на весь вектор.</p>
+      </div>
+      <div class="tzs-root" data-tzs="22"><p class="tzs-lead">Завантаження анімації…</p></div>
+    </section>
+
+    <!-- ==================== GLOSSARY: PLAIN LANGUAGE ==================== -->
+    <section id="sec-glossary" class="pt-16 space-y-6 reveal">
+      <div class="border-b border-bp-cyan/25 pb-4">
+        <span class="font-mono text-xs uppercase tracking-widest text-bp-cyan">Шпаргалка на зрозумілість</span>
+        <h2 class="text-2xl sm:text-3xl font-extrabold text-white mt-1">Інтерактивний словник «Простою мовою»</h2>
+      </div>
+
+      <div id="glossaryList" class="grid md:grid-cols-2 gap-4">
+        <!-- Populated cleanly via HTML for instant SEO/readability + JS accordion -->
+        <div class="bp-card rounded-2xl overflow-hidden">
+          <button type="button" class="acc-btn w-full p-5 text-left flex items-center justify-between gap-3">
+            <span class="font-bold text-white text-sm sm:text-base">🎂 Парадокс днів народження (Sweet32)</span>
+            <span class="acc-arrow font-mono text-bp-cyan text-xs">▼</span>
+          </button>
+          <div class="acc-panel hidden px-5 pb-5 text-xs sm:text-sm text-slate-300 leading-relaxed border-t border-slate-800/80 pt-3">
+            У групі з 23 людей ймовірність збігу дат народження вже перевищує 50%. У 64-бітному шифрі (2⁶⁴ варіантів) збіги блоків з'являються вже після 2³² блоків (~32 ГБ). Це дозволяє вираховувати XOR відкритих текстів.
+          </div>
+        </div>
+
+        <div class="bp-card rounded-2xl overflow-hidden">
+          <button type="button" class="acc-btn w-full p-5 text-left flex items-center justify-between gap-3">
+            <span class="font-bold text-white text-sm sm:text-base">🧮 Поле Галуа GF(2⁸)</span>
+            <span class="acc-arrow font-mono text-bp-cyan text-xs">▼</span>
+          </button>
+          <div class="acc-panel hidden px-5 pb-5 text-xs sm:text-sm text-slate-300 leading-relaxed border-t border-slate-800/80 pt-3">
+            Спеціальна «замкнена» арифметика рівно для 256 значень одного байта (0..255). Будь-яке додавання (це XOR) або множення двох байтів завжди дає байт у межах 0..255 без переповнення, і для кожного ненульового байта існує точний обернений.
+          </div>
+        </div>
+
+        <div class="bp-card rounded-2xl overflow-hidden">
+          <button type="button" class="acc-btn w-full p-5 text-left flex items-center justify-between gap-3">
+            <span class="font-bold text-white text-sm sm:text-base">🔀 Ортоморфізм π</span>
+            <span class="acc-arrow font-mono text-bp-cyan text-xs">▼</span>
+          </button>
+          <div class="acc-panel hidden px-5 pb-5 text-xs sm:text-sm text-slate-300 leading-relaxed border-t border-slate-800/80 pt-3">
+            Оборотна перестановка, яка «перекручує» ліву половину блоку так, щоб різниця між лівою і правою половинами не залишалася постійною між раундами. Без π схема Лая — Мессі втрачає перемішування.
+          </div>
+        </div>
+
+        <div class="bp-card rounded-2xl overflow-hidden">
+          <button type="button" class="acc-btn w-full p-5 text-left flex items-center justify-between gap-3">
+            <span class="font-bold text-white text-sm sm:text-base">🌀 MDS-матриця</span>
+            <span class="acc-arrow font-mono text-bp-cyan text-xs">▼</span>
+          </button>
+          <div class="acc-panel hidden px-5 pb-5 text-xs sm:text-sm text-slate-300 leading-relaxed border-t border-slate-800/80 pt-3">
+            Maximum Distance Separable — ідеальний «міксер» байтів. Якщо ви зміните хоча б 1 краплю фарби (1 байт на вході), MDS-матриця гарантовано змінить колір кожної клітинки (усіх байтів на виході).
+          </div>
+        </div>
+
+        <div class="bp-card rounded-2xl overflow-hidden">
+          <button type="button" class="acc-btn w-full p-5 text-left flex items-center justify-between gap-3">
+            <span class="font-bold text-white text-sm sm:text-base">❄️ Лавинний ефект</span>
+            <span class="acc-arrow font-mono text-bp-cyan text-xs">▼</span>
+          </button>
+          <div class="acc-panel hidden px-5 pb-5 text-xs sm:text-sm text-slate-300 leading-relaxed border-t border-slate-800/80 pt-3">
+            Властивість якісного шифру: зміна всього 1 біта вхідного тексту або ключа змінює приблизно 50% бітів шифротексту. Зловмисник не може «намацати» правильний ключ поступово, як у кодовому замку.
+          </div>
+        </div>
+
+        <div class="bp-card rounded-2xl overflow-hidden">
+          <button type="button" class="acc-btn w-full p-5 text-left flex items-center justify-between gap-3">
+            <span class="font-bold text-white text-sm sm:text-base">🛝 Атака ковзання (Slide attack)</span>
+            <span class="acc-arrow font-mono text-bp-cyan text-xs">▼</span>
+          </button>
+          <div class="acc-panel hidden px-5 pb-5 text-xs sm:text-sm text-slate-300 leading-relaxed border-t border-slate-800/80 pt-3">
+            Атака, що використовує повторюваність раундових ключів: криптоаналітик «зсуває» шифрування на один раунд і шукає подібні пари блоків. Складне розгортання ключа в «Мухоморі» повністю блокує цю атаку.
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== MINI-QUIZ (5 QUESTIONS) ==================== -->
+    <section id="sec-quiz" class="pt-16 reveal">
+      <div class="bp-card rounded-3xl p-6 sm:p-8 border-bp-gold/40">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-800 pb-4 mb-6">
+          <div>
+            <span class="font-mono text-xs uppercase tracking-widest text-bp-gold">Перевірка знань</span>
+            <h2 class="text-2xl font-extrabold text-white mt-1">Міні-квіз за Лекцією №22 (5 питань)</h2>
+          </div>
+          <div class="flex items-center gap-3">
+            <span id="quizScoreBadge" class="font-mono text-xs px-3 py-1.5 rounded-lg bg-bp-gold/15 border border-bp-gold/40 text-bp-gold font-bold">Бали: 0 / 5</span>
+            <button id="quizResetBtn" class="px-3.5 py-1.5 rounded-lg text-xs font-mono bg-slate-900 border border-slate-700 text-slate-200 hover:border-bp-cyan transition">↺ Пройти ще раз</button>
+          </div>
+        </div>
+
+        <div id="quizContainer" class="space-y-6"></div>
+      </div>
+    </section>
+  </main>
+
+  <!-- FOOTER -->
+  <footer class="border-t border-bp-cyan/15 bg-slate-950/80 py-8">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs font-mono text-slate-400">
+      <div>Дисципліна: <span class="text-slate-200">Технології захисту інформації</span> • Лекція №22 (Пара №51)</div>
+      <div>Викладач: <span class="text-bp-gold">Микола Пошивак</span></div>
+    </div>
+  </footer>
+
+  <!-- ==================== JAVASCRIPT LOGIC ==================== -->
+  <script>
+    document.addEventListener('DOMContentLoaded', () => {
+      try {
+        /* 1. READING PROGRESS BAR & MOBILE MENU */
+        const progressEl = document.getElementById('readingProgress');
+        window.addEventListener('scroll', () => {
+          const scrollTop = window.scrollY;
+          const docHeight = document.documentElement.scrollHeight - window.innerHeight;
+          const pct = docHeight > 0 ? Math.min(100, (scrollTop / docHeight) * 100) : 0;
+          progressEl.style.width = pct + '%';
+        }, { passive: true });
+
+        const mobileBtn = document.getElementById('mobileMenuBtn');
+        const mobileMenu = document.getElementById('mobileMenu');
+        mobileBtn.addEventListener('click', () => mobileMenu.classList.toggle('hidden'));
+        document.querySelectorAll('.mobile-nav-item').forEach(link => {
+          link.addEventListener('click', () => mobileMenu.classList.add('hidden'));
+        });
+
+        /* 2. SCROLL REVEAL & ACTIVE NAV HIGHLIGHT */
+        const revealObserver = new IntersectionObserver((entries) => {
+          entries.forEach(e => {
+            if (e.isIntersecting) e.target.classList.add('visible');
+          });
+        }, { threshold: 0.08 });
+        document.querySelectorAll('.reveal').forEach(el => revealObserver.observe(el));
+
+        const navLinks = document.querySelectorAll('.nav-link');
+        const sections = ['sec-01', 'sec-02', 'sec-03', 'sec-04', 'sec-glossary', 'sec-quiz']
+          .map(id => document.getElementById(id)).filter(Boolean);
+
+        const navObserver = new IntersectionObserver((entries) => {
+          entries.forEach(entry => {
+            if (entry.isIntersecting) {
+              navLinks.forEach(l => l.classList.remove('active'));
+              const active = document.querySelector(`.nav-link[href="#${entry.target.id}"]`);
+              if (active) active.classList.add('active');
+            }
+          });
+        }, { rootMargin: '-30% 0px -55% 0px' });
+        sections.forEach(sec => navObserver.observe(sec));
+
+        /* 3. "PLAIN LANGUAGE" TOGGLES ON FACTOR CARDS */
+        document.querySelectorAll('.plain-toggle').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const content = btn.querySelector('.plain-content');
+            const icon = btn.querySelector('.toggle-icon');
+            content.classList.toggle('hidden');
+            icon.style.transform = content.classList.contains('hidden') ? 'rotate(0deg)' : 'rotate(180deg)';
+          });
+        });
+
+        /* 4. INTERACTIVE #1: CRYPTO STRENGTH SIMULATOR */
+        const simData = {
+          gost: {
+            block: 'Блок 64 біт',
+            sweetVal: '~32 ГБ даних',
+            sweetPct: 12,
+            sweetColor: 'bg-bp-rose',
+            sweetTextColor: 'text-bp-rose',
+            sweetDesc: 'Критичний ризик колізій Sweet32 у сучасних високошвидкісних каналах.',
+            classVal: '2²⁵⁶',
+            classPct: 70,
+            classDesc: '256-бітний ключ, але нефіксовані S-блоки та 64-бітний блок обмежують стійкість.',
+            groverVal: '2¹²⁸ (ключ)',
+            groverPct: 50,
+            groverDesc: 'Через 64-бітний блок алгоритм непридатний для довгострокового захисту.',
+            verdictClass: 'border-bp-rose/40 bg-bp-rose/10 text-rose-200',
+            verdictIcon: '⚠️',
+            verdictText: '<strong>Вердикт:</strong> ГОСТ 28147-89 застарів — малий 64-бітний блок (Sweet32) і низька програмна швидкість.'
+          },
+          m128: {
+            block: 'Блок 128 біт',
+            sweetVal: '> 2.9 × 10²⁰ ГБ',
+            sweetPct: 82,
+            sweetColor: 'bg-bp-emerald',
+            sweetTextColor: 'text-bp-emerald',
+            sweetDesc: 'Атака Sweet32 практично неможлива за весь час існування каналу.',
+            classVal: '2¹²⁸ (до 2²⁵⁶)',
+            classPct: 68,
+            classDesc: 'Відповідає світовому мінімуму AES. Можливий ключ 256 біт (конфігурація 128/256).',
+            groverVal: '2⁶⁴ (при ключі 128)',
+            groverPct: 35,
+            groverDesc: 'Для постквантової епохи варто використовувати ключ 256 біт (дає 2¹²⁸ після Гровера).',
+            verdictClass: 'border-bp-gold/40 bg-bp-gold/10 text-amber-100',
+            verdictIcon: '🛡️',
+            verdictText: '<strong>Вердикт:</strong> Надійний класичний рівень; для постквантового запасу обирайте ключ 256 біт.'
+          },
+          m256: {
+            block: 'Блок 256 біт',
+            sweetVal: '> 10³⁸ ГБ (∞)',
+            sweetPct: 95,
+            sweetColor: 'bg-bp-emerald',
+            sweetTextColor: 'text-bp-emerald',
+            sweetDesc: 'Повний імунітет до колізій блоків на будь-яких обсягах трафіку.',
+            classVal: '2²⁵⁶ (до 2⁵¹²)',
+            classPct: 88,
+            classDesc: 'Перевищує кількість атомів у видимому Всесвіті (~2²⁶⁵ при ключі 512).',
+            groverVal: '2¹²⁸',
+            groverPct: 82,
+            groverDesc: 'Постквантово стійкий рівень на 20–30+ років уперед.',
+            verdictClass: 'border-bp-emerald/40 bg-bp-emerald/10 text-emerald-100',
+            verdictIcon: '✅',
+            verdictText: '<strong>Вердикт:</strong> Оптимальний постквантовий стандарт для державних і банківських систем.'
+          },
+          m512: {
+            block: 'Блок 512 біт',
+            sweetVal: '> 10⁷⁶ ГБ (∞)',
+            sweetPct: 100,
+            sweetColor: 'bg-bp-emerald',
+            sweetTextColor: 'text-bp-emerald',
+            sweetDesc: 'Абсолютний бар’єр проти будь-яких статистичних колізій.',
+            classVal: '2⁵¹²',
+            classPct: 100,
+            classDesc: 'Максимальний запас міцності для критичної інфраструктури та держтаємниці.',
+            groverVal: '2²⁵⁶',
+            groverPct: 100,
+            groverDesc: 'Навіть після квантового прискорення Гровера лишається 256 біт чистої стійкості!',
+            verdictClass: 'border-bp-cyan/45 bg-bp-cyan/10 text-sky-100',
+            verdictIcon: '🚀',
+            verdictText: '<strong>Вердикт:</strong> Максимальний постквантовий запас міцності на десятиліття вперед.'
+          }
+        };
+
+        document.querySelectorAll('.sim-btn').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const d = simData[btn.dataset.cfg];
+            document.querySelectorAll('.sim-btn').forEach(b => {
+              b.className = 'sim-btn px-3.5 py-2 rounded-xl text-xs font-mono font-semibold border border-slate-700 bg-slate-900/70 text-slate-300 hover:border-bp-cyan transition';
+            });
+            btn.className = 'sim-btn px-3.5 py-2 rounded-xl text-xs font-mono font-semibold border border-bp-gold bg-bp-gold/20 text-white transition';
+
+            document.getElementById('simBlockBadge').textContent = d.block;
+            document.getElementById('simBlockBadge').className = `${d.sweetTextColor} font-bold`;
+            document.getElementById('simSweetVal').textContent = d.sweetVal;
+            document.getElementById('simSweetVal').className = `text-xl font-mono font-bold ${d.sweetTextColor}`;
+            document.getElementById('simSweetBar').style.width = d.sweetPct + '%';
+            document.getElementById('simSweetBar').className = `h-full ${d.sweetColor} transition-all duration-500 rounded-full`;
+            document.getElementById('simSweetDesc').textContent = d.sweetDesc;
+
+            document.getElementById('simClassVal').textContent = d.classVal;
+            document.getElementById('simClassBar').style.width = d.classPct + '%';
+            document.getElementById('simClassDesc').textContent = d.classDesc;
+
+            document.getElementById('simGroverVal').textContent = d.groverVal;
+            document.getElementById('simGroverBar').style.width = d.groverPct + '%';
+            document.getElementById('simGroverDesc').textContent = d.groverDesc;
+
+            const vBox = document.getElementById('simVerdict');
+            vBox.className = `mt-5 rounded-xl px-4 py-3 border text-sm flex items-center gap-3 transition-all ${d.verdictClass}`;
+            vBox.innerHTML = `<span class="text-lg">${d.verdictIcon}</span><span>${d.verdictText}</span>`;
+          });
+        });
+
+        /* 5. MODIFICATION SWITCHER (128 / 256 / 512) */
+        const modSpecs = {
+          '128': { block: '128 біт', key: '128 / 256', rounds: '12 раундів', halves: 'по 64 біти', func: 'f₆₄' },
+          '256': { block: '256 біт', key: '256 / 512', rounds: '16 раундів', halves: 'по 128 біт', func: 'f₁₂₈' },
+          '512': { block: '512 біт', key: '512 біт', rounds: '20 раундів', halves: 'по 256 біт', func: 'f₂₅₆' },
+        };
+        document.querySelectorAll('.mod-btn').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const s = modSpecs[btn.dataset.mod];
+            document.querySelectorAll('.mod-btn').forEach(b => {
+              b.className = 'mod-btn px-4 py-2 rounded-lg text-xs font-mono font-bold text-slate-300 hover:text-white transition';
+            });
+            btn.className = 'mod-btn px-4 py-2 rounded-lg text-xs font-mono font-bold bg-bp-cyan text-slate-950 transition';
+
+            document.getElementById('specBlock').textContent = s.block;
+            document.getElementById('specKey').textContent = s.key;
+            document.getElementById('specRounds').textContent = s.rounds;
+            document.getElementById('specHalves').textContent = s.halves;
+            document.getElementById('specFunc').textContent = s.func;
+          });
+        });
+
+        /* 6. INTERACTIVE #2: LAI-MASSEY STEP VISUALIZER + ORTHOMORPHISM PROOF */
+        const lmSteps = [
+          {
+            title: '1. Поділ вхідного блоку на L та R',
+            desc: 'Вхідний блок ділиться на дві рівні половини (по 64, 128 або 256 біт). На відміну від мережі Фейстеля, обидві половини будуть змінені вже в цьому ж раунді.'
+          },
+          {
+            title: '2. Обчислення різниці Lᵢ ⊕ Rᵢ',
+            desc: 'На початку раунду береться побітовий XOR лівої та правої половин (у прикладі: 0xA5 ⊕ 0x3C = 0x99). Ця різниця подається в центр схеми.'
+          },
+          {
+            title: '3. Нелінійне перетворення F(L ⊕ R, Kᵢ)',
+            desc: 'Різниця разом із раундовим підключем Kᵢ проходить крізь внутрішнє SDS-ядро (S-блоки + MDS-матриця), видаючи складний результат 0x5E.'
+          },
+          {
+            title: '4. Накладання F на ОБИДВІ половини',
+            desc: 'Результат функції F побітово додається (XOR) і до лівої (0xA5 ⊕ 0x5E = 0xFB), і до правої половини (0x3C ⊕ 0x5E = 0x62) одночасно.'
+          },
+          {
+            title: '5. Ортоморфізм π(L′) та вихід раунду',
+            desc: 'До лівої половини застосовується лінійна бієктивна перестановка π, яка ламає інваріантність різниці половин. У фінальному раунді π пропускається для симетрії.'
+          }
+        ];
+
+        let lmIdx = 0;
+        let lmTimer = null;
+
+        function renderLmStep() {
+          document.getElementById('lmStepCounter').textContent = `КРОК ${lmIdx + 1} З 5`;
+          document.getElementById('lmStepTitle').textContent = lmSteps[lmIdx].title;
+          document.getElementById('lmStepDesc').textContent = lmSteps[lmIdx].desc;
+
+          for (let i = 1; i <= 5; i++) {
+            const g = document.getElementById(`lmStep${i}`);
+            g.classList.remove('lm-active', 'lm-dim');
+            if (i === lmIdx + 1) g.classList.add('lm-active');
+            else if (i > lmIdx + 1) g.classList.add('lm-dim');
+          }
+        }
+
+        document.getElementById('lmPrev').addEventListener('click', () => {
+          lmIdx = (lmIdx + 4) % 5;
+          renderLmStep();
+        });
+        document.getElementById('lmNext').addEventListener('click', () => {
+          lmIdx = (lmIdx + 1) % 5;
+          renderLmStep();
+        });
+
+        const lmAutoBtn = document.getElementById('lmAuto');
+        lmAutoBtn.addEventListener('click', () => {
+          if (lmTimer) {
+            clearInterval(lmTimer);
+            lmTimer = null;
+            lmAutoBtn.textContent = '▶ Авто-анімація';
+          } else {
+            lmAutoBtn.textContent = '⏸ Зупинити';
+            lmTimer = setInterval(() => {
+              lmIdx = (lmIdx + 1) % 5;
+              renderLmStep();
+            }, 2200);
+          }
+        });
+        renderLmStep();
+
+        // Orthomorphism Toggle
+        const orthoToggle = document.getElementById('orthoToggle');
+        const orthoProofBox = document.getElementById('orthoProofBox');
+        const orthoBoxSvg = document.getElementById('orthoBoxSvg');
+        const orthoTextSvg = document.getElementById('orthoTextSvg');
+        const outLeftSvg = document.getElementById('outLeftSvg');
+
+        orthoToggle.addEventListener('change', () => {
+          if (orthoToggle.checked) {
+            orthoBoxSvg.setAttribute('stroke', '#fbbf24');
+            orthoBoxSvg.setAttribute('fill', '#172554');
+            orthoTextSvg.textContent = 'π( L ⊕ F )';
+            orthoTextSvg.setAttribute('fill', '#fbbf24');
+            outLeftSvg.textContent = 'Lᵢ₊₁ = 0x7D';
+            orthoProofBox.className = 'rounded-xl p-3.5 text-xs font-mono leading-relaxed bg-bp-emerald/10 border border-bp-emerald/35 text-emerald-200';
+            orthoProofBox.innerHTML = `
+              <div><strong>π УВІМКНЕНО:</strong> L' = 0xFB ➔ π(L') = <strong>0x7D</strong></div>
+              <div class="mt-1">Нова різниця: 0x7D ⊕ 0x62 = <strong class="text-white">0x1F ≠ 0x99</strong></div>
+              <div class="mt-1.5 text-slate-300 font-sans">Інваріантність зруйнована! У наступному раунді функція F отримає зовсім нові дані.</div>
+            `;
+          } else {
+            orthoBoxSvg.setAttribute('stroke', '#f43f5e');
+            orthoBoxSvg.setAttribute('fill', '#2a0a14');
+            orthoTextSvg.textContent = 'π ВИМКНЕНО';
+            orthoTextSvg.setAttribute('fill', '#f43f5e');
+            outLeftSvg.textContent = 'Lᵢ₊₁ = 0xFB';
+            orthoProofBox.className = 'rounded-xl p-3.5 text-xs font-mono leading-relaxed bg-bp-rose/15 border border-bp-rose/45 text-rose-200';
+            orthoProofBox.innerHTML = `
+              <div><strong>⚠️ π ВИМКНЕНО:</strong> (L ⊕ F) ⊕ (R ⊕ F) = L ⊕ R</div>
+              <div class="mt-1">Нова різниця: 0xFB ⊕ 0x62 = <strong class="text-white">0x99 (ТА САМА!)</strong></div>
+              <div class="mt-1.5 text-slate-200 font-sans">Катастрофа! F просто скорочується, і в усіх раундах на вхід F подаватиметься одне й те саме 0x99.</div>
+            `;
+          }
+        });
+
+        /* 7. INTERACTIVE #3: AVALANCHE & MDS DIFFUSION LAB */
+        // Real GF(2^8) math (AES irreducible polynomial 0x11b) for authentic S-box + MDS behavior
+        function gfMul(a, b) {
+          let p = 0;
+          for (let i = 0; i < 8; i++) {
+            if (b & 1) p ^= a;
+            const hi = a & 0x80;
+            a = (a << 1) & 0xFF;
+            if (hi) a ^= 0x1B;
+            b >>= 1;
+          }
+          return p;
+        }
+        function gfPow(a, exp) {
+          let res = 1;
+          while (exp > 0) {
+            if (exp & 1) res = gfMul(res, a);
+            a = gfMul(a, a);
+            exp >>= 1;
+          }
+          return res;
+        }
+        function sboxByte(x) {
+          const inv = x === 0 ? 0 : gfPow(x, 254);
+          let s = inv;
+          for (let i = 1; i <= 4; i++) {
+            s ^= ((inv << i) | (inv >>> (8 - i))) & 0xFF;
+          }
+          return s ^ 0x63;
+        }
+        // 8x8 circulant MDS-like matrix over GF(2^8) for strong full-byte diffusion
+        const mdsRow = [0x01, 0x05, 0x01, 0x08, 0x06, 0x07, 0x04, 0x01];
+        function runSDS(bytes) {
+          // 1. Subkey XOR + S-box layer 1
+          const k1 = [0x3A, 0x7F, 0x12, 0xC4, 0x91, 0x0B, 0xE5, 0x56];
+          const s1 = bytes.map((b, i) => sboxByte(b ^ k1[i]));
+          // 2. MDS Matrix diffusion over GF(2^8)
+          const diff = new Array(8).fill(0);
+          for (let r = 0; r < 8; r++) {
+            let acc = 0;
+            for (let c = 0; c < 8; c++) {
+              acc ^= gfMul(mdsRow[(c - r + 8) % 8], s1[c]);
+            }
+            diff[r] = acc;
+          }
+          // 3. Subkey 2 XOR + S-box layer 2 + final XOR
+          const k2 = [0x8D, 0x24, 0xB9, 0x60, 0x4E, 0xD3, 0x17, 0xA8];
+          return diff.map((b, i) => sboxByte(b ^ k2[i]) ^ k1[(i + 3) % 8]);
+        }
+
+        const baseInput = [0x4D, 0x55, 0x4B, 0x48, 0x4F, 0x4D, 0x4F, 0x52]; // "MUKHOMOR" in ASCII
+        const baseOutput = runSDS(baseInput);
+        let currentInput = [...baseInput];
+
+        function countChangedBits(arrA, arrB) {
+          let count = 0;
+          for (let i = 0; i < arrA.length; i++) {
+            let diff = arrA[i] ^ arrB[i];
+            while (diff) { count += diff & 1; diff >>= 1; }
+          }
+          return count;
+        }
+
+        function renderAvalanche(animate = false) {
+          const out = runSDS(currentInput);
+          const inGrid = document.getElementById('avInputGrid');
+          const outGrid = document.getElementById('avOutputGrid');
+          inGrid.innerHTML = '';
+          outGrid.innerHTML = '';
+
+          currentInput.forEach((byteVal, bIdx) => {
+            const isByteChanged = byteVal !== baseInput[bIdx];
+            const card = document.createElement('div');
+            card.className = `rounded-xl p-2.5 border font-mono text-center transition ${
+              isByteChanged ? 'bg-bp-rose/15 border-bp-rose/60' : 'bg-slate-950/75 border-slate-800'
+            }`;
+            const hex = byteVal.toString(16).toUpperCase().padStart(2, '0');
+            const bin = byteVal.toString(2).padStart(8, '0');
+
+            let bitsHtml = '<div class="grid grid-cols-4 gap-1 mt-1.5">';
+            for (let bit = 0; bit < 8; bit++) {
+              const mask = 1 << (7 - bit);
+              const bitChanged = (byteVal & mask) !== (baseInput[bIdx] & mask);
+              bitsHtml += `<button type="button" data-b="${bIdx}" data-bit="${bit}" class="av-bit text-[10px] py-0.5 rounded font-bold transition ${
+                bitChanged
+                  ? 'bg-bp-rose text-white'
+                  : 'bg-slate-900 text-slate-300 hover:bg-bp-cyan hover:text-slate-950'
+              }">${bin[bit]}</button>`;
+            }
+            bitsHtml += '</div>';
+
+            card.innerHTML = `
+              <div class="text-[10px] text-slate-400">B${bIdx}</div>
+              <div class="text-sm font-bold ${isByteChanged ? 'text-bp-rose' : 'text-bp-cyan'}">0x${hex}</div>
+              ${bitsHtml}
+            `;
+            inGrid.appendChild(card);
+          });
+
+          out.forEach((byteVal, bIdx) => {
+            const diffMask = byteVal ^ baseOutput[bIdx];
+            const isChanged = diffMask !== 0;
+            const card = document.createElement('div');
+            card.className = `rounded-xl p-2.5 border font-mono text-center transition ${
+              isChanged ? 'bg-bp-gold/15 border-bp-gold/55' : 'bg-slate-950/75 border-slate-800'
+            } ${animate && isChanged ? 'byte-flash' : ''}`;
+            const hex = byteVal.toString(16).toUpperCase().padStart(2, '0');
+            const bin = byteVal.toString(2).padStart(8, '0');
+
+            let bitsHtml = '<div class="grid grid-cols-4 gap-1 mt-1.5">';
+            for (let bit = 0; bit < 8; bit++) {
+              const bitDiff = (diffMask & (1 << (7 - bit))) !== 0;
+              bitsHtml += `<span class="text-[10px] py-0.5 rounded ${
+                bitDiff ? 'bg-bp-gold text-slate-950 font-bold' : 'bg-slate-900/80 text-slate-500'
+              }">${bin[bit]}</span>`;
+            }
+            bitsHtml += '</div>';
+
+            card.innerHTML = `
+              <div class="text-[10px] text-slate-400">OUT${bIdx}</div>
+              <div class="text-sm font-bold ${isChanged ? 'text-bp-gold' : 'text-slate-300'}">0x${hex}</div>
+              ${bitsHtml}
+            `;
+            outGrid.appendChild(card);
+          });
+
+          // Bind bit clicks
+          inGrid.querySelectorAll('.av-bit').forEach(btn => {
+            btn.addEventListener('click', () => {
+              const bIdx = parseInt(btn.dataset.b, 10);
+              const bit = parseInt(btn.dataset.bit, 10);
+              currentInput[bIdx] ^= (1 << (7 - bit));
+              renderAvalanche(true);
+            });
+          });
+
+          const inFlipped = countChangedBits(currentInput, baseInput);
+          const outFlipped = countChangedBits(out, baseOutput);
+          const pct = Math.round((outFlipped / 64) * 100);
+          document.getElementById('avStatsBadge').textContent = `Змінено: ${outFlipped} / 64 біт (${pct}%)`;
+          document.getElementById('avStatsBadge').className = outFlipped > 0
+            ? 'px-2 py-0.5 rounded bg-bp-gold/20 border border-bp-gold/40 text-bp-gold font-bold'
+            : 'px-2 py-0.5 rounded bg-slate-800 text-slate-300';
+          document.getElementById('avBar').style.width = pct + '%';
+
+          const msgEl = document.getElementById('avMessage');
+          if (inFlipped === 0) {
+            msgEl.textContent = 'Вхідний вектор збігається з базовим («MUKHOMOR»). Клікніть будь-який біт, щоб запустити лавину!';
+          } else {
+            const changedOutBytes = out.filter((v, i) => v !== baseOutput[i]).length;
+            msgEl.innerHTML = `Ви змінили <strong class="text-bp-rose">${inFlipped} біт(ів)</strong> на вході ➔ на виході змінилося <strong class="text-bp-gold">${changedOutBytes} із 8 байтів</strong> та <strong class="text-white">${outFlipped} бітів (${pct}%)</strong> — ідеальний лавинний ефект!`;
+          }
+        }
+
+        document.getElementById('avRandomBtn').addEventListener('click', () => {
+          currentInput = [...baseInput];
+          const rByte = Math.floor(Math.random() * 8);
+          const rBit = Math.floor(Math.random() * 8);
+          currentInput[rByte] ^= (1 << rBit);
+          renderAvalanche(true);
+        });
+        document.getElementById('avResetBtn').addEventListener('click', () => {
+          currentInput = [...baseInput];
+          renderAvalanche(false);
+        });
+        renderAvalanche(false);
+
+        /* 8. COMPARISON TABLE COLUMN HIGHLIGHT */
+        document.querySelectorAll('.hl-btn').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const target = btn.dataset.hl;
+            document.querySelectorAll('.hl-btn').forEach(b => {
+              b.className = 'hl-btn px-3 py-1.5 rounded-lg bg-slate-900 border border-slate-700 text-slate-300 hover:text-white transition';
+            });
+            btn.className = 'hl-btn px-3 py-1.5 rounded-lg bg-bp-cyan text-slate-950 font-bold transition';
+
+            ['gost', 'mukhomor', 'kalyna'].forEach(col => {
+              document.querySelectorAll(`.col-${col}`).forEach(cell => {
+                cell.style.opacity = (target === 'all' || target === col) ? '1' : '0.25';
+                cell.style.backgroundColor = (target === col) ? 'rgba(56, 189, 248, 0.08)' : '';
+              });
+            });
+          });
+        });
+
+        /* 9. GLOSSARY ACCORDION */
+        document.querySelectorAll('.acc-btn').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const panel = btn.nextElementSibling;
+            const arrow = btn.querySelector('.acc-arrow');
+            panel.classList.toggle('hidden');
+            arrow.style.transform = panel.classList.contains('hidden') ? 'rotate(0deg)' : 'rotate(180deg)';
+          });
+        });
+
+        /* 10. MINI-QUIZ (5 QUESTIONS) */
+        const quizQuestions = [
+          {
+            q: '1. Чому 64-бітний блок стандарту ГОСТ 28147-89 став небезпечним для сучасних високошвидкісних каналів?',
+            options: [
+              'Він не підтримує українське кодування UTF-8',
+              'Через парадокс днів народження (атака Sweet32) виникають колізії блоків вже після кількох ГБ даних на одному ключі',
+              'Його неможливо реалізувати на мові Python'
+            ],
+            correct: 1,
+            explain: 'При 64-бітному блоці поріг парадоксу днів народження (2³²) настає вже після ~32 ГБ трафіку, що дозволяє провести атаку Sweet32.'
+          },
+          {
+            q: '2. Як квантовий алгоритм Гровера впливає на складність перебору симетричного ключа довжиною n біт?',
+            options: [
+              'Миттєво зламує будь-який симетричний шифр за 1 секунду',
+              'Збільшує складність перебору вдвічі',
+              'Скорочує складність перебору з 2ⁿ до 2ⁿ/² (удвічі зменшує ефективну бітність ключа)'
+            ],
+            correct: 2,
+            explain: 'Алгоритм Гровера знижує стійкість з 2ⁿ до 2ⁿ/², тому для постквантового запасу в нові стандарти заклали ключі 256 та 512 біт.'
+          },
+          {
+            q: '3. Навіщо у зовнішній схемі Лая — Мессі шифру «Мухомор» застосовують ортоморфізм π?',
+            options: [
+              'Щоб стискати розмір зашифрованого файлу',
+              'Щоб зруйнувати інваріантність різниці L ⊕ R між раундами та забезпечити перемішування даних',
+              'Щоб прискорити роботу відеокарти'
+            ],
+            correct: 1,
+            explain: 'Без ортоморфізму π виконується (L⊕F) ⊕ (R⊕F) = L⊕R, тобто різниця половин не змінювалася б між раундами.'
+          },
+          {
+            q: '4. Яка ключова властивість MDS-матриці у внутрішньому SDS-ядрі «Мухомора»?',
+            options: [
+              'Зміна навіть одного вхідного байта гарантовано змінює ВСІ вихідні байти матричного множення',
+              'Вона працює лише з парними числами',
+              'Вона замінює необхідність використання секретного ключа'
+            ],
+            correct: 0,
+            explain: 'MDS (Maximum Distance Separable) забезпечує максимальну лінійну дифузію у полі GF(2⁸).'
+          },
+          {
+            q: '5. Яка головна причина, чому в національному конкурсі перемогла «Калина» (ДСТУ 7624:2014), а «Мухомор» став фіналістом?',
+            options: [
+              '«Мухомор» мав занадто слабку криптостійкість і був зламаний за годину',
+              '«Мухомор» підтримував лише 64-бітні блоки',
+              '«Мухомор» поступався «Калині» у програмній швидкодії, швидкості розгортання ключа та внутрішньораундовому паралелізмі (SIMD/AVX)'
+            ],
+            correct: 2,
+            explain: 'Попри дуже високу криптостійкість, важкий SDS-раунд, 2 цикли на кожен підключ та залежності в Лая — Мессі зробили «Мухомор» повільнішим програмно за SPN-шифр «Калина».'
+          }
+        ];
+
+        let quizScore = 0;
+        let answeredMap = {};
+
+        function renderQuiz() {
+          quizScore = 0;
+          answeredMap = {};
+          document.getElementById('quizScoreBadge').textContent = 'Бали: 0 / 5';
+          const container = document.getElementById('quizContainer');
+          container.innerHTML = '';
+
+          quizQuestions.forEach((item, qIdx) => {
+            const box = document.createElement('div');
+            box.className = 'rounded-2xl bg-slate-950/75 border border-slate-800 p-5 space-y-3';
+            let optsHtml = '';
+            item.options.forEach((opt, oIdx) => {
+              optsHtml += `
+                <button type="button" data-q="${qIdx}" data-o="${oIdx}" class="quiz-opt w-full text-left px-4 py-3 rounded-xl border border-slate-700/80 bg-slate-900/60 text-xs sm:text-sm text-slate-200 hover:border-bp-cyan transition">
+                  ${opt}
+                </button>
+              `;
+            });
+            box.innerHTML = `
+              <div class="font-bold text-white text-sm sm:text-base">${item.q}</div>
+              <div class="space-y-2">${optsHtml}</div>
+              <div id="qExp${qIdx}" class="hidden rounded-xl px-4 py-2.5 text-xs leading-relaxed"></div>
+            `;
+            container.appendChild(box);
+          });
+
+          container.querySelectorAll('.quiz-opt').forEach(btn => {
+            btn.addEventListener('click', () => {
+              const qIdx = parseInt(btn.dataset.q, 10);
+              const oIdx = parseInt(btn.dataset.o, 10);
+              if (answeredMap[qIdx]) return;
+              answeredMap[qIdx] = true;
+
+              const qObj = quizQuestions[qIdx];
+              const isCorrect = oIdx === qObj.correct;
+              if (isCorrect) quizScore++;
+
+              const siblingBtns = container.querySelectorAll(`.quiz-opt[data-q="${qIdx}"]`);
+              siblingBtns.forEach((sb, idx) => {
+                sb.disabled = true;
+                if (idx === qObj.correct) {
+                  sb.className = 'quiz-opt w-full text-left px-4 py-3 rounded-xl border border-bp-emerald bg-bp-emerald/20 text-xs sm:text-sm text-white font-semibold';
+                } else if (idx === oIdx && !isCorrect) {
+                  sb.className = 'quiz-opt w-full text-left px-4 py-3 rounded-xl border border-bp-rose bg-bp-rose/20 text-xs sm:text-sm text-rose-200';
+                } else {
+                  sb.className = 'quiz-opt w-full text-left px-4 py-3 rounded-xl border border-slate-800 bg-slate-900/30 text-xs sm:text-sm text-slate-500';
+                }
+              });
+
+              const exp = document.getElementById(`qExp${qIdx}`);
+              exp.classList.remove('hidden');
+              exp.className = isCorrect
+                ? 'rounded-xl px-4 py-2.5 text-xs leading-relaxed bg-bp-emerald/15 border border-bp-emerald/40 text-emerald-200'
+                : 'rounded-xl px-4 py-2.5 text-xs leading-relaxed bg-bp-rose/15 border border-bp-rose/40 text-rose-200';
+              exp.innerHTML = `<strong>${isCorrect ? '✓ Правильно!' : '✗ Не зовсім.'}</strong> ${qObj.explain}`;
+
+              document.getElementById('quizScoreBadge').textContent = `Бали: ${quizScore} / 5`;
+            });
+          });
+        }
+
+        document.getElementById('quizResetBtn').addEventListener('click', renderQuiz);
+        renderQuiz();
+
+      } catch (err) {
+        console.error('Initialization error:', err);
+      }
+    });
+  </script>
+  <!-- Спільний помічник курсу: прогрес, зміст, тест, навігація -->
+  <script src="../../assets/js/lecture-kit.min.js" defer></script>
+</body>
+</html>

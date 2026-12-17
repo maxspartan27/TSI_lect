@@ -1,0 +1,2003 @@
+<!DOCTYPE html>
+<html lang="uk" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Лекція №18 (Пара №40): Вдосконалений стандарт шифрування AES (Rijndael) | ТЗІ</title>
+  <!-- seo:start -->
+  <meta name="description" content="FIPS 197, поле GF(2⁸), SPN-мережа, матриця State 4×4, шари раунду та розклад ключів.">
+  <meta property="og:type" content="article">
+  <meta property="og:title" content="Лекція №18. Вдосконалений стандарт шифрування AES (Rijndael)">
+  <meta property="og:description" content="FIPS 197, поле GF(2⁸), SPN-мережа, матриця State 4×4, шари раунду та розклад ключів.">
+  <meta property="og:locale" content="uk_UA">
+  <!-- seo:end -->
+  <link rel="icon" href="../../assets/img/icon.svg" type="image/svg+xml">
+  <link rel="preload" href="../../assets/fonts/inter-cyrillic-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="../../assets/fonts/fonts.css">
+  <style>
+    /* ==========================================================================
+       SILICON GOLD & COBALT QUANTUM CIRCUIT (AES-NI HARDWARE BLUEPRINT)
+       ========================================================================== */
+    :root,
+    html[data-theme="dark"] {
+      --bg-main: #060A14;
+      --bg-elevated: #0A101F;
+      --bg-card: rgba(13, 20, 36, 0.90);
+      --bg-card-solid: #0D1424;
+      --bg-inset: #080E1B;
+      --border-subtle: rgba(245, 183, 0, 0.18);
+      --border-strong: rgba(245, 183, 0, 0.52);
+
+      --text-primary: #F8FAFC;
+      --text-secondary: #A6B6CE;
+      --text-muted: #64748B;
+
+      --gold: #F5B700;
+      --gold-bright: #FCD34D;
+      --gold-bg: rgba(245, 183, 0, 0.15);
+      --gold-glow: rgba(245, 183, 0, 0.30);
+
+      --cobalt: #3B82F6;
+      --cobalt-bright: #60A5FA;
+      --cobalt-bg: rgba(59, 130, 246, 0.16);
+
+      --cyan: #00D4FF;
+      --cyan-bg: rgba(0, 212, 255, 0.14);
+
+      --emerald: #10B981;
+      --emerald-bg: rgba(16, 185, 129, 0.15);
+
+      --crimson: #FB7185;
+      --crimson-strong: #F43F5E;
+      --crimson-bg: rgba(244, 63, 94, 0.16);
+
+      --grid-line: rgba(59, 130, 246, 0.048);
+      --grid-major: rgba(245, 183, 0, 0.06);
+      --shadow-card: 0 18px 44px -14px rgba(0, 0, 0, 0.88);
+
+      --svg-surface: #09101E;
+      --svg-surface-2: #121D34;
+      --svg-ink: #F8FAFC;
+      --svg-stroke: #283A5E;
+    }
+
+    html[data-theme="light"] {
+      --bg-main: #F4F7FC;
+      --bg-elevated: #FFFFFF;
+      --bg-card: rgba(255, 255, 255, 0.96);
+      --bg-card-solid: #FFFFFF;
+      --bg-inset: #EAF0F9;
+      --border-subtle: rgba(29, 78, 216, 0.14);
+      --border-strong: rgba(180, 83, 9, 0.46);
+
+      --text-primary: #0F172A;
+      --text-secondary: #3B4C66;
+      --text-muted: #64748B;
+
+      --gold: #B45309;
+      --gold-bright: #92400E;
+      --gold-bg: rgba(180, 83, 9, 0.10);
+      --gold-glow: rgba(180, 83, 9, 0.16);
+
+      --cobalt: #1D4ED8;
+      --cobalt-bright: #1E40AF;
+      --cobalt-bg: rgba(29, 78, 216, 0.10);
+
+      --cyan: #0284C7;
+      --cyan-bg: rgba(2, 132, 199, 0.10);
+
+      --emerald: #047857;
+      --emerald-bg: rgba(4, 120, 87, 0.11);
+
+      --crimson: #DC2626;
+      --crimson-strong: #B91C1C;
+      --crimson-bg: rgba(220, 38, 38, 0.10);
+
+      --grid-line: rgba(29, 78, 216, 0.042);
+      --grid-major: rgba(180, 83, 9, 0.055);
+      --shadow-card: 0 12px 30px -10px rgba(15, 23, 42, 0.09);
+
+      --svg-surface: #EDF2FA;
+      --svg-surface-2: #DFE7F5;
+      --svg-ink: #0F172A;
+      --svg-stroke: #8A9BB8;
+    }
+
+    /* ==========================================================================
+       RESET & BASE
+       ========================================================================== */
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html { scroll-behavior: smooth; font-size: 16px; }
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      background-color: var(--bg-main);
+      color: var(--text-primary);
+      line-height: 1.6;
+      background-image:
+        linear-gradient(var(--grid-major) 1px, transparent 1px),
+        linear-gradient(90deg, var(--grid-major) 1px, transparent 1px),
+        linear-gradient(var(--grid-line) 1px, transparent 1px),
+        linear-gradient(90deg, var(--grid-line) 1px, transparent 1px);
+      background-size: 120px 120px, 120px 120px, 24px 24px, 24px 24px;
+      transition: background-color 0.35s ease, color 0.35s ease;
+      overflow-x: hidden;
+    }
+
+    h1, h2, h3, h4 {
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      line-height: 1.18;
+    }
+    .font-mono {
+      font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+
+    /* ==========================================================================
+       LAYOUT & SECTION CONTAINERS
+       ========================================================================== */
+    .container {
+      width: 100%;
+      max-width: 1260px;
+      margin: 0 auto;
+      padding: 0 1.25rem;
+    }
+    .section-block { padding-top: 4.5rem; }
+    .section-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 0.75rem;
+      padding-bottom: 1rem;
+      margin-bottom: 1.75rem;
+      border-bottom: 1px solid var(--border-subtle);
+    }
+    .section-kicker {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.75rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--gold);
+    }
+    .section-title {
+      font-size: clamp(1.45rem, 2.5vw, 2.02rem);
+      color: var(--text-primary);
+      margin-top: 0.25rem;
+    }
+    .section-meta {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.74rem;
+      color: var(--text-muted);
+    }
+
+    /* ==========================================================================
+       SURFACES, CARDS & BADGES
+       ========================================================================== */
+    .aes-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border-subtle);
+      border-radius: 1.35rem;
+      box-shadow: var(--shadow-card);
+      backdrop-filter: blur(14px);
+      transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.25s ease, box-shadow 0.25s ease, background-color 0.35s ease;
+    }
+    .aes-card:hover {
+      border-color: var(--border-strong);
+      box-shadow: 0 18px 42px -14px var(--gold-glow), var(--shadow-card);
+    }
+    .aes-card-strong { border-color: var(--border-strong); }
+    .aes-inset {
+      background: var(--bg-inset);
+      border: 1px solid var(--border-subtle);
+      border-radius: 1rem;
+      transition: background-color 0.35s ease, border-color 0.35s ease;
+    }
+
+    .c-primary { color: var(--text-primary); }
+    .c-secondary { color: var(--text-secondary); }
+    .c-muted { color: var(--text-muted); }
+    .c-gold { color: var(--gold); }
+    .c-cobalt { color: var(--cobalt-bright); }
+    .c-cyan { color: var(--cyan); }
+    .c-emerald { color: var(--emerald); }
+    .c-crimson { color: var(--crimson); }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.4rem;
+      padding: 0.28rem 0.68rem;
+      border-radius: 0.65rem;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.72rem;
+      font-weight: 700;
+    }
+    .b-gold { background: var(--gold-bg); border: 1px solid color-mix(in srgb, var(--gold) 45%, transparent); color: var(--gold); }
+    .b-cobalt { background: var(--cobalt-bg); border: 1px solid color-mix(in srgb, var(--cobalt) 44%, transparent); color: var(--cobalt-bright); }
+    .b-cyan { background: var(--cyan-bg); border: 1px solid color-mix(in srgb, var(--cyan) 44%, transparent); color: var(--cyan); }
+    .b-emerald { background: var(--emerald-bg); border: 1px solid color-mix(in srgb, var(--emerald) 44%, transparent); color: var(--emerald); }
+    .b-crimson { background: var(--crimson-bg); border: 1px solid color-mix(in srgb, var(--crimson) 45%, transparent); color: var(--crimson); }
+
+    /* Responsive Grids */
+    .grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.25rem; }
+    .grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1.15rem; }
+    .grid-4 { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 1rem; }
+    .grid-5 { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 0.8rem; }
+    @media (max-width: 1024px) {
+      .grid-5, .grid-4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .grid-3 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+    @media (max-width: 680px) {
+      .grid-5, .grid-4, .grid-3, .grid-2 { grid-template-columns: 1fr; }
+    }
+
+    /* ==========================================================================
+       READING PROGRESS BAR & STICKY NAVIGATION
+       ========================================================================== */
+    .progress-wrap {
+      position: fixed;
+      top: 0; left: 0;
+      width: 100%; height: 4px;
+      z-index: 60;
+      background: var(--border-subtle);
+    }
+    .progress-bar {
+      height: 100%; width: 0%;
+      background: linear-gradient(90deg, var(--gold), var(--cobalt), var(--cyan));
+      transition: width 0.1s linear;
+    }
+
+    .sticky-header {
+      position: sticky;
+      top: 4px;
+      z-index: 50;
+      padding-top: 0.65rem;
+    }
+    .navbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem;
+      padding: 0.6rem 1rem;
+      border-radius: 1.1rem;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 0.65rem;
+      text-decoration: none;
+      color: var(--text-primary);
+      flex-shrink: 0;
+    }
+    .brand-num {
+      width: 2.25rem; height: 2.25rem;
+      border-radius: 0.7rem;
+      display: flex; align-items: center; justify-content: center;
+      font-family: 'JetBrains Mono', monospace;
+      font-weight: 800; font-size: 0.88rem;
+      color: #060A14;
+      background: linear-gradient(135deg, var(--gold), var(--cyan));
+      box-shadow: 0 4px 14px var(--gold-glow);
+    }
+    html[data-theme="light"] .brand-num { color: #ffffff; }
+
+    .nav-links {
+      display: flex;
+      align-items: center;
+      gap: 0.2rem;
+      flex-wrap: wrap;
+    }
+    .nav-link {
+      text-decoration: none;
+      font-size: 0.73rem;
+      font-weight: 600;
+      color: var(--text-secondary);
+      padding: 0.38rem 0.58rem;
+      border-radius: 0.7rem;
+      border: 1px solid transparent;
+      transition: all 0.2s ease;
+    }
+    .nav-link:hover { color: var(--text-primary); }
+    .nav-link.active {
+      color: var(--gold);
+      background: var(--gold-bg);
+      border-color: var(--border-strong);
+    }
+    @media (max-width: 1160px) {
+      .nav-links, .hide-tablet { display: none; }
+    }
+
+    /* Theme Toggle */
+    .theme-btn {
+      position: relative;
+      width: 3.5rem; height: 2rem;
+      border-radius: 999px;
+      padding: 0.25rem;
+      display: flex; align-items: center; justify-content: space-between;
+      background: var(--bg-inset);
+      border: 1px solid var(--border-strong);
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+    .theme-knob {
+      position: absolute;
+      left: 0.25rem; top: 0.22rem;
+      width: 1.48rem; height: 1.48rem;
+      border-radius: 50%;
+      background: var(--gold);
+      color: #060A14;
+      font-size: 0.7rem;
+      font-weight: 800;
+      display: flex; align-items: center; justify-content: center;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.4);
+      transition: transform 0.3s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    html[data-theme="light"] .theme-knob { color: #ffffff; }
+
+    /* Mobile Menu */
+    .mob-btn {
+      display: none;
+      padding: 0.45rem 0.65rem;
+      border-radius: 0.7rem;
+      background: var(--bg-inset);
+      border: 1px solid var(--border-subtle);
+      color: var(--text-primary);
+      cursor: pointer;
+    }
+    @media (max-width: 1160px) { .mob-btn { display: inline-flex; } }
+    .mob-menu {
+      display: none;
+      margin-top: 0.5rem;
+      padding: 0.75rem;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 0.5rem;
+    }
+    .mob-menu.open { display: grid; }
+    .mob-menu a {
+      text-decoration: none;
+      font-size: 0.78rem;
+      font-weight: 600;
+      color: var(--text-primary);
+      padding: 0.55rem 0.75rem;
+      border-radius: 0.75rem;
+      background: var(--bg-inset);
+      border: 1px solid var(--border-subtle);
+    }
+
+    /* ==========================================================================
+       HERO SECTION
+       ========================================================================== */
+    .hero-grid {
+      display: grid;
+      grid-template-columns: 1.2fr 1fr;
+      gap: 2rem;
+      align-items: center;
+      padding-top: 2.5rem;
+      padding-bottom: 1.5rem;
+    }
+    @media (max-width: 960px) { .hero-grid { grid-template-columns: 1fr; padding-top: 1.75rem; } }
+    .hero-title {
+      font-size: clamp(1.9rem, 3.8vw, 3rem);
+      font-weight: 800;
+      line-height: 1.12;
+      margin: 1rem 0;
+    }
+    .hero-grad {
+      display: block;
+      margin-top: 0.35rem;
+      background: linear-gradient(90deg, var(--gold), var(--cobalt-bright), var(--cyan));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+    .plan-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 0.65rem;
+      margin-top: 1.5rem;
+    }
+    @media (max-width: 560px) { .plan-grid { grid-template-columns: 1fr; } }
+    .plan-link {
+      display: flex;
+      align-items: center;
+      gap: 0.65rem;
+      padding: 0.75rem 0.9rem;
+      text-decoration: none;
+    }
+
+    /* ==========================================================================
+       CONTROLS, INPUTS, TABLES & STATE MATRICES
+       ========================================================================== */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.4rem;
+      padding: 0.55rem 0.9rem;
+      border-radius: 0.75rem;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.74rem;
+      font-weight: 700;
+      border: 1px solid var(--border-subtle);
+      background: var(--bg-inset);
+      color: var(--text-secondary);
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+    .btn:hover:not(:disabled) { border-color: var(--border-strong); color: var(--text-primary); }
+    .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+    .btn-gold { background: var(--gold); color: #060A14; border-color: var(--gold); }
+    html[data-theme="light"] .btn-gold { color: #ffffff; }
+    .btn-gold:hover:not(:disabled) { opacity: 0.92; }
+    .btn-cobalt { background: var(--cobalt); color: #ffffff; border-color: var(--cobalt); }
+    .btn-cyan { background: var(--cyan); color: #060A14; border-color: var(--cyan); }
+    html[data-theme="light"] .btn-cyan { color: #ffffff; }
+    .btn-emerald { background: var(--emerald); color: #ffffff; border-color: var(--emerald); }
+    .btn-crimson { background: var(--crimson-strong); color: #ffffff; border-color: var(--crimson-strong); }
+
+    .input-box, .select-box {
+      width: 100%;
+      padding: 0.55rem 0.75rem;
+      border-radius: 0.7rem;
+      border: 1px solid var(--border-strong);
+      background: var(--bg-card-solid);
+      color: var(--text-primary);
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.82rem;
+      font-weight: 700;
+      outline: none;
+    }
+
+    .table-wrap {
+      width: 100%;
+      overflow-x: auto;
+      border-radius: 1rem;
+      border: 1px solid var(--border-subtle);
+    }
+    table.aes-tbl {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.8rem;
+      text-align: left;
+    }
+    table.aes-tbl th, table.aes-tbl td {
+      padding: 0.7rem 0.9rem;
+      border-bottom: 1px solid var(--border-subtle);
+    }
+    table.aes-tbl th {
+      background: var(--bg-inset);
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.72rem;
+      text-transform: uppercase;
+      color: var(--text-muted);
+    }
+
+    .meter-track {
+      width: 100%;
+      height: 0.6rem;
+      border-radius: 999px;
+      background: var(--border-subtle);
+      overflow: hidden;
+    }
+    .meter-fill {
+      height: 100%;
+      border-radius: 999px;
+      transition: width 0.4s ease;
+    }
+
+    /* 4x4 Interactive State Matrix */
+    .state-grid-4x4 {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 0.45rem;
+      max-width: 340px;
+      margin: 0 auto;
+    }
+    .state-cell {
+      padding: 0.65rem 0.35rem;
+      border-radius: 0.7rem;
+      border: 1.5px solid var(--border-subtle);
+      background: var(--bg-card-solid);
+      font-family: 'JetBrains Mono', monospace;
+      text-align: center;
+      cursor: pointer;
+      transition: all 0.22s ease;
+    }
+    .state-cell:hover {
+      border-color: var(--gold);
+      transform: translateY(-2px);
+    }
+    .state-cell.changed {
+      background: var(--gold-bg);
+      border-color: var(--gold);
+      color: var(--gold);
+      box-shadow: 0 0 12px var(--gold-glow);
+    }
+
+    /* Key Schedule Table Scroll */
+    .ks-list {
+      max-height: 15.5rem;
+      overflow-y: auto;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.72rem;
+    }
+
+    /* Accordion Cards */
+    .gloss-btn {
+      width: 100%;
+      text-align: left;
+      padding: 1.15rem;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+    .gloss-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.5rem;
+      width: 100%;
+    }
+    .gloss-body {
+      display: none;
+      margin-top: 0.75rem;
+      padding-top: 0.75rem;
+      border-top: 1px solid var(--border-subtle);
+      font-size: 0.8rem;
+      color: var(--text-secondary);
+      line-height: 1.55;
+    }
+    .gloss-btn.open .gloss-body { display: block; }
+    .gloss-btn.open .gloss-arr { transform: rotate(180deg); }
+    .gloss-arr { transition: transform 0.2s ease; color: var(--gold); font-family: 'JetBrains Mono', monospace; font-size: 0.75rem; }
+
+    /* Quiz */
+    .quiz-opt {
+      width: 100%;
+      text-align: left;
+      padding: 0.8rem 1rem;
+      border-radius: 0.85rem;
+      border: 1px solid var(--border-subtle);
+      background: var(--bg-card-solid);
+      color: var(--text-primary);
+      font-size: 0.85rem;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+    .quiz-opt:hover:not(:disabled) { border-color: var(--border-strong); }
+    .quiz-opt:disabled { cursor: default; }
+
+    /* Scroll Reveal */
+    .reveal {
+      opacity: 0;
+      transform: translateY(22px);
+      transition: opacity 0.65s cubic-bezier(0.22, 1, 0.36, 1), transform 0.65s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .reveal.visible { opacity: 1; transform: translateY(0); }
+
+    /* ==========================================================================
+       SVG ANIMATIONS
+       ========================================================================== */
+    @keyframes spinCW { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+    @keyframes dashFlow { to { stroke-dashoffset: -48; } }
+    @keyframes goldAura {
+      0%, 100% { filter: drop-shadow(0 0 10px rgba(245, 183, 0, 0.42)); }
+      50% { filter: drop-shadow(0 0 24px rgba(0, 212, 255, 0.78)); }
+    }
+    @keyframes floatY {
+      0%, 100% { transform: translateY(0px); }
+      50% { transform: translateY(-6px); }
+    }
+
+    .orbit-cw { transform-box: fill-box; transform-origin: center; animation: spinCW 24s linear infinite; }
+    .stream-fast { stroke-dasharray: 8 8; animation: dashFlow 0.9s linear infinite; }
+    .stream-med { stroke-dasharray: 6 10; animation: dashFlow 1.75s linear infinite; }
+    .gold-aura { animation: goldAura 3.2s ease-in-out infinite; }
+    .float-slow { animation: floatY 4s ease-in-out infinite; }
+
+    /* Utility Helpers */
+    .p-3 { padding: 0.75rem; }
+    .p-4 { padding: 1rem; }
+    .p-5 { padding: 1.25rem; }
+    .p-6 { padding: 1.5rem; }
+    .mt-1 { margin-top: 0.25rem; }
+    .mt-2 { margin-top: 0.5rem; }
+    .mt-3 { margin-top: 0.75rem; }
+    .mt-4 { margin-top: 1rem; }
+    .mb-1 { margin-bottom: 0.25rem; }
+    .mb-2 { margin-bottom: 0.5rem; }
+    .mb-3 { margin-bottom: 0.75rem; }
+    .mb-4 { margin-bottom: 1rem; }
+    .space-y-2 > * + * { margin-top: 0.5rem; }
+    .space-y-3 > * + * { margin-top: 0.75rem; }
+    .space-y-4 > * + * { margin-top: 1rem; }
+    .space-y-5 > * + * { margin-top: 1.25rem; }
+    .flex-between { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.65rem; }
+    .flex-wrap-gap { display: flex; flex-wrap: wrap; gap: 0.45rem; align-items: center; }
+    .text-xs { font-size: 0.76rem; }
+    .text-sm { font-size: 0.875rem; }
+    .text-base { font-size: 1rem; }
+    .text-lg { font-size: 1.125rem; }
+    .text-xl { font-size: 1.3rem; }
+    .font-bold { font-weight: 700; }
+    .font-extrabold { font-weight: 800; }
+    .hidden { display: none !important; }
+
+    /* Custom Scrollbar */
+    ::-webkit-scrollbar { width: 8px; height: 8px; }
+    ::-webkit-scrollbar-track { background: var(--bg-main); }
+    ::-webkit-scrollbar-thumb { background: var(--svg-stroke); border-radius: 999px; }
+    ::-webkit-scrollbar-thumb:hover { background: var(--gold); }
+  </style>
+  <link rel="stylesheet" href="../../assets/lecture/fx.min.css">
+  <link rel="stylesheet" href="../../assets/lecture/scenes.min.css">
+  <link rel="stylesheet" href="../../assets/lecture/reader.min.css">
+</head>
+<body>
+
+  <!-- TOP READING PROGRESS BAR -->
+  <div class="progress-wrap">
+    <div id="readingProgress" class="progress-bar"></div>
+  </div>
+
+  <!-- STICKY NAVIGATION BAR -->
+  <header class="sticky-header">
+    <div class="container">
+      <nav class="aes-card navbar">
+        <a href="#hero" class="brand">
+          <span class="brand-num">18</span>
+          <div>
+            <div class="font-mono text-xs c-gold font-bold" style="font-size:0.68rem;">ТЗІ · ПАРА №40 · FIPS 197</div>
+            <div class="text-sm font-extrabold c-primary">Стандарт AES (Rijndael)</div>
+          </div>
+        </a>
+
+        <!-- ScrollSpy Desktop Links -->
+        <div class="nav-links">
+          <a href="#sec-01" class="nav-link">1. Історія NIST</a>
+          <a href="#sec-02" class="nav-link">2. Поле GF(2⁸)</a>
+          <a href="#sec-03" class="nav-link">3. Архітектура SPN</a>
+          <a href="#sec-04" class="nav-link">4. Шари раунду</a>
+          <a href="#sec-05" class="nav-link">5. Key Schedule</a>
+          <a href="#sec-plain" class="nav-link">Простою мовою</a>
+          <a href="#sec-quiz" class="nav-link">Тест (6)</a>
+        </div>
+
+        <div class="flex-wrap-gap">
+          <span class="badge b-gold hide-tablet">Микола Пошивак</span>
+          <button id="themeToggle" type="button" class="theme-btn" aria-label="Перемкнути темну або світлу тему" title="Змінити тему">
+            <span aria-hidden="true">🌙</span>
+            <span aria-hidden="true">☀️</span>
+            <span id="themeKnob" class="theme-knob">☾</span>
+          </button>
+          <button id="mobileMenuBtn" type="button" class="mob-btn" aria-label="Відкрити меню">☰</button>
+        </div>
+      </nav>
+
+      <!-- Mobile Dropdown -->
+      <div id="mobileMenu" class="aes-card mob-menu">
+        <a href="#sec-01" class="mob-item">1. Історія AES та 5 фіналістів</a>
+        <a href="#sec-02" class="mob-item">2. Поле Галуа GF(2⁸) та xtime</a>
+        <a href="#sec-03" class="mob-item">3. Архітектура Rijndael (SPN)</a>
+        <a href="#sec-04" class="mob-item">4. 4 шари раунду (Лаб 4×4)</a>
+        <a href="#sec-05" class="mob-item">5. Розширення ключа (Key Schedule)</a>
+        <a href="#sec-plain" class="mob-item">💡 Простою мовою (8 карток)</a>
+        <a href="#sec-quiz" class="mob-item" style="grid-column: span 2; text-align:center; color: var(--gold);">🎯 Самоконтроль (6)</a>
+      </div>
+    </div>
+  </header>
+
+  <main class="container" style="padding-bottom: 5rem;">
+
+    <!-- ==================== HERO SECTION ==================== -->
+    <section id="hero" class="hero-grid">
+      <div>
+        <div class="flex-wrap-gap">
+          <span class="badge b-gold">Викладач: Микола Пошивак · Дисципліна: Технології захисту інформації</span>
+          <span class="badge b-cyan">Лекція №18 (Пара №40) · Стандарт FIPS 197</span>
+        </div>
+
+        <h1 class="hero-title">
+          Вдосконалений стандарт шифрування AES (Rijndael).
+          <span class="hero-grad">Архітектура та шари перетворень</span>
+        </h1>
+
+        <p class="c-secondary text-base" style="max-width: 640px;">
+          Глобальний симетричний стандарт <strong class="c-gold">FIPS 197</strong> без води: від відкритого конкурсу NIST і арифметики скінченних полів <strong class="c-cyan font-mono">GF(2⁸)</strong> до підстановково-перестановочної мережі (<strong class="c-cobalt">SPN</strong>), матриці <strong class="c-primary font-mono">State 4×4</strong>, чотирьох шарів раунду та генерації раундових ключів.
+        </p>
+
+        <div class="plan-grid">
+          <a href="#sec-01" class="aes-card plan-link">
+            <span class="badge b-gold">01</span>
+            <div>
+              <div class="text-xs font-extrabold c-primary">Історія стандарту AES</div>
+              <div class="text-xs c-muted">Deep Crack · Конкурс NIST · Лаб 1</div>
+            </div>
+          </a>
+          <a href="#sec-02" class="aes-card plan-link">
+            <span class="badge b-cyan">02</span>
+            <div>
+              <div class="text-xs font-extrabold c-primary">Математичні основи GF(2⁸)</div>
+              <div class="text-xs c-muted">0x11B · xtime · Обернений · Лаб 2</div>
+            </div>
+          </a>
+          <a href="#sec-03" class="aes-card plan-link">
+            <span class="badge b-cobalt">03</span>
+            <div>
+              <div class="text-xs font-extrabold c-primary">Загальна архітектура Rijndael</div>
+              <div class="text-xs c-muted">SPN vs Фейстель · State 4×4</div>
+            </div>
+          </a>
+          <a href="#sec-04" class="aes-card plan-link">
+            <span class="badge b-emerald">04–05</span>
+            <div>
+              <div class="text-xs font-extrabold c-primary">Шари раунду &amp; Key Schedule</div>
+              <div class="text-xs c-muted">Sub/Shift/Mix/Add · Лаби 3 і 4</div>
+            </div>
+          </a>
+        </div>
+      </div>
+
+      <!-- Hero Custom Animated SVG: 3D-Isometric AES-NI Processor with Golden Holographic Padlock & 4x4 State Matrix -->
+      <div class="aes-card p-5 gold-aura">
+        <div class="flex-between text-xs font-mono c-muted mb-2">
+          <span>AES-NI SILICON CORE // FIPS 197</span>
+          <span class="c-gold font-bold">128b BLOCK · 10/12/14 ROUNDS</span>
+        </div>
+
+        <svg viewBox="0 0 430 390" style="width:100%; height:auto;" role="img" aria-label="3D-ізометричний процесор AES-NI із золотим голографічним замком, імпульсами даних та матрицею State 4 на 4">
+          <defs>
+            <radialGradient id="aesGoldGlow" cx="50%" cy="44%" r="52%">
+              <stop offset="0%" stop-color="#F5B700" stop-opacity="0.34" />
+              <stop offset="55%" stop-color="#3B82F6" stop-opacity="0.16" />
+              <stop offset="100%" stop-color="#060A14" stop-opacity="0" />
+            </radialGradient>
+          </defs>
+
+          <circle cx="215" cy="180" r="172" fill="url(#aesGoldGlow)" />
+
+          <!-- Cobalt & Cyan Data Buses on Motherboard -->
+          <g stroke-width="2" fill="none">
+            <polyline points="16,320 96,320 128,288" stroke="var(--cobalt)" class="stream-fast" />
+            <polyline points="414,320 334,320 302,288" stroke="var(--cyan)" class="stream-fast" />
+            <polyline points="36,352 126,352 156,320" stroke="var(--gold)" class="stream-med" />
+            <polyline points="394,352 304,352 274,320" stroke="var(--cobalt-bright)" class="stream-med" />
+          </g>
+
+          <!-- 3D Isometric AES-NI Silicon Die -->
+          <polygon points="215,244 338,284 215,326 92,284" fill="var(--svg-surface-2)" stroke="var(--cobalt-bright)" stroke-width="2.4" />
+          <polygon points="215,256 306,286 215,316 124,286" fill="var(--svg-surface)" stroke="var(--gold)" stroke-width="1.6" />
+
+          <!-- Mini 4x4 State Matrix Embedded on CPU Die -->
+          <g transform="translate(185, 266)" fill="var(--gold-bg)" stroke="var(--gold)" stroke-width="1">
+            <rect x="0" y="0" width="13" height="8" rx="1.5" /><rect x="15" y="0" width="13" height="8" rx="1.5" />
+            <rect x="30" y="0" width="13" height="8" rx="1.5" /><rect x="45" y="0" width="13" height="8" rx="1.5" />
+            <rect x="0" y="10" width="13" height="8" rx="1.5" /><rect x="15" y="10" width="13" height="8" rx="1.5" fill="var(--cyan-bg)" stroke="var(--cyan)" />
+            <rect x="30" y="10" width="13" height="8" rx="1.5" /><rect x="45" y="10" width="13" height="8" rx="1.5" />
+            <rect x="0" y="20" width="13" height="8" rx="1.5" /><rect x="15" y="20" width="13" height="8" rx="1.5" />
+            <rect x="30" y="20" width="13" height="8" rx="1.5" fill="var(--cobalt-bg)" stroke="var(--cobalt-bright)" /><rect x="45" y="20" width="13" height="8" rx="1.5" />
+            <rect x="0" y="30" width="13" height="8" rx="1.5" /><rect x="15" y="30" width="13" height="8" rx="1.5" />
+            <rect x="30" y="30" width="13" height="8" rx="1.5" /><rect x="45" y="30" width="13" height="8" rx="1.5" />
+          </g>
+
+          <!-- Holographic Projection Rays -->
+          <line x1="158" y1="274" x2="152" y2="190" stroke="var(--gold)" stroke-opacity="0.45" stroke-width="1.6" class="stream-fast" />
+          <line x1="272" y1="274" x2="278" y2="190" stroke="var(--cyan)" stroke-opacity="0.45" stroke-width="1.6" class="stream-fast" />
+          <line x1="215" y1="262" x2="215" y2="205" stroke="var(--gold)" stroke-opacity="0.65" stroke-width="2" class="stream-fast" />
+
+          <!-- Floating Golden Holographic Padlock -->
+          <g class="float-slow" transform="translate(215, 134)">
+            <g class="orbit-cw">
+              <circle cx="0" cy="0" r="106" fill="none" stroke="var(--cobalt)" stroke-opacity="0.4" stroke-width="1.5" stroke-dasharray="10 8" />
+              <circle cx="0" cy="-106" r="4.5" fill="var(--gold)" />
+              <circle cx="106" cy="0" r="4.5" fill="var(--cyan)" />
+              <circle cx="-106" cy="0" r="4.5" fill="var(--cobalt-bright)" />
+            </g>
+
+            <!-- Padlock Shackle -->
+            <path d="M -34 -14 V -44 C -34 -74, 34 -74, 34 -44 V -14" fill="none" stroke="var(--gold)" stroke-width="9" stroke-linecap="round" />
+            <!-- Padlock Body -->
+            <rect x="-54" y="-16" width="108" height="88" rx="16" fill="var(--svg-surface-2)" fill-opacity="0.92" stroke="var(--gold)" stroke-width="2.8" />
+            <rect x="-42" y="-4" width="84" height="64" rx="10" fill="var(--gold-bg)" stroke="var(--gold)" stroke-opacity="0.55" stroke-width="1.2" />
+            <!-- Keyhole -->
+            <circle cx="0" cy="20" r="10" fill="var(--svg-surface)" stroke="var(--gold)" stroke-width="2.4" />
+            <path d="M -5 28 L -8 48 H 8 L 5 28 Z" fill="var(--gold)" />
+          </g>
+
+          <text x="215" y="376" text-anchor="middle" fill="var(--text-muted)" font-family="JetBrains Mono" font-size="9.5">
+            SUBBYTES · SHIFTROWS · MIXCOLUMNS · ADDROUNDKEY
+          </text>
+        </svg>
+      </div>
+    </section>
+
+    <!-- ==================== РОЗДІЛ 1. ІСТОРІЯ СТАНДАРТУ AES ==================== -->
+    <section id="sec-01" class="section-block reveal">
+      <div class="section-header">
+        <div>
+          <div class="section-kicker">Розділ 01</div>
+          <h2 class="section-title">Історія стандарту AES: від кризи DES до перемоги Rijndael</h2>
+        </div>
+        <span class="section-meta">1997–2001 · FIPS 197 · AES-NI</span>
+      </div>
+
+      <!-- Crisis of DES & 3DES + NIST Contest Timeline -->
+      <div class="grid-2 mb-5">
+        <div class="aes-card p-6 space-y-3 border-l-4" style="border-left-color: var(--crimson);">
+          <span class="badge b-crimson">Криза DES (1977) та недоліки 3DES</span>
+          <p class="text-xs sm:text-sm c-secondary">
+            Понад 20 років світовим стандартом був <strong class="c-primary">DES</strong> із 56-бітним ключем. У <strong class="c-gold">1998 році</strong> організація EFF побудувала спецкомп'ютер <strong class="c-crimson">«Deep Crack»</strong> за <strong class="font-mono c-primary">$250 000</strong> і зламала DES перебором менш ніж за <strong>3 дні</strong>.
+          </p>
+          <div class="aes-inset p-3.5 text-xs c-secondary space-y-1">
+            <div class="font-bold c-primary">Тимчасовий 3DES (ключі 112 / 168 біт) мав 2 критичні недоліки:</div>
+            <div>1) <strong class="c-crimson">Низька продуктивність:</strong> щонайменше втричі повільніший за DES у програмній реалізації.</div>
+            <div>2) <strong class="c-gold">Малий 64-бітний блок:</strong> вразливість до статистичних атак (парадокс днів народження) на великих обсягах даних.</div>
+          </div>
+        </div>
+
+        <div class="aes-card p-6 space-y-3 border-l-4" style="border-left-color: var(--gold);">
+          <span class="badge b-gold">Відкритий конкурс NIST (1997–2001)</span>
+          <div class="space-y-2 text-xs c-secondary">
+            <div class="aes-inset p-3"><strong class="c-cyan font-mono">Січень 1997:</strong> старт відкритого конкурсу (блок суворо <strong>128 біт</strong>, ключі <strong>128/192/256 біт</strong>, без патентів і роялті).</div>
+            <div class="aes-inset p-3"><strong class="c-cobalt font-mono">Раунд 1 (08.1998) → Раунд 2 (08.1999):</strong> із 21 заявки пройшли 15, а у фінал вийшли 5: <strong>MARS, RC6, Rijndael, Serpent, Twofish</strong>.</div>
+            <div class="aes-inset p-3"><strong class="c-gold font-mono">02.10.2000 → 26.11.2001:</strong> перемога бельгійського <strong>Rijndael</strong> (Джоан Даймен та Вінсент Ріджмен) і затвердження як <strong class="c-emerald">FIPS 197</strong>. Сьогодні: WPA2/WPA3, VPN, SSL/TLS, апаратні інструкції <strong>AES-NI</strong>.</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- LABORATORY №1: INTERACTIVE NIST FINALISTS COMPARATOR -->
+      <div id="lab-1" class="aes-card aes-card-strong p-6 space-y-5">
+        <div class="flex-between">
+          <div>
+            <span class="badge b-gold">Лабораторія №1 · Порівняння 5 фіналістів конкурсу NIST</span>
+            <h3 class="text-xl font-extrabold c-primary mt-1">Чому переміг саме Rijndael? Інтерактивний аналізатор фіналістів</h3>
+          </div>
+          <span class="font-mono text-xs c-muted">Клікніть по алгоритму для аналізу метрик</span>
+        </div>
+
+        <!-- 5 Clickable Finalist Buttons -->
+        <div class="grid-5" id="finalistsBtns"></div>
+
+        <!-- Dynamic Metrics & Verdict -->
+        <div class="grid-2" style="align-items:center;">
+          <div class="aes-inset p-5 space-y-3 font-mono text-xs">
+            <div class="space-y-1">
+              <div class="flex-between"><span>1. Запас безпеки (криптоаналіз):</span><strong id="finSecVal" class="c-emerald">92%</strong></div>
+              <div class="meter-track"><div id="finSecBar" class="meter-fill" style="width:92%; background:var(--emerald);"></div></div>
+            </div>
+            <div class="space-y-1">
+              <div class="flex-between"><span>2. Швидкість на 32-bit ПК:</span><strong id="fin32Val" class="c-cyan">95%</strong></div>
+              <div class="meter-track"><div id="fin32Bar" class="meter-fill" style="width:95%; background:var(--cyan);"></div></div>
+            </div>
+            <div class="space-y-1">
+              <div class="flex-between"><span>3. Ефективність 8-bit / Смарт-картки:</span><strong id="fin8Val" class="c-gold">98%</strong></div>
+              <div class="meter-track"><div id="fin8Bar" class="meter-fill" style="width:98%; background:var(--gold);"></div></div>
+            </div>
+            <div class="space-y-1">
+              <div class="flex-between"><span>4. Економія RAM і простота реалізації:</span><strong id="finRamVal" class="c-cobalt">96%</strong></div>
+              <div class="meter-track"><div id="finRamBar" class="meter-fill" style="width:96%; background:var(--cobalt);"></div></div>
+            </div>
+          </div>
+
+          <div class="aes-inset p-5 space-y-2.5">
+            <div class="flex-between">
+              <h4 id="finTitle" class="text-lg font-extrabold c-gold">Rijndael (Переможець — AES)</h4>
+              <span id="finOrigin" class="badge b-gold">Бельгія · Даймен, Ріджмен</span>
+            </div>
+            <p id="finSummary" class="text-xs sm:text-sm c-secondary leading-relaxed"></p>
+            <div id="finVerdict" class="p-3 rounded-xl b-emerald text-xs font-semibold"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== РОЗДІЛ 2. МАТЕМАТИЧНІ ОСНОВИ (ПОЛЕ ГАЛУА GF(2^8)) ==================== -->
+    <section id="sec-02" class="section-block reveal">
+      <div class="section-header">
+        <div>
+          <div class="section-kicker">Розділ 02</div>
+          <h2 class="section-title">Математичні основи: скінченне поле Галуа GF(2⁸) та операція xtime</h2>
+        </div>
+        <span class="section-meta">m(x) = x⁸ + x⁴ + x³ + x + 1 (0x11B) · XOR 0x1B</span>
+      </div>
+
+      <!-- Theory + Custom Animated SVG #2 (xtime flowchart) -->
+      <div class="grid-2 mb-5" style="align-items:center;">
+        <div class="space-y-3">
+          <div class="aes-card p-5 space-y-2">
+            <span class="badge b-cyan">Замкненість GF(2⁸) та поліноми</span>
+            <p class="text-xs sm:text-sm c-secondary">
+              У звичайній арифметиці операції над байтами дають переповнення (9+ бітів). У полі <strong class="font-mono c-cyan">GF(2⁸)</strong> будь-яка операція завжди повертає рівно <strong>1 байт</strong> і є строго зворотною. Кожен байт — це поліном 7-го ступеня, наприклад: <code class="font-mono c-gold font-bold">0x57 = 01010111₂ = x⁶ + x⁴ + x² + x + 1</code>.
+            </p>
+          </div>
+          <div class="aes-card p-5 space-y-2 text-xs c-secondary">
+            <div>• <strong class="c-primary">Додавання та віднімання:</strong> побітова операція <span class="font-mono c-emerald font-bold">XOR</span> (<code>0x57 ⊕ 0x83 = 0xD4</code>).</div>
+            <div>• <strong class="c-primary">Множення:</strong> поліноміальне множення за модулем незвідного полінома <span class="font-mono c-gold font-bold">m(x) = x⁸ + x⁴ + x³ + x + 1 (0x11B)</span>.</div>
+            <div>• <strong class="c-primary">Мультиплікативний обернений:</strong> для кожного ненульового байта існує єдиний <span class="font-mono c-cyan font-bold">b⁻¹</span> такий, що <span class="font-mono">b · b⁻¹ = 1</span> (основа S-box).</div>
+          </div>
+        </div>
+
+        <!-- Custom Animated SVG #2: xtime Flowchart -->
+        <div class="aes-card p-5">
+          <div class="flex-between text-xs font-mono c-muted mb-2">
+            <span class="font-bold c-gold">АПАРАТНА ОПЕРАЦІЯ XTIME (МНОЖЕННЯ НА 0x02)</span>
+            <span class="c-cyan font-bold">Зсув ≪ 1 + Умовний XOR 0x1B</span>
+          </div>
+          <svg viewBox="0 0 480 230" style="width:100%; height:auto;" role="img" aria-label="Схема алгоритму xtime: зсув вліво на 1 біт, перевірка старшого біта та умовний XOR з 0x1B">
+            <!-- Input Byte -> Shift Left -->
+            <rect x="14" y="88" width="84" height="48" rx="10" fill="var(--cyan-bg)" stroke="var(--cyan)" stroke-width="2" />
+            <text x="56" y="110" text-anchor="middle" fill="var(--cyan)" font-family="JetBrains Mono" font-size="11" font-weight="800">Байт b</text>
+            <text x="56" y="126" text-anchor="middle" fill="var(--text-muted)" font-family="JetBrains Mono" font-size="8.5">8 бітів</text>
+
+            <line x1="98" y1="112" x2="132" y2="112" stroke="var(--cyan)" stroke-width="2.2" class="stream-fast" />
+
+            <!-- Shift Left 1 bit -->
+            <rect x="132" y="82" width="102" height="60" rx="10" fill="var(--svg-surface-2)" stroke="var(--cobalt-bright)" stroke-width="2" />
+            <text x="183" y="108" text-anchor="middle" fill="var(--cobalt-bright)" font-family="JetBrains Mono" font-size="11" font-weight="800">b &lt;&lt; 1</text>
+            <text x="183" y="126" text-anchor="middle" fill="var(--text-secondary)" font-family="Inter" font-size="9">Зсув вліво (× x)</text>
+
+            <line x1="234" y1="112" x2="266" y2="112" stroke="var(--cobalt-bright)" stroke-width="2.2" class="stream-fast" />
+
+            <!-- Decision Diamond: MSB == 1? -->
+            <polygon points="310,74 354,112 310,150 266,112" fill="var(--gold-bg)" stroke="var(--gold)" stroke-width="2.2" />
+            <text x="310" y="109" text-anchor="middle" fill="var(--gold)" font-family="JetBrains Mono" font-size="9.5" font-weight="800">Ст. біт</text>
+            <text x="310" y="123" text-anchor="middle" fill="var(--gold)" font-family="JetBrains Mono" font-size="9.5" font-weight="800">== 1 ?</text>
+
+            <!-- Branch YES (Top -> XOR 0x1B -> Result) -->
+            <polyline points="310,74 310,32 368,32" fill="none" stroke="var(--gold)" stroke-width="2.2" class="stream-fast" />
+            <text x="328" y="54" fill="var(--gold)" font-family="JetBrains Mono" font-size="9.5" font-weight="800">ТАК (1)</text>
+            <rect x="368" y="12" width="100" height="40" rx="9" fill="var(--gold-bg)" stroke="var(--gold)" stroke-width="2" />
+            <text x="418" y="36" text-anchor="middle" fill="var(--gold)" font-family="JetBrains Mono" font-size="10.5" font-weight="800">XOR 0x1B</text>
+            <line x1="418" y1="52" x2="418" y2="162" stroke="var(--gold)" stroke-width="2.2" class="stream-fast" />
+
+            <!-- Branch NO (Bottom -> Result) -->
+            <polyline points="310,150 310,188 368,188" fill="none" stroke="var(--emerald)" stroke-width="2.2" class="stream-fast" />
+            <text x="328" y="176" fill="var(--emerald)" font-family="JetBrains Mono" font-size="9.5" font-weight="800">НІ (0)</text>
+
+            <!-- Output Result -->
+            <rect x="368" y="162" width="100" height="50" rx="10" fill="var(--emerald-bg)" stroke="var(--emerald)" stroke-width="2.2" />
+            <text x="418" y="185" text-anchor="middle" fill="var(--emerald)" font-family="JetBrains Mono" font-size="10.5" font-weight="800">Результат</text>
+            <text x="418" y="201" text-anchor="middle" fill="var(--text-primary)" font-family="JetBrains Mono" font-size="8.5">1 байт GF(2⁸)</text>
+          </svg>
+        </div>
+      </div>
+
+      <!-- LABORATORY №2: LIVE GF(2^8) CALCULATOR -->
+      <div id="lab-2" class="aes-card aes-card-strong p-6 space-y-5">
+        <div class="flex-between">
+          <div>
+            <span class="badge b-cyan">Лабораторія №2 · Реальна арифметика поля Галуа GF(2⁸)</span>
+            <h3 class="text-xl font-extrabold c-primary mt-1">Живий калькулятор GF(2⁸): Поліноми, XOR, xtime, Множення та Обернений A⁻¹</h3>
+          </div>
+          <div class="flex-wrap-gap">
+            <button type="button" id="gfPresetLecture" class="btn btn-gold">Приклад лекції (0x57, 0x83)</button>
+            <button type="button" id="gfPresetMix" class="btn">MixColumns (0xD4, 0x02)</button>
+          </div>
+        </div>
+
+        <div class="grid-2 font-mono text-xs">
+          <div class="aes-inset p-4 space-y-2">
+            <label for="gfHexA" class="block font-bold c-gold">Байт A (HEX 00–FF):</label>
+            <input id="gfHexA" type="text" maxlength="2" value="57" class="input-box" style="text-transform:uppercase;" />
+            <div id="gfPolyA" class="c-secondary" style="font-size:0.74rem;">—</div>
+          </div>
+
+          <div class="aes-inset p-4 space-y-2">
+            <label for="gfHexB" class="block font-bold c-cyan">Байт B (HEX 00–FF):</label>
+            <input id="gfHexB" type="text" maxlength="2" value="83" class="input-box" style="text-transform:uppercase;" />
+            <div id="gfPolyB" class="c-secondary" style="font-size:0.74rem;">—</div>
+          </div>
+        </div>
+
+        <!-- 4 Live Computed Results -->
+        <div class="grid-4 font-mono text-xs">
+          <div class="aes-inset p-4 space-y-1">
+            <div class="c-muted">1. Додавання A ⊕ B:</div>
+            <div id="gfAddOut" class="text-lg font-extrabold c-emerald">—</div>
+            <div id="gfAddPoly" class="c-secondary" style="font-size:0.68rem;">—</div>
+          </div>
+
+          <div class="aes-inset p-4 space-y-1">
+            <div class="c-muted">2. xtime(A) = A · 0x02:</div>
+            <div id="gfXtimeOut" class="text-lg font-extrabold c-gold">—</div>
+            <div id="gfXtimeTrace" class="c-secondary" style="font-size:0.68rem;">—</div>
+          </div>
+
+          <div class="aes-inset p-4 space-y-1">
+            <div class="c-muted">3. Множення A · B mod 0x11B:</div>
+            <div id="gfMulOut" class="text-lg font-extrabold c-cyan">—</div>
+            <div id="gfMulPoly" class="c-secondary" style="font-size:0.68rem;">—</div>
+          </div>
+
+          <div class="aes-inset p-4 space-y-1" style="border-color: var(--gold);">
+            <div class="c-muted">4. Обернений A⁻¹ (S-box):</div>
+            <div id="gfInvOut" class="text-lg font-extrabold c-gold">—</div>
+            <div id="gfInvCheck" class="c-emerald font-bold" style="font-size:0.68rem;">—</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== РОЗДІЛ 3. ЗАГАЛЬНА АРХІТЕКТУРА RIJNDAEL ==================== -->
+    <section id="sec-03" class="section-block reveal">
+      <div class="section-header">
+        <div>
+          <div class="section-kicker">Розділ 03</div>
+          <h2 class="section-title">Загальна архітектура Rijndael: SPN-мережа, масив State 4×4 та 3 етапи</h2>
+        </div>
+        <span class="section-meta">128 біт (16 байт) · 10 / 12 / 14 раундів</span>
+      </div>
+
+      <!-- Custom Animated SVG #3: Feistel vs SPN + 3 Global Stages -->
+      <div class="aes-card p-5 mb-5">
+        <div class="flex-between text-xs font-mono c-muted mb-3">
+          <span class="font-bold c-gold">ФЕЙСТЕЛЬ (DES: 50% БЛОКУ) ПРОТИ SP-МЕРЕЖІ (AES: 100% БЛОКУ ОДНОЧАСНО) ТА 3 ЕТАПИ AES</span>
+        </div>
+        <div style="overflow-x:auto;">
+          <svg viewBox="0 0 900 205" style="width:100%; min-width:700px; height:auto;" role="img" aria-label="Порівняння мережі Фейстеля та SPN-мережі, а також 3 етапи виконання алгоритму AES">
+            <!-- Left Side: Feistel vs SPN -->
+            <rect x="12" y="14" width="195" height="176" rx="12" fill="var(--svg-surface)" stroke="var(--crimson)" stroke-width="1.6" />
+            <text x="109" y="34" text-anchor="middle" fill="var(--crimson)" font-family="JetBrains Mono" font-size="10" font-weight="800">DES (Фейстель · 16r)</text>
+            <rect x="26" y="48" width="76" height="44" rx="6" fill="var(--crimson-bg)" stroke="var(--crimson)" />
+            <text x="64" y="74" text-anchor="middle" fill="var(--crimson)" font-family="Inter" font-size="9" font-weight="700">50% зміна</text>
+            <rect x="116" y="48" width="76" height="44" rx="6" fill="var(--svg-surface-2)" stroke="var(--svg-stroke)" />
+            <text x="154" y="74" text-anchor="middle" fill="var(--text-muted)" font-family="Inter" font-size="9">50% копія</text>
+            <text x="109" y="132" text-anchor="middle" fill="var(--text-secondary)" font-family="Inter" font-size="9.5">Повільніша дифузія</text>
+            <text x="109" y="150" text-anchor="middle" fill="var(--text-muted)" font-family="JetBrains Mono" font-size="8.5">64-бітний блок</text>
+
+            <rect x="222" y="14" width="195" height="176" rx="12" fill="var(--svg-surface)" stroke="var(--emerald)" stroke-width="1.8" />
+            <text x="319" y="34" text-anchor="middle" fill="var(--emerald)" font-family="JetBrains Mono" font-size="10" font-weight="800">AES (SP-мережа)</text>
+            <rect x="236" y="48" width="167" height="44" rx="6" fill="var(--emerald-bg)" stroke="var(--emerald)" />
+            <text x="319" y="74" text-anchor="middle" fill="var(--emerald)" font-family="Inter" font-size="9.5" font-weight="800">100% блоку одночасно!</text>
+            <text x="319" y="128" text-anchor="middle" fill="var(--gold)" font-family="JetBrains Mono" font-size="9.5" font-weight="700">2r = 50% · 3r = 100% лавина</text>
+            <text x="319" y="150" text-anchor="middle" fill="var(--text-muted)" font-family="JetBrains Mono" font-size="8.5">Легкий паралелізм</text>
+
+            <!-- Right Side: 3 Global Stages of AES -->
+            <rect x="442" y="14" width="446" height="176" rx="12" fill="var(--svg-surface-2)" stroke="var(--gold)" stroke-width="1.8" />
+            <text x="665" y="35" text-anchor="middle" fill="var(--gold)" font-family="JetBrains Mono" font-size="10.5" font-weight="800">ГЛОБАЛЬНА СХЕМА ВИКОНАННЯ AES (3 ЕТАПИ)</text>
+
+            <!-- Stage 1 -->
+            <rect x="458" y="54" width="118" height="114" rx="10" fill="var(--svg-surface)" stroke="var(--cyan)" stroke-width="1.8" />
+            <text x="517" y="78" text-anchor="middle" fill="var(--cyan)" font-family="JetBrains Mono" font-size="9.5" font-weight="800">1. Initial</text>
+            <text x="517" y="106" text-anchor="middle" fill="var(--text-primary)" font-family="JetBrains Mono" font-size="10" font-weight="700">AddRoundKey</text>
+            <text x="517" y="128" text-anchor="middle" fill="var(--text-muted)" font-family="Inter" font-size="8.5">(Ключ R0)</text>
+
+            <line x1="576" y1="110" x2="604" y2="110" stroke="var(--gold)" stroke-width="2.2" class="stream-fast" />
+
+            <!-- Stage 2 -->
+            <rect x="604" y="54" width="132" height="114" rx="10" fill="var(--gold-bg)" stroke="var(--gold)" stroke-width="2" />
+            <text x="670" y="74" text-anchor="middle" fill="var(--gold)" font-family="JetBrains Mono" font-size="9.5" font-weight="800">2. Раунди 1…Nr-1</text>
+            <text x="670" y="96" text-anchor="middle" fill="var(--text-primary)" font-family="JetBrains Mono" font-size="9">SubBytes</text>
+            <text x="670" y="112" text-anchor="middle" fill="var(--text-primary)" font-family="JetBrains Mono" font-size="9">ShiftRows</text>
+            <text x="670" y="128" text-anchor="middle" fill="var(--gold)" font-family="JetBrains Mono" font-size="9" font-weight="800">MixColumns</text>
+            <text x="670" y="144" text-anchor="middle" fill="var(--text-primary)" font-family="JetBrains Mono" font-size="9">AddRoundKey</text>
+
+            <line x1="736" y1="110" x2="762" y2="110" stroke="var(--gold)" stroke-width="2.2" class="stream-fast" />
+
+            <!-- Stage 3 -->
+            <rect x="762" y="54" width="112" height="114" rx="10" fill="var(--svg-surface)" stroke="var(--emerald)" stroke-width="1.8" />
+            <text x="818" y="74" text-anchor="middle" fill="var(--emerald)" font-family="JetBrains Mono" font-size="9.5" font-weight="800">3. Фінал (Nr)</text>
+            <text x="818" y="98" text-anchor="middle" fill="var(--text-primary)" font-family="JetBrains Mono" font-size="9">SubBytes</text>
+            <text x="818" y="116" text-anchor="middle" fill="var(--text-primary)" font-family="JetBrains Mono" font-size="9">ShiftRows</text>
+            <text x="818" y="134" text-anchor="middle" fill="var(--text-primary)" font-family="JetBrains Mono" font-size="9">AddRoundKey</text>
+            <text x="818" y="154" text-anchor="middle" fill="var(--crimson)" font-family="Inter" font-size="8" font-weight="700">(без MixColumns)</text>
+          </svg>
+        </div>
+      </div>
+
+      <!-- Column-Major State Array & Parameters Table -->
+      <div class="grid-2">
+        <div class="aes-card p-6 space-y-3">
+          <span class="badge b-cobalt">Масив State 4×4 (Стовпцева орієнтація!)</span>
+          <p class="text-xs sm:text-sm c-secondary">
+            16 байтів вхідного блоку (<span class="font-mono">in0…in15</span>) записуються у матрицю <strong>4×4 по стовпцях</strong> (згори вниз, зліва направо) і так само зчитуються на виході:
+          </p>
+          <div class="state-grid-4x4 font-mono text-xs" style="max-width:300px;">
+            <div class="aes-inset p-2 text-center font-bold c-gold">in0</div>
+            <div class="aes-inset p-2 text-center font-bold c-cyan">in4</div>
+            <div class="aes-inset p-2 text-center font-bold c-cobalt">in8</div>
+            <div class="aes-inset p-2 text-center font-bold c-emerald">in12</div>
+            <div class="aes-inset p-2 text-center font-bold c-gold">in1</div>
+            <div class="aes-inset p-2 text-center font-bold c-cyan">in5</div>
+            <div class="aes-inset p-2 text-center font-bold c-cobalt">in9</div>
+            <div class="aes-inset p-2 text-center font-bold c-emerald">in13</div>
+            <div class="aes-inset p-2 text-center font-bold c-gold">in2</div>
+            <div class="aes-inset p-2 text-center font-bold c-cyan">in6</div>
+            <div class="aes-inset p-2 text-center font-bold c-cobalt">in10</div>
+            <div class="aes-inset p-2 text-center font-bold c-emerald">in14</div>
+            <div class="aes-inset p-2 text-center font-bold c-gold">in3</div>
+            <div class="aes-inset p-2 text-center font-bold c-cyan">in7</div>
+            <div class="aes-inset p-2 text-center font-bold c-cobalt">in11</div>
+            <div class="aes-inset p-2 text-center font-bold c-emerald">in15</div>
+          </div>
+        </div>
+
+        <div class="aes-card p-6 space-y-3">
+          <span class="badge b-gold">Параметри версій AES (Блок завжди = 128 біт)</span>
+          <div class="table-wrap">
+            <table class="aes-tbl font-mono">
+              <thead>
+                <tr><th>Версія</th><th>Довжина ключа</th><th>Слів (Nk)</th><th>Раундів (Nr)</th></tr>
+              </thead>
+              <tbody>
+                <tr><td class="font-bold c-gold">AES-128</td><td>128 біт (16 Б)</td><td>4 слова</td><td class="font-bold c-emerald">10 раундів</td></tr>
+                <tr><td class="font-bold c-cyan">AES-192</td><td>192 біти (24 Б)</td><td>6 слів</td><td class="font-bold c-emerald">12 раундів</td></tr>
+                <tr><td class="font-bold c-cobalt">AES-256</td><td>256 біт (32 Б)</td><td>8 слів</td><td class="font-bold c-emerald">14 раундів</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== РОЗДІЛ 4. ВНУТРІШНЯ СТРУКТУРА РАУНДУ ==================== -->
+    <section id="sec-04" class="section-block reveal">
+      <div class="section-header">
+        <div>
+          <div class="section-kicker">Розділ 04</div>
+          <h2 class="section-title">Внутрішня структура раунду AES (4 шари перетворень)</h2>
+        </div>
+        <span class="section-meta">Конф'юзія + Дифузія (Шеннон) · MDS-матриця</span>
+      </div>
+
+      <!-- Custom Animated SVG #4: 4 Round Layers Flow -->
+      <div class="aes-card p-5 mb-5">
+        <div class="flex-between text-xs font-mono c-muted mb-2">
+          <span class="font-bold c-cyan">ПОТІК 4 ШАРІВ СТАНДАРТНОГО РАУНДУ НАД МАТРИЦЕЮ STATE 4×4</span>
+        </div>
+        <div style="overflow-x:auto;">
+          <svg viewBox="0 0 880 120" style="width:100%; min-width:660px; height:auto;" role="img" aria-label="Послідовність чотирьох шарів раунду AES: SubBytes, ShiftRows, MixColumns, AddRoundKey">
+            <rect x="14" y="22" width="186" height="74" rx="12" fill="var(--gold-bg)" stroke="var(--gold)" stroke-width="2" />
+            <text x="107" y="50" text-anchor="middle" fill="var(--gold)" font-family="JetBrains Mono" font-size="12" font-weight="800">1. SubBytes</text>
+            <text x="107" y="70" text-anchor="middle" fill="var(--text-primary)" font-family="Inter" font-size="9.5">S-box 16×16 (Конф'юзія)</text>
+            <text x="107" y="85" text-anchor="middle" fill="var(--text-muted)" font-family="JetBrains Mono" font-size="8.5">GF(2⁸)⁻¹ + XOR 0x63</text>
+
+            <line x1="200" y1="59" x2="238" y2="59" stroke="var(--gold)" stroke-width="2.4" class="stream-fast" />
+
+            <rect x="238" y="22" width="186" height="74" rx="12" fill="var(--cyan-bg)" stroke="var(--cyan)" stroke-width="2" />
+            <text x="331" y="50" text-anchor="middle" fill="var(--cyan)" font-family="JetBrains Mono" font-size="12" font-weight="800">2. ShiftRows</text>
+            <text x="331" y="70" text-anchor="middle" fill="var(--text-primary)" font-family="Inter" font-size="9.5">Зсуви рядків: 0, 1, 2, 3</text>
+            <text x="331" y="85" text-anchor="middle" fill="var(--text-muted)" font-family="JetBrains Mono" font-size="8.5">Розкидання стовпців</text>
+
+            <line x1="424" y1="59" x2="462" y2="59" stroke="var(--cyan)" stroke-width="2.4" class="stream-fast" />
+
+            <rect x="462" y="22" width="186" height="74" rx="12" fill="var(--cobalt-bg)" stroke="var(--cobalt-bright)" stroke-width="2" />
+            <text x="555" y="50" text-anchor="middle" fill="var(--cobalt-bright)" font-family="JetBrains Mono" font-size="12" font-weight="800">3. MixColumns</text>
+            <text x="555" y="70" text-anchor="middle" fill="var(--text-primary)" font-family="Inter" font-size="9.5">MDS-матриця (1→4 байти)</text>
+            <text x="555" y="85" text-anchor="middle" fill="var(--text-muted)" font-family="JetBrains Mono" font-size="8.5">[02 03 01 01] у GF(2⁸)</text>
+
+            <line x1="648" y1="59" x2="686" y2="59" stroke="var(--cobalt-bright)" stroke-width="2.4" class="stream-fast" />
+
+            <rect x="686" y="22" width="180" height="74" rx="12" fill="var(--emerald-bg)" stroke="var(--emerald)" stroke-width="2" />
+            <text x="776" y="50" text-anchor="middle" fill="var(--emerald)" font-family="JetBrains Mono" font-size="12" font-weight="800">4. AddRoundKey</text>
+            <text x="776" y="70" text-anchor="middle" fill="var(--text-primary)" font-family="Inter" font-size="9.5">State ⊕ RoundKey (128b)</text>
+            <text x="776" y="85" text-anchor="middle" fill="var(--text-muted)" font-family="JetBrains Mono" font-size="8.5">Єдиний шар із ключем</text>
+          </svg>
+        </div>
+      </div>
+
+      <!-- 4 Layer Cards -->
+      <div class="grid-4 mb-5">
+        <div class="aes-card p-5 space-y-2">
+          <span class="badge b-gold">1. SubBytes</span>
+          <p class="text-xs c-secondary">Єдина нелінійна операція AES (конф'юзія): кожен байт замінюється через S-box 16×16 = обернений у <span class="font-mono">GF(2⁸)</span> + афінне перетворення <span class="font-mono">XOR 0x63</span>.</p>
+        </div>
+        <div class="aes-card p-5 space-y-2">
+          <span class="badge b-cyan">2. ShiftRows</span>
+          <p class="text-xs c-secondary">Циклічний зсув рядків вліво на <strong>0, 1, 2, 3 байти</strong>. Без нього AES розпався б на чотири незалежні 32-бітні шифри.</p>
+        </div>
+        <div class="aes-card p-5 space-y-2">
+          <span class="badge b-cobalt">3. MixColumns</span>
+          <p class="text-xs c-secondary">Множення стовпців на MDS-матрицю (коди Ріда — Соломона). Зміна 1 байта змінює всі 4 байти стовпця. Разом із ShiftRows = <strong>повна дифузія за 2 раунди</strong>!</p>
+        </div>
+        <div class="aes-card p-5 space-y-2">
+          <span class="badge b-emerald">4. AddRoundKey</span>
+          <p class="text-xs c-secondary">Побітовий <span class="font-mono">XOR</span> масиву State із 128-бітним раундовим ключем. Єдиний шар, що вносить секретну інформацію.</p>
+        </div>
+      </div>
+
+      <!-- LABORATORY №3: LIVE 4x4 AES ROUND SIMULATOR (REAL S-BOX, SHIFTROWS, MIXCOLUMNS, ADDROUNDKEY) -->
+      <div id="lab-3" class="aes-card aes-card-strong p-6 space-y-5">
+        <div class="flex-between">
+          <div>
+            <span class="badge b-emerald">Лабораторія №3 · Реальний криптодвигун AES-128 (FIPS 197)</span>
+            <h3 class="text-xl font-extrabold c-primary mt-1">Живий 4×4 симулятор раунду AES та лічильник лавинної дифузії</h3>
+          </div>
+          <div class="flex-wrap-gap">
+            <button type="button" id="aesFlipBitBtn" class="btn btn-crimson">⚡ Змінити 1 біт у s₀,₀</button>
+            <button type="button" id="aesResetStateBtn" class="btn">↺ Скинути State</button>
+          </div>
+        </div>
+
+        <!-- Step Controls -->
+        <div class="flex-wrap-gap">
+          <button type="button" id="aesStepSub" class="btn btn-gold">1. SubBytes</button>
+          <button type="button" id="aesStepShift" class="btn btn-cyan">2. ShiftRows</button>
+          <button type="button" id="aesStepMix" class="btn btn-cobalt">3. MixColumns</button>
+          <button type="button" id="aesStepAdd" class="btn btn-emerald">4. AddRoundKey</button>
+          <button type="button" id="aesFullRound" class="btn btn-gold">▶ Прогнати повний раунд (+1r)</button>
+        </div>
+
+        <div class="grid-2" style="align-items:center;">
+          <!-- Interactive 4x4 State Matrix -->
+          <div class="aes-inset p-5 space-y-3">
+            <div class="flex-between font-mono text-xs">
+              <span class="font-bold c-gold">Матриця State 4×4 (клікніть байт для +1):</span>
+              <span id="aesRoundTag" class="badge b-cobalt">Раунд: 0 · Етап: Старт</span>
+            </div>
+            <div id="aesStateMatrix" class="state-grid-4x4"></div>
+          </div>
+
+          <!-- Diffusion Counter & Technical Readout -->
+          <div class="space-y-4">
+            <div class="aes-inset p-4 space-y-2 font-mono text-xs">
+              <div class="flex-between">
+                <span class="font-bold c-primary">Дифузія (змінено бітів відносно еталону):</span>
+                <strong id="aesDiffBitsOut" class="c-gold text-base">0 / 128 біт (0%)</strong>
+              </div>
+              <div class="meter-track">
+                <div id="aesDiffBar" class="meter-fill" style="width:0%; background: linear-gradient(90deg, var(--gold), var(--cyan), var(--emerald));"></div>
+              </div>
+              <div class="c-muted" style="font-size:0.7rem;">Золотим підсвічено байти, що відрізняються від еталонної траєкторії без інверсії біта.</div>
+            </div>
+
+            <div id="aesStepExplain" class="p-4 rounded-xl b-cobalt text-xs sm:text-sm leading-relaxed">
+              Натисніть <strong>«Змінити 1 біт у s₀,₀»</strong>, а потім покроково виконайте <code>SubBytes → ShiftRows → MixColumns → AddRoundKey</code>, щоб побачити реальну дифузію в AES!
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== РОЗДІЛ 5. РОЗШИРЕННЯ КЛЮЧА (KEY SCHEDULE) ==================== -->
+    <section id="sec-05" class="section-block reveal">
+      <div class="section-header">
+        <div>
+          <div class="section-kicker">Розділ 05</div>
+          <h2 class="section-title">Розширення ключа (Key Schedule): RotWord, SubWord, Rcon</h2>
+        </div>
+        <span class="section-meta">11 / 13 / 15 раундових підключів по 128 біт</span>
+      </div>
+
+      <div class="grid-3 mb-5">
+        <div class="aes-card p-5 space-y-2">
+          <span class="badge b-gold">1. RotWord</span>
+          <p class="text-xs c-secondary">Циклічний зсув 4-байтового (32-бітного) слова вліво на 1 байт: <code class="font-mono c-gold">[b₀, b₁, b₂, b₃] → [b₁, b₂, b₃, b₀]</code>.</p>
+        </div>
+        <div class="aes-card p-5 space-y-2">
+          <span class="badge b-cyan">2. SubWord</span>
+          <p class="text-xs c-secondary">Заміна кожного з 4 байтів слова через ту саму нелінійну таблицю <strong class="font-mono c-cyan">S-box</strong>, що й у шарі SubBytes.</p>
+        </div>
+        <div class="aes-card p-5 space-y-2">
+          <span class="badge b-emerald">3. XOR із Rcon[i]</span>
+          <p class="text-xs c-secondary">Додавання раундової константи <span class="font-mono c-emerald font-bold">Rcon[i] = [2ⁱ⁻¹ у GF(2⁸), 00, 00, 00]</span> для руйнування симетрії між раундами.</p>
+        </div>
+      </div>
+
+      <!-- LABORATORY №4: REAL AES KEY SCHEDULE GENERATOR -->
+      <div id="lab-4" class="aes-card aes-card-strong p-6 space-y-5">
+        <div class="flex-between">
+          <div>
+            <span class="badge b-gold">Лабораторія №4 · Реальний генератор Key Schedule (FIPS 197)</span>
+            <h3 class="text-xl font-extrabold c-primary mt-1">Інтерактивне розширення ключа для AES-128, AES-192 та AES-256</h3>
+          </div>
+          <div class="flex-wrap-gap">
+            <button type="button" data-kver="128" class="kver-btn btn btn-gold">AES-128 (11 підкл.)</button>
+            <button type="button" data-kver="192" class="kver-btn btn">AES-192 (13 підкл.)</button>
+            <button type="button" data-kver="256" class="kver-btn btn">AES-256 (15 підкл.)</button>
+          </div>
+        </div>
+
+        <div class="grid-2">
+          <div class="space-y-3 font-mono text-xs">
+            <div class="aes-inset p-4 space-y-2">
+              <label for="ksMasterInput" class="block font-bold c-gold">Майстер-ключ (HEX):</label>
+              <input id="ksMasterInput" type="text" value="2B7E151628AED2A6ABF7158809CF4F3C" class="input-box" style="text-transform:uppercase;" />
+              <div class="c-muted" style="font-size:0.68rem;">Стандартний тестовий вектор FIPS 197 (можна редагувати).</div>
+            </div>
+
+            <div class="aes-inset p-4 space-y-2">
+              <div class="font-bold c-cyan">Трасування першої трансформації g(W<sub>Nk-1</sub>) для R1:</div>
+              <div id="ksTraceSteps" class="space-y-1.5" style="font-size:0.72rem;"></div>
+            </div>
+          </div>
+
+          <div class="aes-inset p-4 space-y-2">
+            <div class="flex-between font-mono text-xs">
+              <span class="font-bold c-emerald">Згенеровані 128-бітні раундові ключі:</span>
+              <span id="ksCountBadge" class="badge b-emerald">R0…R10</span>
+            </div>
+            <div id="ksKeysList" class="ks-list space-y-1.5"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== АНІМОВАНИЙ РОЗБІР ==================== -->
+    <section id="sec-anim" class="tzs-section reveal">
+      <div class="tzs-head">
+        <span class="tzs-kicker">Анімований розбір</span>
+        <h2 class="tzs-title">Дифузія AES: один біт змінює весь блок</h2>
+        <p class="tzs-lead">Два блоки відрізняються одним бітом. Покроково дивимося, як SubBytes, ShiftRows і MixColumns розносять різницю на весь стан 4×4 вже за два раунди. Обчислення справжні, за вектором FIPS-197.</p>
+      </div>
+      <div class="tzs-root" data-tzs="18"><p class="tzs-lead">Завантаження анімації…</p></div>
+    </section>
+
+    <!-- ==================== СЕКЦІЯ «ПРОСТОЮ МОВОЮ» (8 КАРТОК) ==================== -->
+    <section id="sec-plain" class="section-block reveal">
+      <div class="section-header">
+        <div>
+          <div class="section-kicker">На зрозумілість</div>
+          <h2 class="section-title">Простою мовою (8 карток із наочними аналогіями)</h2>
+        </div>
+        <span class="section-meta">Натисніть на картку, щоб розкрити пояснення</span>
+      </div>
+      <div id="plainGrid" class="grid-4"></div>
+    </section>
+
+    <!-- ==================== ІНТЕРАКТИВНИЙ САМОКОНТРОЛЬ (6 ПИТАНЬ) ==================== -->
+    <section id="sec-quiz" class="section-block reveal">
+      <div class="aes-card aes-card-strong p-6 space-y-5">
+        <div class="flex-between pb-3" style="border-bottom:1px solid var(--border-subtle);">
+          <div>
+            <div class="section-kicker">Перевірка знань</div>
+            <h2 class="section-title">Інтерактивний самоконтроль (6 запитань)</h2>
+          </div>
+          <div class="flex-wrap-gap">
+            <span id="quizScore" class="badge b-gold">Бали: 0 / 6</span>
+            <button id="quizReset" type="button" class="btn">↺ Пройти ще раз</button>
+          </div>
+        </div>
+
+        <div class="meter-track">
+          <div id="quizProgress" class="meter-fill" style="width:0%; background: linear-gradient(90deg, var(--gold), var(--cobalt), var(--cyan));"></div>
+        </div>
+
+        <div id="quizList" class="space-y-4"></div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- FOOTER -->
+  <footer style="border-top:1px solid var(--border-subtle); background: var(--bg-elevated); padding: 1.75rem 0;">
+    <div class="container flex-between text-xs font-mono c-muted">
+      <div>Дисципліна: <strong class="c-primary">Технології захисту інформації</strong> · Лекція №18 (Пара №40) · FIPS 197</div>
+      <div>Викладач: <strong class="c-gold">Микола Пошивак</strong> · Вдосконалений стандарт шифрування AES (Rijndael)</div>
+    </div>
+  </footer>
+
+  <!-- ==========================================================================
+       VANILLA JAVASCRIPT — REAL GF(2^8), REAL AES-128/192/256 & KEY SCHEDULE
+       ========================================================================== -->
+  <script>
+    document.addEventListener('DOMContentLoaded', () => {
+      try {
+        /* 1. DARK / LIGHT THEME SWITCHER (localStorage) */
+        const htmlEl = document.documentElement;
+        const themeToggle = document.getElementById('themeToggle');
+        const themeKnob = document.getElementById('themeKnob');
+
+        function applyTheme(mode) {
+          htmlEl.setAttribute('data-theme', mode);
+          if (mode === 'light') {
+            themeKnob.style.transform = 'translateX(1.5rem)';
+            themeKnob.textContent = '☀';
+          } else {
+            themeKnob.style.transform = 'translateX(0rem)';
+            themeKnob.textContent = '☾';
+          }
+          try { localStorage.setItem('tzi_lec18_theme', mode); } catch (_) {}
+        }
+
+        let savedTheme = 'dark';
+        try { savedTheme = localStorage.getItem('tzi_lec18_theme') || 'dark'; } catch (_) {}
+        applyTheme(savedTheme);
+
+        themeToggle.addEventListener('click', () => {
+          applyTheme(htmlEl.getAttribute('data-theme') === 'light' ? 'dark' : 'light');
+        });
+
+        /* 2. READING PROGRESS & MOBILE MENU */
+        const progressEl = document.getElementById('readingProgress');
+        window.addEventListener('scroll', () => {
+          const st = window.scrollY;
+          const dh = document.documentElement.scrollHeight - window.innerHeight;
+          progressEl.style.width = (dh > 0 ? Math.min(100, (st / dh) * 100) : 0) + '%';
+        }, { passive: true });
+
+        const mobileBtn = document.getElementById('mobileMenuBtn');
+        const mobileMenu = document.getElementById('mobileMenu');
+        mobileBtn.addEventListener('click', () => mobileMenu.classList.toggle('open'));
+        document.querySelectorAll('.mob-item').forEach(a => {
+          a.addEventListener('click', () => mobileMenu.classList.remove('open'));
+        });
+
+        /* 3. SCROLL REVEAL & SCROLLSPY */
+        const revealObs = new IntersectionObserver(entries => {
+          entries.forEach(e => { if (e.isIntersecting) e.target.classList.add('visible'); });
+        }, { threshold: 0.06 });
+        document.querySelectorAll('.reveal').forEach(el => revealObs.observe(el));
+
+        const navLinks = document.querySelectorAll('.nav-link');
+        const spyIds = ['sec-01', 'sec-02', 'sec-03', 'sec-04', 'sec-05', 'sec-plain', 'sec-quiz'];
+        const spyObs = new IntersectionObserver(entries => {
+          entries.forEach(e => {
+            if (e.isIntersecting) {
+              navLinks.forEach(l => l.classList.remove('active'));
+              const active = document.querySelector(`.nav-link[href="#${e.target.id}"]`);
+              if (active) active.classList.add('active');
+            }
+          });
+        }, { rootMargin: '-28% 0px -58% 0px' });
+        spyIds.forEach(id => { const el = document.getElementById(id); if (el) spyObs.observe(el); });
+
+        /* ======================================================================
+           AUTHENTIC GF(2^8) ARITHMETIC & REAL FIPS 197 AES S-BOX
+           ====================================================================== */
+        function xtime(b) {
+          return (((b << 1) ^ ((b & 0x80) ? 0x1B : 0)) & 0xFF);
+        }
+
+        function gfMul(a, b) {
+          let p = 0;
+          let aa = a & 0xFF;
+          let bb = b & 0xFF;
+          for (let i = 0; i < 8; i++) {
+            if (bb & 1) p ^= aa;
+            aa = xtime(aa);
+            bb >>= 1;
+          }
+          return p & 0xFF;
+        }
+
+        function gfPow(base, exp) {
+          let res = 1;
+          let b = base & 0xFF;
+          let e = exp;
+          while (e > 0) {
+            if (e & 1) res = gfMul(res, b);
+            b = gfMul(b, b);
+            e >>= 1;
+          }
+          return res;
+        }
+
+        function gfInv(a) {
+          return a === 0 ? 0 : gfPow(a, 254);
+        }
+
+        function rotl8(x, shift) {
+          return (((x << shift) | (x >>> (8 - shift))) & 0xFF);
+        }
+
+        // Exact 256-byte FIPS 197 AES S-box generated algebraically from GF(2^8)^-1 + affine transform
+        const AES_SBOX = new Uint8Array(256);
+        for (let i = 0; i < 256; i++) {
+          const inv = gfInv(i);
+          AES_SBOX[i] = (inv ^ rotl8(inv, 1) ^ rotl8(inv, 2) ^ rotl8(inv, 3) ^ rotl8(inv, 4) ^ 0x63) & 0xFF;
+        }
+
+        const hex2 = n => (n & 0xFF).toString(16).toUpperCase().padStart(2, '0');
+        function byteToPoly(b) {
+          if (b === 0) return '0';
+          const terms = [];
+          for (let i = 7; i >= 0; i--) {
+            if ((b >> i) & 1) {
+              if (i === 0) terms.push('1');
+              else if (i === 1) terms.push('x');
+              else terms.push(`x^${i}`);
+            }
+          }
+          return terms.join(' + ');
+        }
+
+        /* ======================================================================
+           LAB №1: NIST 5 FINALISTS COMPARATOR
+           ====================================================================== */
+        const finalists = [
+          {
+            id: 'rijndael', name: 'Rijndael ★', full: 'Rijndael (Переможець — AES)',
+            origin: 'Бельгія · Даймен, Ріджмен', sec: 92, s32: 95, s8: 98, ram: 96,
+            summary: 'Ідеальний баланс безпеки, швидкості на всіх платформах (від 8-бітних смарт-карток до суперкомпʼютерів) та мінімального споживання RAM. Прості операції: XOR, зсуви, табличні підстановки.',
+            verdict: '✅ ПЕРЕМОЖЕЦЬ КОНКУРСУ NIST (02.10.2000 → FIPS 197): найкращий компроміс швидкості, простоти та паралелізму.'
+          },
+          {
+            id: 'serpent', name: 'Serpent', full: 'Serpent (2-ге місце)',
+            origin: 'Велика Британія / Ізраїль / Данія', sec: 99, s32: 60, s8: 68, ram: 88,
+            summary: 'Найвищий запас криптографічної міцності (32 раунди SPN), розроблений Россом Андерсоном, Елі Біхамом та Ларсом Кнудсеном.',
+            verdict: '⚠️ Чому не переміг: найповільніший у програмній реалізації, що ускладнювало масове впровадження.'
+          },
+          {
+            id: 'twofish', name: 'Twofish', full: 'Twofish',
+            origin: 'США · Брюс Шнайєр та команда', sec: 94, s32: 85, s8: 72, ram: 58,
+            summary: 'Дуже гнучкий шифр на мережі Фейстеля із залежними від ключа S-блоками.',
+            verdict: '⚠️ Чому не переміг: вимагав забагато оперативної памʼяті (RAM) для ключів і таблиць, що погано для дешевих смарт-карток.'
+          },
+          {
+            id: 'rc6', name: 'RC6', full: 'RC6',
+            origin: 'США · RSA Security (Р. Рівєст)', sec: 88, s32: 96, s8: 45, ram: 82,
+            summary: 'Надшвидкий на 32-бітних процесорах ПК завдяки використанню 32-бітного цілочисельного множення та залежних від даних зсувів.',
+            verdict: '⚠️ Чому не переміг: неефективний на 8-бітних мікроконтролерах і складний в апаратній реалізації (ASIC/FPGA).'
+          },
+          {
+            id: 'mars', name: 'MARS', full: 'MARS',
+            origin: 'США · Корпорація IBM', sec: 91, s32: 86, s8: 42, ram: 64,
+            summary: 'Складна гетерогенна архітектура від IBM (розробників DES) із різними типами раундів і 32-бітним множенням.',
+            verdict: '⚠️ Чому не переміг: занадто складна архітектура, високий ризик помилок імплементації та слабка робота на смарт-картках.'
+          }
+        ];
+
+        const finBtns = document.getElementById('finalistsBtns');
+        function selectFinalist(id) {
+          const f = finalists.find(x => x.id === id);
+          finBtns.querySelectorAll('button').forEach(b => {
+            b.className = b.dataset.fid === id ? 'btn btn-gold' : 'btn';
+          });
+          document.getElementById('finSecVal').textContent = f.sec + '%';
+          document.getElementById('finSecBar').style.width = f.sec + '%';
+          document.getElementById('fin32Val').textContent = f.s32 + '%';
+          document.getElementById('fin32Bar').style.width = f.s32 + '%';
+          document.getElementById('fin8Val').textContent = f.s8 + '%';
+          document.getElementById('fin8Bar').style.width = f.s8 + '%';
+          document.getElementById('finRamVal').textContent = f.ram + '%';
+          document.getElementById('finRamBar').style.width = f.ram + '%';
+          document.getElementById('finTitle').textContent = f.full;
+          document.getElementById('finOrigin').textContent = f.origin;
+          document.getElementById('finSummary').textContent = f.summary;
+          const v = document.getElementById('finVerdict');
+          v.textContent = f.verdict;
+          v.className = `p-3 rounded-xl text-xs font-semibold ${id === 'rijndael' ? 'b-emerald' : 'b-gold'}`;
+        }
+
+        finalists.forEach(f => {
+          const b = document.createElement('button');
+          b.type = 'button';
+          b.dataset.fid = f.id;
+          b.className = 'btn';
+          b.textContent = f.name;
+          b.addEventListener('click', () => selectFinalist(f.id));
+          finBtns.appendChild(b);
+        });
+        selectFinalist('rijndael');
+
+        /* ======================================================================
+           LAB №2: LIVE GF(2^8) CALCULATOR
+           ====================================================================== */
+        const gfHexA = document.getElementById('gfHexA');
+        const gfHexB = document.getElementById('gfHexB');
+
+        function renderGfLab() {
+          const a = parseInt((gfHexA.value || '0').replace(/[^0-9A-Fa-f]/g, ''), 16) & 0xFF;
+          const b = parseInt((gfHexB.value || '0').replace(/[^0-9A-Fa-f]/g, ''), 16) & 0xFF;
+
+          document.getElementById('gfPolyA').textContent = `${a.toString(2).padStart(8, '0')}₂ = ${byteToPoly(a)}`;
+          document.getElementById('gfPolyB').textContent = `${b.toString(2).padStart(8, '0')}₂ = ${byteToPoly(b)}`;
+
+          const sum = a ^ b;
+          document.getElementById('gfAddOut').textContent = `0x${hex2(sum)}`;
+          document.getElementById('gfAddPoly').textContent = byteToPoly(sum);
+
+          const msb = (a & 0x80) !== 0;
+          const xt = xtime(a);
+          document.getElementById('gfXtimeOut').textContent = `0x${hex2(xt)}`;
+          document.getElementById('gfXtimeTrace').textContent = msb
+            ? `Ст. біт=1 → (0x${hex2((a << 1) & 0xFF)} ⊕ 0x1B)`
+            : `Ст. біт=0 → просто зсув ≪ 1`;
+
+          const prod = gfMul(a, b);
+          document.getElementById('gfMulOut').textContent = `0x${hex2(prod)}`;
+          document.getElementById('gfMulPoly').textContent = byteToPoly(prod);
+
+          const inv = gfInv(a);
+          const chk = a === 0 ? 0 : gfMul(a, inv);
+          document.getElementById('gfInvOut').textContent = `0x${hex2(inv)}`;
+          document.getElementById('gfInvCheck').textContent = a === 0
+            ? '0x00 обертається в 0x00'
+            : `Перевірка: 0x${hex2(a)} · 0x${hex2(inv)} = 0x${hex2(chk)} ✓`;
+        }
+
+        [gfHexA, gfHexB].forEach(el => el.addEventListener('input', renderGfLab));
+        document.getElementById('gfPresetLecture').addEventListener('click', () => {
+          gfHexA.value = '57'; gfHexB.value = '83'; renderGfLab();
+        });
+        document.getElementById('gfPresetMix').addEventListener('click', () => {
+          gfHexA.value = 'D4'; gfHexB.value = '02'; renderGfLab();
+        });
+        renderGfLab();
+
+        /* ======================================================================
+           LAB №3: LIVE 4x4 AES ROUND SIMULATOR (REAL FIPS 197)
+           ====================================================================== */
+        // Column-major 16-byte State (index = col*4 + row)
+        const INIT_STATE = [
+          0x32, 0x88, 0x31, 0xE0,
+          0x43, 0x5A, 0x31, 0x37,
+          0xF6, 0x30, 0x98, 0x07,
+          0xA8, 0x8D, 0xA2, 0x34
+        ];
+        const ROUND_KEY_1 = [
+          0xA0, 0x88, 0x23, 0x2A,
+          0xFA, 0x54, 0xA3, 0x6C,
+          0xFE, 0x2C, 0x39, 0x76,
+          0x17, 0xB1, 0x39, 0x05
+        ];
+
+        let aesState = [...INIT_STATE];
+        let aesRefState = [...INIT_STATE]; // Reference trajectory for exact diffusion measurement
+        let aesRoundNum = 0;
+        let aesStageLabel = 'Старт';
+
+        function opSubBytes(st) {
+          return st.map(b => AES_SBOX[b]);
+        }
+        function opShiftRows(st) {
+          const out = [...st];
+          // Row r shifted left by r columns (column-major: idx = c*4 + r)
+          for (let r = 0; r < 4; r++) {
+            for (let c = 0; c < 4; c++) {
+              out[c * 4 + r] = st[((c + r) % 4) * 4 + r];
+            }
+          }
+          return out;
+        }
+        function opMixColumns(st) {
+          const out = new Array(16);
+          for (let c = 0; c < 4; c++) {
+            const s0 = st[c * 4], s1 = st[c * 4 + 1], s2 = st[c * 4 + 2], s3 = st[c * 4 + 3];
+            out[c * 4]     = gfMul(2, s0) ^ gfMul(3, s1) ^ s2 ^ s3;
+            out[c * 4 + 1] = s0 ^ gfMul(2, s1) ^ gfMul(3, s2) ^ s3;
+            out[c * 4 + 2] = s0 ^ s1 ^ gfMul(2, s2) ^ gfMul(3, s3);
+            out[c * 4 + 3] = gfMul(3, s0) ^ s1 ^ s2 ^ gfMul(2, s3);
+          }
+          return out;
+        }
+        function opAddRoundKey(st, rk) {
+          return st.map((b, i) => b ^ rk[i]);
+        }
+
+        function countDiffBits(a, b) {
+          let total = 0;
+          for (let i = 0; i < 16; i++) {
+            let x = a[i] ^ b[i];
+            while (x) { total += x & 1; x >>= 1; }
+          }
+          return total;
+        }
+
+        function renderAesState(explainHtml) {
+          const grid = document.getElementById('aesStateMatrix');
+          grid.innerHTML = '';
+          // Render visually by rows r=0..3, cols c=0..3 (where index = c*4 + r)
+          for (let r = 0; r < 4; r++) {
+            for (let c = 0; c < 4; c++) {
+              const idx = c * 4 + r;
+              const isChanged = aesState[idx] !== aesRefState[idx];
+              const cell = document.createElement('button');
+              cell.type = 'button';
+              cell.className = `state-cell ${isChanged ? 'changed' : ''}`;
+              cell.innerHTML = `<div style="font-size:0.62rem; opacity:0.65;">s<sub>${r},${c}</sub></div><div style="font-size:0.92rem; font-weight:800;">${hex2(aesState[idx])}</div>`;
+              cell.addEventListener('click', () => {
+                aesState[idx] = (aesState[idx] + 1) & 0xFF;
+                renderAesState(`Змінено байт <strong>s<sub>${r},${c}</sub></strong> на <code>0x${hex2(aesState[idx])}</code>. Проженіть шари раунду для спостереження дифузії!`);
+              });
+              grid.appendChild(cell);
+            }
+          }
+
+          const diffBits = countDiffBits(aesState, aesRefState);
+          const pct = Math.round((diffBits / 128) * 100);
+          document.getElementById('aesDiffBitsOut').textContent = `${diffBits} / 128 біт (${pct}%)`;
+          document.getElementById('aesDiffBar').style.width = `${pct}%`;
+          document.getElementById('aesRoundTag').textContent = `Раунд: ${aesRoundNum} · ${aesStageLabel}`;
+          if (explainHtml) document.getElementById('aesStepExplain').innerHTML = explainHtml;
+        }
+
+        document.getElementById('aesFlipBitBtn').addEventListener('click', () => {
+          aesState[0] ^= 0x01;
+          renderAesState(`⚡ <strong>Інвертовано 1 біт у s₀,₀</strong> (<code>0x${hex2(aesRefState[0])} → 0x${hex2(aesState[0])}</code>). Зараз відрізняється 1 біт із 128 — натисніть <strong>SubBytes → ShiftRows → MixColumns</strong>!`);
+        });
+        document.getElementById('aesResetStateBtn').addEventListener('click', () => {
+          aesState = [...INIT_STATE];
+          aesRefState = [...INIT_STATE];
+          aesRoundNum = 0;
+          aesStageLabel = 'Старт';
+          renderAesState('Матрицю State скинуто до початкового 128-бітного блоку.');
+        });
+        document.getElementById('aesStepSub').addEventListener('click', () => {
+          aesState = opSubBytes(aesState);
+          aesRefState = opSubBytes(aesRefState);
+          aesStageLabel = 'SubBytes';
+          renderAesState('<strong>1. SubBytes:</strong> кожен байт нелінійно замінено через S-box 16×16 (конфʼюзія). Зміна 1 біта в байті вже змінила кілька бітів цього байта!');
+        });
+        document.getElementById('aesStepShift').addEventListener('click', () => {
+          aesState = opShiftRows(aesState);
+          aesRefState = opShiftRows(aesRefState);
+          aesStageLabel = 'ShiftRows';
+          renderAesState('<strong>2. ShiftRows:</strong> рядки 1, 2, 3 циклічно зсунуто вліво на 1, 2, 3 байти — байти одного стовпця рознесено по різних стовпцях!');
+        });
+        document.getElementById('aesStepMix').addEventListener('click', () => {
+          aesState = opMixColumns(aesState);
+          aesRefState = opMixColumns(aesRefState);
+          aesStageLabel = 'MixColumns';
+          renderAesState('<strong>3. MixColumns (MDS-матриця):</strong> кожен змінений байт вплинув на <strong>усі 4 байти</strong> свого стовпця!');
+        });
+        document.getElementById('aesStepAdd').addEventListener('click', () => {
+          aesState = opAddRoundKey(aesState, ROUND_KEY_1);
+          aesRefState = opAddRoundKey(aesRefState, ROUND_KEY_1);
+          aesStageLabel = 'AddRoundKey';
+          renderAesState('<strong>4. AddRoundKey:</strong> виконано побітовий XOR із 128-бітним раундовим підключем.');
+        });
+        document.getElementById('aesFullRound').addEventListener('click', () => {
+          aesState = opAddRoundKey(opMixColumns(opShiftRows(opSubBytes(aesState))), ROUND_KEY_1);
+          aesRefState = opAddRoundKey(opMixColumns(opShiftRows(opSubBytes(aesRefState))), ROUND_KEY_1);
+          aesRoundNum++;
+          aesStageLabel = `Повний раунд #${aesRoundNum}`;
+          renderAesState(`✅ <strong>Завершено повний раунд #${aesRoundNum}!</strong> Після 2 раундів зміна 1 біта охоплює ~50% усіх бітів (строгий лавинний ефект).`);
+        });
+        renderAesState();
+
+        /* ======================================================================
+           LAB №4: REAL AES-128 / 192 / 256 KEY SCHEDULE GENERATOR
+           ====================================================================== */
+        const RCON = [0x00, 0x01, 0x02, 0x04, 0x08, 0x10, 0x20, 0x40, 0x80, 0x1B, 0x36];
+        const DEFAULT_KEYS = {
+          128: '2B7E151628AED2A6ABF7158809CF4F3C',
+          192: '8E73B0F7DA0E6452C810F32B809079E562F8EAD2522C6B7B',
+          256: '603DEB1015CA71BE2B73AEF0857D77811F352C073B6108D72D9810A30914DFF4'
+        };
+        let curKeyVer = 128;
+        const ksMasterInput = document.getElementById('ksMasterInput');
+
+        function expandAesKey(hexStr, bits) {
+          const Nk = bits / 32; // 4, 6, 8
+          const Nr = Nk + 6;    // 10, 12, 14
+          const totalWords = 4 * (Nr + 1);
+          const clean = (hexStr || '').replace(/[^0-9A-Fa-f]/g, '').padEnd(Nk * 8, '0').slice(0, Nk * 8);
+
+          const W = [];
+          for (let i = 0; i < Nk; i++) {
+            W.push([
+              parseInt(clean.slice(i * 8, i * 8 + 2), 16),
+              parseInt(clean.slice(i * 8 + 2, i * 8 + 4), 16),
+              parseInt(clean.slice(i * 8 + 4, i * 8 + 6), 16),
+              parseInt(clean.slice(i * 8 + 6, i * 8 + 8), 16)
+            ]);
+          }
+
+          let firstTrace = null;
+          for (let i = Nk; i < totalWords; i++) {
+            let temp = [...W[i - 1]];
+            if (i % Nk === 0) {
+              const orig = [...temp];
+              // RotWord
+              const rot = [temp[1], temp[2], temp[3], temp[0]];
+              // SubWord
+              const sub = rot.map(b => AES_SBOX[b]);
+              // XOR Rcon
+              const rc = RCON[i / Nk];
+              const res = [sub[0] ^ rc, sub[1], sub[2], sub[3]];
+              if (!firstTrace) firstTrace = { orig, rot, sub, rc, res, idx: i };
+              temp = res;
+            } else if (Nk > 6 && i % Nk === 4) {
+              temp = temp.map(b => AES_SBOX[b]);
+            }
+            const prev = W[i - Nk];
+            W.push([prev[0] ^ temp[0], prev[1] ^ temp[1], prev[2] ^ temp[2], prev[3] ^ temp[3]]);
+          }
+
+          const roundKeys = [];
+          for (let r = 0; r <= Nr; r++) {
+            const bytes = [];
+            for (let w = 0; w < 4; w++) bytes.push(...W[r * 4 + w]);
+            roundKeys.push(bytes.map(hex2).join(''));
+          }
+          return { roundKeys, firstTrace, Nr };
+        }
+
+        function renderKeySchedule() {
+          const { roundKeys, firstTrace, Nr } = expandAesKey(ksMasterInput.value, curKeyVer);
+          document.getElementById('ksCountBadge').textContent = `R0…R${Nr} (${Nr + 1} підключів)`;
+
+          if (firstTrace) {
+            const fmt = arr => arr.map(hex2).join(' ');
+            document.getElementById('ksTraceSteps').innerHTML = `
+              <div>• Вхідне слово W<sub>${firstTrace.idx - 1}</sub>: <strong class="c-primary">${fmt(firstTrace.orig)}</strong></div>
+              <div>1) <strong class="c-gold">RotWord:</strong> ${fmt(firstTrace.rot)}</div>
+              <div>2) <strong class="c-cyan">SubWord (S-box):</strong> ${fmt(firstTrace.sub)}</div>
+              <div>3) <strong class="c-emerald">⊕ Rcon[1] (${hex2(firstTrace.rc)} 00 00 00):</strong> ${fmt(firstTrace.res)}</div>
+            `;
+          }
+
+          const list = document.getElementById('ksKeysList');
+          list.innerHTML = '';
+          roundKeys.forEach((rk, idx) => {
+            const row = document.createElement('div');
+            row.className = 'p-2 rounded-lg flex-between';
+            row.style.background = idx === 0 ? 'var(--gold-bg)' : 'var(--bg-card-solid)';
+            row.innerHTML = `<span class="${idx === 0 ? 'c-gold font-extrabold' : 'c-cyan font-bold'}">R${idx}:</span><span class="c-primary" style="word-break:break-all;">${rk}</span>`;
+            list.appendChild(row);
+          });
+        }
+
+        document.querySelectorAll('.kver-btn').forEach(btn => {
+          btn.addEventListener('click', () => {
+            curKeyVer = parseInt(btn.dataset.kver, 10);
+            document.querySelectorAll('.kver-btn').forEach(b => b.classList.remove('btn-gold'));
+            btn.classList.add('btn-gold');
+            ksMasterInput.value = DEFAULT_KEYS[curKeyVer];
+            renderKeySchedule();
+          });
+        });
+        ksMasterInput.addEventListener('input', renderKeySchedule);
+        renderKeySchedule();
+
+        /* ======================================================================
+           SECTION: «ПРОСТОЮ МОВОЮ» (8 CARDS)
+           ====================================================================== */
+        const plainCards = [
+          { icon: '🧮', title: '1. Поле Галуа GF(2⁸)', text: 'Особлива «замкнена» математика для байтів: хоч додавай, хоч множ два байти — результат завжди вміститься рівно в 1 байт без переповнення і завжди матиме зворотну операцію.' },
+          { icon: '📐', title: '2. Незвідний поліном (0x11B)', text: 'Аналог простого числа у світі багаточленів. Коли при множенні байтів виходить занадто довгий результат, залишок від ділення на m(x) повертає його назад у 8 бітів.' },
+          { icon: '⚡', title: '3. Операція xtime', text: 'Геніальний трюк авторів AES: замість важкого ділення процесор просто зсуває байт вліво на 1 біт і, якщо випала одиниця, робить XOR із 0x1B — миттєво навіть на смарт-картці!' },
+          { icon: '🌐', title: '4. SPN-мережа проти Фейстеля', text: 'У DES (Фейстель) за один раунд перемішується лише половина даних. В AES (SPN) кожен раунд обробляє одразу всі 100% блоку — звідси рекордна швидкість і лавинний ефект.' },
+          { icon: '📦', title: '5. Масив State 4×4', text: '16 байтів повідомлення складаються у квадратну табличку 4×4 (згори вниз по стовпцях), над якою працюють усі чотири шари кожного раунду.' },
+          { icon: '🔀', title: '6. Таблиця S-box', text: 'Єдиний нелінійний «блендер» в AES. На відміну від DES, побудований за суворою формулою (обернений у GF(2⁸) + XOR 0x63), що блокує лінійний і диференціальний аналіз.' },
+          { icon: '🌊', title: '7. MDS-матриця (MixColumns)', text: 'Матриця з теорії завадостійкого кодування Ріда — Соломона: зміна хоча б одного байта на вході гарантовано змінює всі 4 байти стовпця на виході.' },
+          { icon: '🖥️', title: '8. Інструкції AES-NI', text: 'Сучасні процесори Intel, AMD та ARM мають вбудовані кремнієві команди для раундів AES — шифрування гігабайтів трафіку відбувається на швидкості памʼяті.' }
+        ];
+
+        const plainGrid = document.getElementById('plainGrid');
+        plainCards.forEach(item => {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'aes-card gloss-btn';
+          btn.innerHTML = `
+            <div class="gloss-head">
+              <span class="font-bold text-sm c-primary">${item.icon} ${item.title}</span>
+              <span class="gloss-arr">▼</span>
+            </div>
+            <p class="gloss-body">${item.text}</p>
+          `;
+          btn.addEventListener('click', () => btn.classList.toggle('open'));
+          plainGrid.appendChild(btn);
+        });
+
+        /* ======================================================================
+           INTERACTIVE SELF-CHECK QUIZ (6 QUESTIONS)
+           ====================================================================== */
+        const quizData = [
+          {
+            q: '1. Чому у відкритому конкурсі NIST (1997–2000) переможцем став саме бельгійський алгоритм Rijndael?',
+            opts: [
+              'Він був єдиним алгоритмом із 64-бітним блоком',
+              'Він забезпечив ідеальний баланс безпеки, високої швидкості на будь-яких платформах (від 8-бітних смарт-карток до ПК), мінімальної RAM та простоти операцій (XOR, зсуви, таблиці)',
+              'Він використовував 32-бітне множення на кожному кроці, як RC6 та MARS'
+            ],
+            ok: 1,
+            exp: 'Rijndael (Джоан Даймен та Вінсент Ріджмен) випередив конкурентів за сукупністю безпеки, швидкості на 8/32-бітних системах, низьких вимог до RAM і легкого паралелізму.'
+          },
+          {
+            q: '2. Якій побітовій операції ідентичне додавання (та віднімання) двох байтів у скінченному полі Галуа GF(2⁸)?',
+            opts: [
+              'Звичайному арифметичному додаванню з перенесенням',
+              'Побітовій операції XOR (виключне АБО)',
+              'Циклічному зсуву вправо на 3 біти'
+            ],
+            ok: 1,
+            exp: 'У полі GF(2⁸) коефіцієнти поліномів додаються за модулем 2 (1+1=0), що абсолютно ідентично побітовій операції XOR.'
+          },
+          {
+            q: '3. Що виконує базова апаратна операція xtime (множення байта на 0x02 у GF(2⁸)), якщо старший біт байта перед зсувом дорівнює 1?',
+            opts: [
+              'Зсув вліво на 1 біт і додатковий XOR із константою 0x1B (молодші 8 бітів незвідного полінома m(x) = 0x11B)',
+              'Просто відкидає старший біт без жодних додаткових дій',
+              'Замінює весь байт на 0x00'
+            ],
+            ok: 0,
+            exp: 'При переповненні (старший біт = 1) зсунутий байт XOR-иться з 0x1B, що повертає результат у межі 1 байта за модулем m(x) = x⁸ + x⁴ + x³ + x + 1.'
+          },
+          {
+            q: '4. Яку операцію пропускають у фінальному раунді (Nr) алгоритму AES?',
+            opts: [
+              'SubBytes',
+              'ShiftRows',
+              'MixColumns (фінальний раунд складається лише з SubBytes → ShiftRows → AddRoundKey)'
+            ],
+            ok: 2,
+            exp: 'У фінальному раунді Nr операція MixColumns пропускається, оскільки вона не додає криптостійкості на останньому кроці, але ускладнила б симетрію шифрування й розшифрування.'
+          },
+          {
+            q: '5. Яку властивість гарантує MDS-матриця (на основі кодів Ріда — Соломона) у шарі MixColumns?',
+            opts: [
+              'Зміна хоча б 1 байта на вході стовпця гарантовано змінює всі 4 байти цього стовпця на виході',
+              'Зміна 1 байта змінює лише 1 байт на виході',
+              'Матриця зменшує розмір блоку зі 128 до 64 біт'
+            ],
+            ok: 0,
+            exp: 'Властивість MDS (Maximum Distance Separable) гарантує, що зміна 1 байта стовпця змінює всі 4 байти, а разом із ShiftRows забезпечує повну дифузію за 2 раунди.'
+          },
+          {
+            q: '6. Скільки раундів шифрування (Nr) виконують версії AES-128, AES-192 та AES-256 відповідно?',
+            opts: [
+              '8, 10 та 12 раундів',
+              '10, 12 та 14 раундів',
+              'Усі три версії виконують рівно 16 раундів'
+            ],
+            ok: 1,
+            exp: 'Кількість раундів прямо залежить від довжини ключа: AES-128 — 10 раундів (Nk=4), AES-192 — 12 раундів (Nk=6), AES-256 — 14 раундів (Nk=8).'
+          }
+        ];
+
+        let qScore = 0, qAnswered = 0, qDone = {};
+        function renderQuiz() {
+          qScore = 0; qAnswered = 0; qDone = {};
+          document.getElementById('quizScore').textContent = 'Бали: 0 / 6';
+          document.getElementById('quizProgress').style.width = '0%';
+          const list = document.getElementById('quizList');
+          list.innerHTML = '';
+
+          quizData.forEach((item, qi) => {
+            const box = document.createElement('div');
+            box.className = 'aes-inset p-5 space-y-3';
+            let optsHtml = '';
+            item.opts.forEach((opt, oi) => {
+              optsHtml += `<button type="button" data-q="${qi}" data-o="${oi}" class="quiz-opt">${opt}</button>`;
+            });
+            box.innerHTML = `
+              <div class="font-bold c-primary text-sm sm:text-base">${item.q}</div>
+              <div class="space-y-2">${optsHtml}</div>
+              <div id="qExp${qi}" class="hidden p-3 rounded-lg text-xs leading-relaxed"></div>
+            `;
+            list.appendChild(box);
+          });
+
+          list.querySelectorAll('.quiz-opt').forEach(btn => {
+            btn.addEventListener('click', () => {
+              const qi = parseInt(btn.dataset.q, 10);
+              const oi = parseInt(btn.dataset.o, 10);
+              if (qDone[qi]) return;
+              qDone[qi] = true;
+              qAnswered++;
+
+              const qObj = quizData[qi];
+              const isOk = oi === qObj.ok;
+              if (isOk) qScore++;
+
+              list.querySelectorAll(`.quiz-opt[data-q="${qi}"]`).forEach((sb, idx) => {
+                sb.disabled = true;
+                if (idx === qObj.ok) {
+                  sb.style.background = 'var(--emerald-bg)';
+                  sb.style.borderColor = 'var(--emerald)';
+                  sb.style.color = 'var(--emerald)';
+                  sb.style.fontWeight = '700';
+                } else if (idx === oi && !isOk) {
+                  sb.style.background = 'var(--crimson-bg)';
+                  sb.style.borderColor = 'var(--crimson)';
+                  sb.style.color = 'var(--crimson)';
+                } else {
+                  sb.style.opacity = '0.45';
+                }
+              });
+
+              const exp = document.getElementById(`qExp${qi}`);
+              exp.classList.remove('hidden');
+              exp.className = `p-3 rounded-lg text-xs leading-relaxed ${isOk ? 'b-emerald' : 'b-crimson'}`;
+              exp.innerHTML = `<strong>${isOk ? '✓ Правильно!' : '✗ Не зовсім.'}</strong> ${qObj.exp}`;
+              document.getElementById('quizScore').textContent = `Бали: ${qScore} / 6`;
+              document.getElementById('quizProgress').style.width = `${Math.round((qAnswered / quizData.length) * 100)}%`;
+            });
+          });
+        }
+        document.getElementById('quizReset').addEventListener('click', renderQuiz);
+        renderQuiz();
+
+      } catch (err) {
+        console.error('Lecture 18 init error:', err);
+      }
+    });
+  </script>
+  <!-- Спільний помічник курсу: прогрес, зміст, тест, навігація -->
+  <script src="../../assets/js/lecture-kit.min.js" defer></script>
+</body>
+</html>

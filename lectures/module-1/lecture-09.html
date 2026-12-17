@@ -1,0 +1,1637 @@
+<!DOCTYPE html>
+<html lang="uk" data-theme="dark" class="scroll-smooth">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Лекція №9 (Пара №13): Алгоритми з відкритим ключем. Алгоритм Ель-Гамаля | ТЗІ</title>
+  <!-- seo:start -->
+  <meta name="description" content="RSA та Ель-Гамаль: факторизація, піднесення до степеня за модулем, імовірнісне шифрування.">
+  <meta property="og:type" content="article">
+  <meta property="og:title" content="Лекція №9. Алгоритми з відкритим ключем. Алгоритм Ель-Гамаля">
+  <meta property="og:description" content="RSA та Ель-Гамаль: факторизація, піднесення до степеня за модулем, імовірнісне шифрування.">
+  <meta property="og:locale" content="uk_UA">
+  <!-- seo:end -->
+  <link rel="icon" href="../../assets/img/icon.svg" type="image/svg+xml">
+  <link rel="preload" href="../../assets/fonts/inter-cyrillic-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="../../assets/fonts/fonts.css">
+  <style>
+    /* ================= GOLDEN ASYMMETRIC VAULT & MODULAR HELIX BLUEPRINT TOKENS ================= */
+    :root,
+    html[data-theme="dark"] {
+      --bg-main: #090c12;
+      --bg-elevated: #0d121c;
+      --bg-card: rgba(17, 23, 35, 0.88);
+      --bg-card-solid: #111723;
+      --bg-inset: #0b1019;
+      --border-subtle: rgba(245, 158, 11, 0.16);
+      --border-strong: rgba(251, 191, 36, 0.48);
+
+      --text-primary: #f8fafc;
+      --text-secondary: #a3b2c7;
+      --text-muted: #64748b;
+
+      --gold: #f59e0b;
+      --gold-bright: #fbbf24;
+      --gold-bg: rgba(245, 158, 11, 0.15);
+      --gold-glow: rgba(251, 191, 36, 0.26);
+
+      --sapphire: #38bdf8;
+      --sapphire-bg: rgba(56, 189, 248, 0.14);
+
+      --emerald: #10b981;
+      --emerald-bg: rgba(16, 185, 129, 0.15);
+
+      --rose: #f43f5e;
+      --rose-bg: rgba(244, 63, 94, 0.16);
+
+      --grid-line: rgba(245, 158, 11, 0.042);
+      --grid-major: rgba(56, 189, 248, 0.055);
+      --shadow-card: 0 18px 42px -14px rgba(0, 0, 0, 0.82);
+
+      --svg-surface: #0c111b;
+      --svg-surface-2: #151e30;
+      --svg-stroke: #2c3b59;
+    }
+
+    html[data-theme="light"] {
+      --bg-main: #f8fafc;
+      --bg-elevated: #ffffff;
+      --bg-card: rgba(255, 255, 255, 0.95);
+      --bg-card-solid: #ffffff;
+      --bg-inset: #f1f5f9;
+      --border-subtle: rgba(180, 83, 9, 0.13);
+      --border-strong: rgba(180, 83, 9, 0.44);
+
+      --text-primary: #0f172a;
+      --text-secondary: #475569;
+      --text-muted: #64748b;
+
+      --gold: #b45309;
+      --gold-bright: #92400e;
+      --gold-bg: rgba(180, 83, 9, 0.10);
+      --gold-glow: rgba(180, 83, 9, 0.14);
+
+      --sapphire: #0284c7;
+      --sapphire-bg: rgba(2, 132, 199, 0.10);
+
+      --emerald: #059669;
+      --emerald-bg: rgba(5, 150, 105, 0.11);
+
+      --rose: #e11d48;
+      --rose-bg: rgba(225, 29, 72, 0.11);
+
+      --grid-line: rgba(180, 83, 9, 0.04);
+      --grid-major: rgba(2, 132, 199, 0.055);
+      --shadow-card: 0 12px 30px -10px rgba(15, 23, 42, 0.08);
+
+      --svg-surface: #f1f5f9;
+      --svg-surface-2: #e2e8f0;
+      --svg-stroke: #94a3b8;
+    }
+
+    /* ================= BASE & SURFACES ================= */
+    body {
+      background-color: var(--bg-main);
+      color: var(--text-primary);
+      background-image:
+        linear-gradient(var(--grid-major) 1px, transparent 1px),
+        linear-gradient(90deg, var(--grid-major) 1px, transparent 1px),
+        linear-gradient(var(--grid-line) 1px, transparent 1px),
+        linear-gradient(90deg, var(--grid-line) 1px, transparent 1px);
+      background-size: 120px 120px, 120px 120px, 24px 24px, 24px 24px;
+      transition: background-color 0.35s ease, color 0.35s ease;
+      overflow-x: hidden;
+    }
+
+    h1, h2, h3, .font-display {
+      font-family: 'Plus Jakarta Sans', 'Inter', sans-serif;
+    }
+
+    .gv-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border-subtle);
+      box-shadow: var(--shadow-card);
+      backdrop-filter: blur(14px);
+      transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.25s ease, box-shadow 0.25s ease, background-color 0.35s ease;
+    }
+    .gv-card:hover {
+      border-color: var(--border-strong);
+      box-shadow: 0 18px 42px -14px var(--gold-glow), var(--shadow-card);
+    }
+
+    .gv-inset {
+      background: var(--bg-inset);
+      border: 1px solid var(--border-subtle);
+      transition: background-color 0.35s ease, border-color 0.35s ease;
+    }
+
+    .c-primary { color: var(--text-primary); }
+    .c-secondary { color: var(--text-secondary); }
+    .c-muted { color: var(--text-muted); }
+    .c-gold { color: var(--gold-bright); }
+    .c-sapphire { color: var(--sapphire); }
+    .c-emerald { color: var(--emerald); }
+    .c-rose { color: var(--rose); }
+
+    .b-gold { background: var(--gold-bg); border: 1px solid color-mix(in srgb, var(--gold) 44%, transparent); color: var(--gold-bright); }
+    .b-sapphire { background: var(--sapphire-bg); border: 1px solid color-mix(in srgb, var(--sapphire) 42%, transparent); color: var(--sapphire); }
+    .b-emerald { background: var(--emerald-bg); border: 1px solid color-mix(in srgb, var(--emerald) 40%, transparent); color: var(--emerald); }
+    .b-rose { background: var(--rose-bg); border: 1px solid color-mix(in srgb, var(--rose) 42%, transparent); color: var(--rose); }
+
+    .nav-link {
+      color: var(--text-secondary);
+      border: 1px solid transparent;
+      transition: all 0.22s ease;
+    }
+    .nav-link:hover { color: var(--text-primary); }
+    .nav-link.active {
+      color: var(--gold-bright);
+      background: var(--gold-bg);
+      border-color: var(--border-strong);
+    }
+
+    /* Scroll Reveal */
+    .reveal {
+      opacity: 0;
+      transform: translateY(24px);
+      transition: opacity 0.65s cubic-bezier(0.22, 1, 0.36, 1), transform 0.65s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .reveal.visible {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    /* ================= SVG ANIMATIONS ================= */
+    @keyframes spinCW { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+    @keyframes spinCCW { from { transform: rotate(360deg); } to { transform: rotate(0deg); } }
+    @keyframes dashFlow { to { stroke-dashoffset: -48; } }
+    @keyframes goldGlow {
+      0%, 100% { filter: drop-shadow(0 0 8px rgba(245, 158, 11, 0.42)); opacity: 0.94; }
+      50% { filter: drop-shadow(0 0 22px rgba(251, 191, 36, 0.9)); opacity: 1; }
+    }
+    @keyframes floatY {
+      0%, 100% { transform: translateY(0px); }
+      50% { transform: translateY(-5px); }
+    }
+
+    .orbit-cw { transform-box: fill-box; transform-origin: center; animation: spinCW 24s linear infinite; }
+    .orbit-ccw { transform-box: fill-box; transform-origin: center; animation: spinCCW 17s linear infinite; }
+    .gear-cw { transform-box: fill-box; transform-origin: center; animation: spinCW 18s linear infinite; }
+    .gear-ccw { transform-box: fill-box; transform-origin: center; animation: spinCCW 14s linear infinite; }
+    .stream-fast { stroke-dasharray: 8 8; animation: dashFlow 0.95s linear infinite; }
+    .stream-med { stroke-dasharray: 6 10; animation: dashFlow 1.8s linear infinite; }
+    .gold-glow { animation: goldGlow 3.2s ease-in-out infinite; }
+    .float-slow { animation: floatY 4.2s ease-in-out infinite; }
+
+    /* Custom Scrollbar */
+    ::-webkit-scrollbar { width: 8px; height: 8px; }
+    ::-webkit-scrollbar-track { background: var(--bg-main); }
+    ::-webkit-scrollbar-thumb { background: var(--svg-stroke); border-radius: 999px; }
+    ::-webkit-scrollbar-thumb:hover { background: var(--gold); }
+  </style>
+  <link rel="stylesheet" href="../../assets/lecture/tw/lecture-09.css">
+  <link rel="stylesheet" href="../../assets/lecture/fx.min.css">
+  <link rel="stylesheet" href="../../assets/lecture/scenes.min.css">
+  <link rel="stylesheet" href="../../assets/lecture/reader.min.css">
+</head>
+<body class="font-sans antialiased">
+
+  <!-- TOP READING PROGRESS BAR -->
+  <div class="fixed top-0 left-0 w-full h-1 z-50" style="background: var(--border-subtle);">
+    <div id="readingProgress" class="h-full w-0 transition-all duration-100" style="background: linear-gradient(90deg, var(--gold), var(--sapphire), var(--emerald));"></div>
+  </div>
+
+  <!-- STICKY HEADER & SCROLLSPY NAVIGATION -->
+  <header class="sticky top-1 z-40 max-w-7xl mx-auto px-4 sm:px-6 pt-3">
+    <nav class="gv-card rounded-2xl px-4 py-2.5 flex items-center justify-between gap-3">
+      <a href="#hero" class="flex items-center gap-2.5 shrink-0 group">
+        <span class="w-9 h-9 rounded-xl flex items-center justify-center font-mono font-extrabold text-sm text-white shadow-lg transition-transform group-hover:scale-105" style="background: linear-gradient(135deg, var(--gold), var(--sapphire));">
+          09
+        </span>
+        <div class="leading-tight">
+          <div class="text-[11px] font-mono uppercase tracking-wider c-gold font-bold">ТЗІ · Пара №13</div>
+          <div class="text-sm font-extrabold c-primary">RSA &amp; Ель-Гамаль</div>
+        </div>
+      </a>
+
+      <!-- Desktop Links -->
+      <div class="hidden xl:flex items-center gap-1 text-xs font-semibold">
+        <a href="#sec-01" class="nav-link px-2.5 py-1.5 rounded-xl">І. Алгоритм RSA</a>
+        <a href="#lab-1" class="nav-link px-2.5 py-1.5 rounded-xl">Лаб RSA</a>
+        <a href="#sec-02" class="nav-link px-2.5 py-1.5 rounded-xl">ІІ. Ель-Гамаль</a>
+        <a href="#lab-3" class="nav-link px-2.5 py-1.5 rounded-xl">Лаб Ель-Гамаль</a>
+        <a href="#sec-03" class="nav-link px-2.5 py-1.5 rounded-xl">Простою мовою</a>
+        <a href="#sec-04" class="nav-link px-2.5 py-1.5 rounded-xl">Самоконтроль (6)</a>
+      </div>
+
+      <!-- Lecturer Badge & Theme Toggle -->
+      <div class="flex items-center gap-2">
+        <span class="hidden md:inline-block text-[11px] font-mono px-2.5 py-1 rounded-lg b-gold font-semibold">
+          Викладач: Микола Пошивак · Пара №13
+        </span>
+
+        <!-- Dark / Light Theme Switcher -->
+        <button id="themeToggle" type="button" aria-label="Перемкнути темну або світлу тему" title="Перемкнути темну/світлу тему"
+          class="relative w-14 h-8 rounded-full p-1 flex items-center justify-between border transition-all duration-300 cursor-pointer shrink-0"
+          style="background: var(--bg-inset); border-color: var(--border-strong);">
+          <span class="text-xs pl-1 select-none" aria-hidden="true">🌙</span>
+          <span class="text-xs pr-1 select-none" aria-hidden="true">☀️</span>
+          <span id="themeKnob" class="absolute left-1 top-1 w-6 h-6 rounded-full shadow-md transition-transform duration-300 flex items-center justify-center text-[11px] text-white"
+            style="background: var(--gold);">☾</span>
+        </button>
+
+        <button id="mobileMenuBtn" type="button" class="xl:hidden p-2 rounded-xl border c-primary cursor-pointer" style="border-color: var(--border-subtle);" aria-label="Меню">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16"/></svg>
+        </button>
+      </div>
+    </nav>
+
+    <!-- Mobile Dropdown -->
+    <div id="mobileMenu" class="hidden xl:hidden mt-2 gv-card rounded-2xl p-3 grid grid-cols-2 gap-2 text-xs font-semibold">
+      <a href="#sec-01" class="mobile-nav-item px-3 py-2 rounded-xl gv-inset c-primary">І. Алгоритм RSA</a>
+      <a href="#lab-1" class="mobile-nav-item px-3 py-2 rounded-xl gv-inset c-primary">⚡ Лаби RSA &amp; Степінь</a>
+      <a href="#sec-02" class="mobile-nav-item px-3 py-2 rounded-xl gv-inset c-primary">ІІ. Алгоритм Ель-Гамаля</a>
+      <a href="#lab-3" class="mobile-nav-item px-3 py-2 rounded-xl gv-inset c-primary">⚡ Лаби Ель-Гамаль &amp; Табл.</a>
+      <a href="#sec-03" class="mobile-nav-item px-3 py-2 rounded-xl gv-inset c-primary">💡 Простою мовою (8)</a>
+      <a href="#sec-04" class="mobile-nav-item px-3 py-2 rounded-xl b-gold text-center">🎯 Самоконтроль (6)</a>
+    </div>
+  </header>
+
+  <main class="max-w-7xl mx-auto px-4 sm:px-6 pb-24">
+
+    <!-- ==================== 1. HERO SECTION ==================== -->
+    <section id="hero" class="pt-10 sm:pt-14 pb-12">
+      <div class="grid lg:grid-cols-12 gap-8 items-center">
+        <!-- Left Text -->
+        <div class="lg:col-span-7 space-y-6">
+          <div class="flex flex-wrap gap-2">
+            <span class="inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-mono font-bold b-gold">
+              <span class="w-2 h-2 rounded-full animate-ping" style="background: var(--gold-bright);"></span>
+              ТЕХНОЛОГІЇ ЗАХИСТУ ІНФОРМАЦІЇ · ЛЕКЦІЯ №9 (ПАРА №13)
+            </span>
+            <span class="inline-flex items-center px-3 py-1 rounded-full text-xs font-mono font-bold b-sapphire">
+              Викладач: Микола Пошивак
+            </span>
+          </div>
+
+          <h1 class="text-3xl sm:text-5xl font-extrabold tracking-tight leading-[1.12] c-primary">
+            Лекція №9 «Алгоритми з відкритим ключем.
+            <span class="block mt-1.5 bg-clip-text text-transparent" style="background-image: linear-gradient(90deg, var(--gold-bright), var(--sapphire), var(--emerald));">
+              Алгоритм Ель-Гамаля»
+            </span>
+          </h1>
+
+          <p class="c-secondary text-base sm:text-lg leading-relaxed max-w-2xl">
+            <strong class="c-primary">Криптографія · RSA · Ель-Гамаль</strong> — математичні основи двох найвідоміших асиметричних криптосистем без води: факторизація <span class="font-mono c-gold font-bold">n = p × q</span>, швидке піднесення до степеня за модулем, імовірнісне шифрування <span class="font-mono c-sapphire font-bold">(C₁, C₂)</span> та порівняння швидкодії й довжин ключів.
+          </p>
+
+          <!-- Quick Navigation Pills -->
+          <div class="grid sm:grid-cols-2 gap-3 pt-1">
+            <a href="#sec-01" class="gv-card rounded-2xl p-3.5 flex items-center gap-3 group">
+              <span class="font-mono text-xs font-extrabold px-2.5 py-1.5 rounded-lg b-gold">І</span>
+              <div>
+                <div class="text-sm font-bold c-primary group-hover:c-gold transition">Алгоритм RSA</div>
+                <div class="text-xs c-secondary">n = p×q · φ(n) · «БАНК» · 432⁶⁷⁸ mod 987</div>
+              </div>
+            </a>
+            <a href="#sec-02" class="gv-card rounded-2xl p-3.5 flex items-center gap-3 group">
+              <span class="font-mono text-xs font-extrabold px-2.5 py-1.5 rounded-lg b-sapphire">ІІ</span>
+              <div>
+                <div class="text-sm font-bold c-primary group-hover:c-sapphire transition">Алгоритм Ель-Гамаля</div>
+                <div class="text-xs c-secondary">Дискретний логарифм · (C₁, C₂) · Атака C₂·gᵘ</div>
+              </div>
+            </a>
+            <a href="#sec-03" class="gv-card rounded-2xl p-3.5 flex items-center gap-3 group">
+              <span class="font-mono text-xs font-extrabold px-2.5 py-1.5 rounded-lg b-emerald">ІІІ</span>
+              <div>
+                <div class="text-sm font-bold c-primary group-hover:c-emerald transition">Простою мовою</div>
+                <div class="text-xs c-secondary">8 наочних карток із життєвими аналогіями</div>
+              </div>
+            </a>
+            <a href="#sec-04" class="gv-card rounded-2xl p-3.5 flex items-center gap-3 group">
+              <span class="font-mono text-xs font-extrabold px-2.5 py-1.5 rounded-lg b-gold">ІV</span>
+              <div>
+                <div class="text-sm font-bold c-primary group-hover:c-gold transition">Інтерактивний самоконтроль</div>
+                <div class="text-xs c-secondary">6 екзаменаційних питань із поясненнями</div>
+              </div>
+            </a>
+          </div>
+        </div>
+
+        <!-- Right Custom Animated Hero SVG: Asymmetric Golden Padlock & Modular Clock Rings -->
+        <div class="lg:col-span-5">
+          <div class="gv-card rounded-3xl p-5 sm:p-6 relative overflow-hidden">
+            <div class="flex items-center justify-between text-[11px] font-mono c-muted mb-2">
+              <span>MODULAR HELIX VAULT // L9.P13</span>
+              <span class="c-gold font-bold">RSA · ELGAMAL</span>
+            </div>
+
+            <svg viewBox="0 0 430 400" class="w-full h-auto" role="img" aria-label="Анімований золотий асиметричний замок із модульними кільцями RSA та Ель-Гамаля">
+              <defs>
+                <radialGradient id="goldenVaultHalo" cx="50%" cy="50%" r="50%">
+                  <stop offset="0%" stop-color="#f59e0b" stop-opacity="0.34" />
+                  <stop offset="55%" stop-color="#38bdf8" stop-opacity="0.14" />
+                  <stop offset="100%" stop-color="#090c12" stop-opacity="0" />
+                </radialGradient>
+              </defs>
+
+              <!-- Ambient Halo -->
+              <circle cx="215" cy="200" r="174" fill="url(#goldenVaultHalo)" />
+
+              <!-- Data Pulse Lines -->
+              <line x1="16" y1="90" x2="112" y2="146" stroke="var(--gold-bright)" stroke-width="2" class="stream-fast" />
+              <line x1="414" y1="90" x2="318" y2="146" stroke="var(--sapphire)" stroke-width="2" class="stream-fast" />
+              <line x1="16" y1="310" x2="112" y2="254" stroke="var(--emerald)" stroke-width="2" class="stream-med" />
+              <line x1="414" y1="310" x2="318" y2="254" stroke="var(--gold-bright)" stroke-width="2" class="stream-med" />
+
+              <!-- Outer Modular Clock Ring (CW): Prime Factors p, q -> n -->
+              <g class="orbit-cw">
+                <circle cx="215" cy="200" r="154" fill="none" stroke="var(--gold)" stroke-opacity="0.44" stroke-width="2" stroke-dasharray="14 8 3 8" />
+                <g transform="translate(215, 46)">
+                  <rect x="-46" y="-12" width="92" height="24" rx="12" fill="var(--svg-surface)" stroke="var(--gold-bright)" stroke-width="1.8" />
+                  <text x="0" y="4" text-anchor="middle" fill="var(--gold-bright)" font-family="JetBrains Mono" font-size="9.5" font-weight="800">n = p × q</text>
+                </g>
+                <g transform="translate(369, 200)">
+                  <rect x="-38" y="-12" width="76" height="24" rx="12" fill="var(--svg-surface)" stroke="var(--sapphire)" stroke-width="1.8" />
+                  <text x="0" y="4" text-anchor="middle" fill="var(--sapphire)" font-family="JetBrains Mono" font-size="9" font-weight="800">gᵃ mod n</text>
+                </g>
+                <g transform="translate(215, 354)">
+                  <rect x="-44" y="-12" width="88" height="24" rx="12" fill="var(--svg-surface)" stroke="var(--emerald)" stroke-width="1.8" />
+                  <text x="0" y="4" text-anchor="middle" fill="var(--emerald)" font-family="JetBrains Mono" font-size="9" font-weight="800">(C₁, C₂)</text>
+                </g>
+                <g transform="translate(61, 200)">
+                  <rect x="-34" y="-12" width="68" height="24" rx="12" fill="var(--svg-surface)" stroke="var(--gold-bright)" stroke-width="1.8" />
+                  <text x="0" y="4" text-anchor="middle" fill="var(--gold-bright)" font-family="JetBrains Mono" font-size="9" font-weight="800">φ(n)</text>
+                </g>
+              </g>
+
+              <!-- Middle Discrete Log Spiral Ring (CCW) -->
+              <g class="orbit-ccw">
+                <circle cx="215" cy="200" r="114" fill="none" stroke="var(--sapphire)" stroke-opacity="0.52" stroke-width="2" stroke-dasharray="8 6" />
+                <circle cx="215" cy="86" r="5.5" fill="var(--sapphire)" />
+                <circle cx="314" cy="257" r="5.5" fill="var(--gold-bright)" />
+                <circle cx="116" cy="257" r="5.5" fill="var(--emerald)" />
+              </g>
+
+              <!-- Central Golden Asymmetric Padlock -->
+              <g class="float-slow gold-glow">
+                <!-- Padlock Shackle -->
+                <path d="M 177 180 V 142 C 177 112, 253 112, 253 142 V 180" fill="none" stroke="var(--gold-bright)" stroke-width="12" stroke-linecap="round" />
+                <!-- Padlock Body -->
+                <rect x="155" y="174" width="120" height="102" rx="18" fill="var(--svg-surface-2)" stroke="var(--gold-bright)" stroke-width="2.6" />
+                <!-- Internal Geometric Mesh -->
+                <line x1="168" y1="194" x2="262" y2="262" stroke="var(--gold)" stroke-opacity="0.28" stroke-width="1.2" />
+                <line x1="262" y1="194" x2="168" y2="262" stroke="var(--sapphire)" stroke-opacity="0.28" stroke-width="1.2" />
+                <!-- Keyhole -->
+                <circle cx="215" cy="214" r="12" fill="var(--svg-surface)" stroke="var(--gold-bright)" stroke-width="2.2" />
+                <path d="M 209 223 L 205 248 H 225 L 221 223 Z" fill="var(--sapphire)" />
+              </g>
+
+              <text x="215" y="388" text-anchor="middle" fill="var(--text-muted)" font-family="JetBrains Mono" font-size="10">
+                FACTORIZATION · DISCRETE LOG · ASYMMETRIC KEYS
+              </text>
+            </svg>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== 2. SECTION I: АЛГОРИТМ RSA ==================== -->
+    <section id="sec-01" class="pt-14 space-y-8 reveal">
+      <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-3 pb-4 border-b" style="border-color: var(--border-subtle);">
+        <div>
+          <span class="font-mono text-xs uppercase tracking-widest c-gold font-bold">Розділ І</span>
+          <h2 class="text-2xl sm:text-3xl font-extrabold c-primary mt-1">Алгоритм RSA, його криптостійкість та швидкість роботи</h2>
+        </div>
+        <span class="font-mono text-xs c-muted">Блоковий шифр · Теорема Рабіна · Діапазон [2, n − 2]</span>
+      </div>
+
+      <!-- Core Principle + Animated Key Generation SVG -->
+      <div class="grid lg:grid-cols-12 gap-6 items-center">
+        <div class="lg:col-span-6 space-y-4">
+          <div class="gv-card rounded-2xl p-6 space-y-3">
+            <div class="font-mono text-xs font-bold c-gold uppercase">Основа криптосистеми RSA</div>
+            <p class="text-sm c-secondary leading-relaxed">
+              Використовує односторонню функцію добутку двох великих простих чисел <strong class="font-mono c-gold">n = p × q</strong> (мінімум 128-бітних у базовій теорії; 768–2048 біт на практиці). За <strong class="c-primary">теоремою Рабіна</strong> компрометація RSA еквівалентна складності розкладання модуля <span class="font-mono">n</span> на прості множники.
+            </p>
+            <div class="gv-inset rounded-xl p-3.5 text-xs c-secondary leading-relaxed">
+              <strong class="c-primary">Діапазон блоків:</strong> теоретично <span class="font-mono">[0, n − 1]</span>, але практично обирають <span class="font-mono c-emerald font-bold">[2, n − 2]</span>, оскільки числа <span class="font-mono c-rose font-bold">0, 1 та n − 1</span> при піднесенні до будь-якого степеня за модулем <span class="font-mono">n</span> не змінюються!
+            </div>
+          </div>
+        </div>
+
+        <!-- Custom Animated SVG: Modular Key Generation Gears -->
+        <div class="lg:col-span-6 gv-card rounded-3xl p-5">
+          <div class="flex items-center justify-between text-[11px] font-mono c-muted mb-2">
+            <span>MODULAR KEY GENERATION GEARS</span>
+            <span class="c-gold font-bold">p, q → n, φ(n) → (e, n) &amp; (d, n)</span>
+          </div>
+          <svg viewBox="0 0 520 220" class="w-full h-auto" role="img" aria-label="Анімовані шестерні генерації ключів RSA з простих чисел p і q">
+            <!-- Primes p and q -->
+            <rect x="14" y="28" width="90" height="40" rx="10" fill="var(--gold-bg)" stroke="var(--gold-bright)" stroke-width="1.8" />
+            <text x="59" y="53" text-anchor="middle" fill="var(--gold-bright)" font-family="JetBrains Mono" font-size="13" font-weight="800">p = 7</text>
+
+            <rect x="14" y="148" width="90" height="40" rx="10" fill="var(--gold-bg)" stroke="var(--gold-bright)" stroke-width="1.8" />
+            <text x="59" y="173" text-anchor="middle" fill="var(--gold-bright)" font-family="JetBrains Mono" font-size="13" font-weight="800">q = 11</text>
+
+            <line x1="104" y1="48" x2="165" y2="85" stroke="var(--gold-bright)" stroke-width="2.2" class="stream-fast" />
+            <line x1="104" y1="168" x2="165" y2="131" stroke="var(--gold-bright)" stroke-width="2.2" class="stream-fast" />
+
+            <!-- Rotating Gear 1: n = 77 -->
+            <g class="gear-cw">
+              <circle cx="205" cy="108" r="44" fill="var(--svg-surface-2)" stroke="var(--gold-bright)" stroke-width="2.4" stroke-dasharray="10 5" />
+              <circle cx="205" cy="108" r="32" fill="var(--svg-surface)" stroke="var(--gold)" stroke-width="1.6" />
+            </g>
+            <text x="205" y="104" text-anchor="middle" fill="var(--gold-bright)" font-family="JetBrains Mono" font-size="12" font-weight="800">n = 77</text>
+            <text x="205" y="121" text-anchor="middle" fill="var(--text-secondary)" font-family="JetBrains Mono" font-size="9.5">p × q</text>
+
+            <line x1="249" y1="108" x2="292" y2="108" stroke="var(--sapphire)" stroke-width="2.4" class="stream-fast" />
+
+            <!-- Rotating Gear 2: Euler Totient φ(77)=60 -->
+            <g class="gear-ccw">
+              <circle cx="332" cy="108" r="40" fill="var(--svg-surface-2)" stroke="var(--sapphire)" stroke-width="2.4" stroke-dasharray="8 5" />
+              <circle cx="332" cy="108" r="28" fill="var(--svg-surface)" stroke="var(--sapphire)" stroke-width="1.5" />
+            </g>
+            <text x="332" y="104" text-anchor="middle" fill="var(--sapphire)" font-family="JetBrains Mono" font-size="11.5" font-weight="800">φ = 60</text>
+            <text x="332" y="120" text-anchor="middle" fill="var(--text-secondary)" font-family="JetBrains Mono" font-size="8.5">(p−1)(q−1)</text>
+
+            <!-- Output Arrows to Public & Private Keys -->
+            <path d="M 368 86 L 408 52" stroke="var(--sapphire)" stroke-width="2.2" fill="none" class="stream-fast" />
+            <path d="M 368 130 L 408 164" stroke="var(--emerald)" stroke-width="2.2" fill="none" class="stream-fast" />
+
+            <!-- Public Key Box -->
+            <rect x="408" y="24" width="102" height="48" rx="10" fill="var(--sapphire-bg)" stroke="var(--sapphire)" stroke-width="1.8" />
+            <text x="459" y="44" text-anchor="middle" fill="var(--sapphire)" font-family="JetBrains Mono" font-size="9.5" font-weight="800">ПУБЛІЧНИЙ</text>
+            <text x="459" y="61" text-anchor="middle" fill="var(--text-primary)" font-family="JetBrains Mono" font-size="11.5" font-weight="800">(13, 77)</text>
+
+            <!-- Private Key Box -->
+            <rect x="408" y="144" width="102" height="48" rx="10" fill="var(--emerald-bg)" stroke="var(--emerald)" stroke-width="1.8" />
+            <text x="459" y="164" text-anchor="middle" fill="var(--emerald)" font-family="JetBrains Mono" font-size="9.5" font-weight="800">ПРИВАТНИЙ</text>
+            <text x="459" y="181" text-anchor="middle" fill="var(--text-primary)" font-family="JetBrains Mono" font-size="11.5" font-weight="800">(37, 77)</text>
+          </svg>
+        </div>
+      </div>
+
+      <!-- 4 Steps of RSA with Exact Lecture Example -->
+      <div class="grid md:grid-cols-2 gap-5">
+        <div class="gv-card rounded-2xl p-6 space-y-2.5 border-t-4" style="border-top-color: var(--gold);">
+          <div class="flex items-center justify-between">
+            <span class="font-mono text-xs font-bold px-2.5 py-1 rounded-lg b-gold">Крок 1 · Генерація ключів</span>
+            <span class="font-mono text-xs c-muted">p=7, q=11</span>
+          </div>
+          <p class="text-xs sm:text-sm c-secondary leading-relaxed">
+            Отримувач обирає прості <span class="font-mono c-primary font-bold">p = 7, q = 11</span> → модуль <span class="font-mono c-gold font-bold">n = 77</span>, функція Ейлера <span class="font-mono c-sapphire font-bold">φ(77) = 6 × 10 = 60</span>. Обирає взаємно просте <span class="font-mono c-primary font-bold">e = 13</span> (НСД(60, 13) = 1).<br>
+            • <strong class="c-sapphire">Публічний ключ:</strong> <span class="font-mono">(e, n) = (13, 77)</span>.<br>
+            • <strong class="c-emerald">Приватний ключ:</strong> із <span class="font-mono">(d × e) mod φ(n) = 1</span>, тобто <span class="font-mono">d = (1 + k·60)/13</span> (при <span class="font-mono">k = 8</span> → <span class="font-mono c-emerald font-bold">d = 37</span>, або за розширеним алгоритмом Евкліда) → <span class="font-mono">(37, 77)</span>.
+          </p>
+        </div>
+
+        <div class="gv-card rounded-2xl p-6 space-y-2.5 border-t-4" style="border-top-color: var(--sapphire);">
+          <div class="flex items-center justify-between">
+            <span class="font-mono text-xs font-bold px-2.5 py-1 rounded-lg b-sapphire">Крок 2 · Розповсюдження ключів</span>
+            <span class="font-mono text-xs c-muted">Захист від підміни</span>
+          </div>
+          <p class="text-xs sm:text-sm c-secondary leading-relaxed">
+            • <strong class="c-sapphire">Публічний ключ (e, n)</strong> розміщується на загальнодоступному ресурсі. Його необхідно захистити від підміни (мінімум — заборона запису в каталог, найнадійніше — <strong class="c-primary">цифрові сертифікати PKI</strong>).<br>
+            • <strong class="c-emerald">Приватний ключ (d, n)</strong> не розповсюджується: відомий лише власнику, використовується для <strong class="c-primary">розшифрування</strong> та створення <strong class="c-primary">ЕЦП</strong>.
+          </p>
+        </div>
+
+        <div class="gv-card rounded-2xl p-6 space-y-2.5 border-t-4" style="border-top-color: var(--amber);">
+          <div class="flex items-center justify-between">
+            <span class="font-mono text-xs font-bold px-2.5 py-1 rounded-lg b-gold">Крок 3 · Шифрування: Cᵢ = Mᵢᵉ mod n</span>
+            <span class="font-mono text-xs c-gold font-bold">«БАНК»</span>
+          </div>
+          <p class="text-xs sm:text-sm c-secondary leading-relaxed">
+            Слово <strong class="c-primary">«БАНК»</strong> має коди <span class="font-mono c-primary">02 01 17 14</span>:<br>
+            • <span class="font-mono">C₁ = 2¹³ mod 77 = <strong>30</strong></span>; &nbsp; <span class="font-mono c-rose">C₂ = 1¹³ mod 77 = <strong>1</strong></span> (не змінилося!);<br>
+            • <span class="font-mono">C₃ = 17¹³ mod 77 = <strong>73</strong></span>; &nbsp; <span class="font-mono">C₄ = 14¹³ mod 77 = <strong>49</strong></span>.<br>
+            Криптограма: <span class="font-mono c-gold font-extrabold">«30 01 73 49»</span> (шифр простої заміни).
+          </p>
+        </div>
+
+        <div class="gv-card rounded-2xl p-6 space-y-2.5 border-t-4" style="border-top-color: var(--emerald);">
+          <div class="flex items-center justify-between">
+            <span class="font-mono text-xs font-bold px-2.5 py-1 rounded-lg b-emerald">Крок 4 · Розшифрування: Mᵢ = Cᵢᵈ mod n</span>
+            <span class="font-mono text-xs c-emerald font-bold">(37, 77)</span>
+          </div>
+          <p class="text-xs sm:text-sm c-secondary leading-relaxed">
+            Отримувач застосовує приватний ключ <span class="font-mono c-emerald font-bold">(37, 77)</span>:<br>
+            • <span class="font-mono">M₁ = 30³⁷ mod 77 = <strong>2</strong></span>; &nbsp; <span class="font-mono">M₂ = 1³⁷ mod 77 = <strong>1</strong></span>;<br>
+            • <span class="font-mono">M₃ = 73³⁷ mod 77 = <strong>17</strong></span>; &nbsp; <span class="font-mono">M₄ = 49³⁷ mod 77 = <strong>14</strong></span>.<br>
+            За кодами <span class="font-mono">02 01 17 14</span> відновлюється слово <strong class="c-emerald">«БАНК»</strong>.
+          </p>
+        </div>
+      </div>
+
+      <!-- INTERACTIVE LAB 1: LIVE RSA SIMULATOR ("БАНК" & CUSTOM WORDS) -->
+      <div id="lab-1" class="gv-card rounded-3xl p-6 sm:p-8 space-y-6" style="border-color: var(--border-strong);">
+        <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+          <div>
+            <span class="font-mono text-xs uppercase tracking-wider c-gold font-bold">Лабораторія 1 · Реальна арифметика RSA</span>
+            <h3 class="text-xl sm:text-2xl font-extrabold c-primary mt-0.5">Живий симулятор RSA («БАНК» та власні слова)</h3>
+            <p class="text-xs sm:text-sm c-secondary mt-1">Обирайте пару простих чисел <span class="font-mono">(p, q)</span>, відкриту експоненту <span class="font-mono">e</span> та вводьте слово для посимвольного шифрування й розшифрування.</p>
+          </div>
+
+          <div class="flex flex-wrap gap-1.5 font-mono text-xs shrink-0" id="rsaPrimePresets">
+            <button data-p="7" data-q="11" data-e="13" class="rsa-pq-btn px-3 py-2 rounded-xl font-bold text-white cursor-pointer transition" style="background: var(--gold);">p=7, q=11 (Приклад)</button>
+            <button data-p="11" data-q="13" data-e="7" class="rsa-pq-btn px-3 py-2 rounded-xl font-bold gv-inset c-secondary cursor-pointer transition">p=11, q=13</button>
+            <button data-p="13" data-q="17" data-e="5" class="rsa-pq-btn px-3 py-2 rounded-xl font-bold gv-inset c-secondary cursor-pointer transition">p=13, q=17</button>
+            <button data-p="17" data-q="19" data-e="11" class="rsa-pq-btn px-3 py-2 rounded-xl font-bold gv-inset c-secondary cursor-pointer transition">p=17, q=19</button>
+          </div>
+        </div>
+
+        <!-- Key Parameters Bar -->
+        <div class="grid grid-cols-2 lg:grid-cols-5 gap-3 font-mono text-xs">
+          <div class="gv-inset rounded-2xl p-3.5">
+            <div class="c-muted">Модуль n = p × q</div>
+            <div id="rsaNDisp" class="text-xl font-extrabold c-gold mt-0.5">77</div>
+          </div>
+          <div class="gv-inset rounded-2xl p-3.5">
+            <div class="c-muted">Функція Ейлера φ(n)</div>
+            <div id="rsaPhiDisp" class="text-xl font-extrabold c-sapphire mt-0.5">60</div>
+          </div>
+          <div class="gv-inset rounded-2xl p-3.5">
+            <label for="rsaESelect" class="block c-muted">Відкрита exp (e):</label>
+            <select id="rsaESelect" class="w-full mt-1 rounded-lg px-2 py-1 font-extrabold text-sm border cursor-pointer" style="background: var(--bg-card-solid); color: var(--text-primary); border-color: var(--border-subtle);"></select>
+          </div>
+          <div class="gv-inset rounded-2xl p-3.5">
+            <div class="c-muted">Приватна exp (d):</div>
+            <div id="rsaDDisp" class="text-xl font-extrabold c-emerald mt-0.5">37</div>
+          </div>
+          <div class="col-span-2 lg:col-span-1 gv-inset rounded-2xl p-3.5">
+            <label for="rsaWordInput" class="block c-muted">Слово (укр.):</label>
+            <input id="rsaWordInput" type="text" maxlength="10" value="БАНК"
+              class="w-full mt-1 rounded-lg px-2.5 py-1 font-extrabold text-sm uppercase tracking-widest border outline-none"
+              style="background: var(--bg-card-solid); color: var(--text-primary); border-color: var(--border-strong);" />
+          </div>
+        </div>
+
+        <!-- Live Table of Letters -->
+        <div class="overflow-x-auto rounded-2xl border" style="border-color: var(--border-subtle);">
+          <table class="w-full text-center font-mono text-xs sm:text-sm border-collapse">
+            <thead>
+              <tr class="gv-inset border-b" style="border-color: var(--border-subtle);">
+                <th class="p-3 c-muted">Літера</th>
+                <th class="p-3 c-sapphire">Код Mᵢ</th>
+                <th class="p-3 c-muted">Статус діапазону [2, n−2]</th>
+                <th class="p-3 c-gold">Шифрограма Cᵢ = Mᵢᵉ mod n</th>
+                <th class="p-3 c-emerald">Розшифр. Mᵢ = Cᵢᵈ mod n</th>
+              </tr>
+            </thead>
+            <tbody id="rsaTableBody" class="divide-y" style="border-color: var(--border-subtle);"></tbody>
+          </table>
+        </div>
+
+        <div class="flex flex-wrap items-center justify-between gap-3 gv-inset rounded-2xl px-4 py-3 font-mono text-xs">
+          <span>Криптограма: <strong id="rsaCipherSummary" class="c-gold text-sm">30 01 73 49</strong></span>
+          <span>Відновлене слово: <strong id="rsaPlainSummary" class="c-emerald text-sm">«БАНК»</strong></span>
+        </div>
+      </div>
+
+      <!-- INTERACTIVE LAB 2: SQUARE-AND-MULTIPLY STEP-BY-STEP CALCULATOR -->
+      <div id="lab-2" class="gv-card rounded-3xl p-6 sm:p-8 space-y-6" style="border-color: var(--border-strong);">
+        <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+          <div>
+            <span class="font-mono text-xs uppercase tracking-wider c-sapphire font-bold">Лабораторія 2 · Швидке піднесення до степеня за модулем</span>
+            <h3 class="text-xl sm:text-2xl font-extrabold c-primary mt-0.5">Калькулятор Square-and-Multiply (432⁶⁷⁸ mod 987 = 204)</h3>
+            <p class="text-xs sm:text-sm c-secondary mt-1">Замість 677 множень достатньо розкласти показник степеня у двійкову систему (<span class="font-mono">678 = 512 + 128 + 32 + 4 + 2</span>) та виконати 9 послідовних піднесень у квадрат!</p>
+          </div>
+
+          <div class="flex flex-wrap gap-1.5 font-mono text-xs shrink-0">
+            <button data-b="432" data-e="678" data-m="987" class="sqm-preset px-3 py-2 rounded-xl font-bold text-white cursor-pointer transition" style="background: var(--sapphire);">432⁶⁷⁸ mod 987</button>
+            <button data-b="17" data-e="13" data-m="77" class="sqm-preset px-3 py-2 rounded-xl font-bold gv-inset c-secondary cursor-pointer transition">17¹³ mod 77</button>
+            <button data-b="30" data-e="37" data-m="77" class="sqm-preset px-3 py-2 rounded-xl font-bold gv-inset c-secondary cursor-pointer transition">30³⁷ mod 77</button>
+          </div>
+        </div>
+
+        <!-- Inputs -->
+        <div class="grid sm:grid-cols-3 gap-4 font-mono text-xs">
+          <div class="gv-inset rounded-2xl p-4 space-y-1">
+            <label for="sqmBase" class="block font-bold c-primary">Основа (Base):</label>
+            <input id="sqmBase" type="number" min="1" max="999999" value="432" class="w-full rounded-lg px-3 py-1.5 font-bold text-sm border outline-none" style="background: var(--bg-card-solid); color: var(--text-primary); border-color: var(--border-subtle);" />
+          </div>
+          <div class="gv-inset rounded-2xl p-4 space-y-1">
+            <label for="sqmExp" class="block font-bold c-sapphire">Показник степеня (Exp):</label>
+            <input id="sqmExp" type="number" min="1" max="999999" value="678" class="w-full rounded-lg px-3 py-1.5 font-bold text-sm border outline-none" style="background: var(--bg-card-solid); color: var(--text-primary); border-color: var(--border-subtle);" />
+          </div>
+          <div class="gv-inset rounded-2xl p-4 space-y-1">
+            <label for="sqmMod" class="block font-bold c-gold">Модуль (Mod):</label>
+            <input id="sqmMod" type="number" min="2" max="999999" value="987" class="w-full rounded-lg px-3 py-1.5 font-bold text-sm border outline-none" style="background: var(--bg-card-solid); color: var(--text-primary); border-color: var(--border-subtle);" />
+          </div>
+        </div>
+
+        <!-- Binary Decomposition Banner -->
+        <div id="sqmBinaryBanner" class="gv-inset rounded-2xl p-4 font-mono text-xs sm:text-sm space-y-1"></div>
+
+        <!-- Squaring Chain Cards -->
+        <div id="sqmChainGrid" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2.5 font-mono text-xs"></div>
+
+        <!-- Final Product Banner -->
+        <div id="sqmFinalBanner" class="rounded-2xl p-4 b-emerald font-mono text-xs sm:text-sm leading-relaxed"></div>
+      </div>
+
+      <!-- RSA Security, Speed, 1995 Milestone & Tables 5.1, 5.3, 5.4 -->
+      <div class="grid lg:grid-cols-3 gap-5">
+        <div class="gv-card rounded-2xl p-5 space-y-2 border-t-4" style="border-top-color: var(--rose);">
+          <div class="font-mono text-xs font-bold c-rose">Швидкодія RSA vs DES</div>
+          <p class="text-xs sm:text-sm c-secondary leading-relaxed">
+            Апаратна реалізація RSA приблизно у <strong class="c-primary font-mono">1 000 разів повільніша</strong> за DES; програмна реалізація на мові C — приблизно у <strong class="c-primary font-mono">100 разів повільніша</strong>.
+          </p>
+        </div>
+        <div class="gv-card rounded-2xl p-5 space-y-2 border-t-4" style="border-top-color: var(--amber);">
+          <div class="font-mono text-xs font-bold c-gold">Історичний злам 1995 року</div>
+          <p class="text-xs sm:text-sm c-secondary leading-relaxed">
+            Наприкінці 1995 р. 500-бітний ключ RSA розкрили лише один раз, задіявши <strong class="c-primary font-mono">1 600 компʼютерів</strong> через Інтернет протягом <strong class="c-primary font-mono">5 місяців</strong> безперервної роботи.
+          </p>
+        </div>
+        <div class="gv-card rounded-2xl p-5 space-y-2 border-t-4" style="border-top-color: var(--emerald);">
+          <div class="font-mono text-xs font-bold c-emerald">Рекомендована довжина модуля n</div>
+          <ul class="text-xs c-secondary space-y-1 font-mono">
+            <li>• <strong class="c-primary">768 біт</strong> — для приватних осіб</li>
+            <li>• <strong class="c-primary">1024 біти</strong> — для комерційної інформації</li>
+            <li>• <strong class="c-gold">2048 біт</strong> — для особливо таємної інформації</li>
+          </ul>
+        </div>
+      </div>
+
+      <!-- Complete Lecture Tables: Table 5.1 & Table 5.4 -->
+      <div class="grid lg:grid-cols-2 gap-6">
+        <!-- Table 5.1 -->
+        <div class="gv-card rounded-3xl p-5 space-y-3 overflow-x-auto">
+          <div class="flex items-center justify-between font-mono text-xs">
+            <span class="font-extrabold c-gold">Таблиця 5.1 · Продуктивність програмного RSA (сек)</span>
+            <span class="c-muted">8-бітова експонента e</span>
+          </div>
+          <table class="w-full text-center font-mono text-xs border-collapse">
+            <thead>
+              <tr class="gv-inset border-b" style="border-color: var(--border-subtle);">
+                <th class="p-2.5 text-left c-muted">Операція</th>
+                <th class="p-2.5 c-sapphire">512-бітовий модуль</th>
+                <th class="p-2.5 c-gold">768-бітовий модуль</th>
+                <th class="p-2.5 c-rose">1024-бітовий модуль</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y" style="border-color: var(--border-subtle);">
+              <tr><td class="p-2.5 text-left font-bold c-primary">Шифрування</td><td class="p-2.5">0,03 с</td><td class="p-2.5">0,05 с</td><td class="p-2.5">0,08 с</td></tr>
+              <tr><td class="p-2.5 text-left font-bold c-primary">Розшифрування</td><td class="p-2.5">0,16 с</td><td class="p-2.5">0,48 с</td><td class="p-2.5 font-bold c-rose">0,93 с</td></tr>
+              <tr><td class="p-2.5 text-left font-bold c-primary">Обчислення підпису</td><td class="p-2.5">0,16 с</td><td class="p-2.5">0,52 с</td><td class="p-2.5 font-bold c-rose">0,97 с</td></tr>
+              <tr><td class="p-2.5 text-left font-bold c-primary">Перевірка підпису</td><td class="p-2.5">0,02 с</td><td class="p-2.5">0,07 с</td><td class="p-2.5">0,08 с</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <!-- Table 5.4 -->
+        <div class="gv-card rounded-3xl p-5 space-y-3 overflow-x-auto">
+          <div class="flex items-center justify-between font-mono text-xs">
+            <span class="font-extrabold c-sapphire">Таблиця 5.4 · Еквівалентні довжини ключів (біти)</span>
+            <span class="c-muted">У 7–18 разів довші</span>
+          </div>
+          <table class="w-full text-center font-mono text-xs border-collapse">
+            <thead>
+              <tr class="gv-inset border-b" style="border-color: var(--border-subtle);">
+                <th class="p-2.5 c-emerald">Симетричний ключ</th>
+                <th class="p-2.5 c-gold">Відкритий ключ асиметричної</th>
+                <th class="p-2.5 c-muted">Кратність</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y" style="border-color: var(--border-subtle);">
+              <tr><td class="p-2.5 font-bold c-emerald">56 біт</td><td class="p-2.5 font-bold c-gold">384 біти</td><td class="p-2.5 c-muted">6.9×</td></tr>
+              <tr><td class="p-2.5 font-bold c-emerald">64 біти</td><td class="p-2.5 font-bold c-gold">512 біт</td><td class="p-2.5 c-muted">8.0×</td></tr>
+              <tr><td class="p-2.5 font-bold c-emerald">80 біт</td><td class="p-2.5 font-bold c-gold">768 біт</td><td class="p-2.5 c-muted">9.6×</td></tr>
+              <tr><td class="p-2.5 font-bold c-emerald">112 біт</td><td class="p-2.5 font-bold c-gold">1 792 біти</td><td class="p-2.5 c-muted">16.0×</td></tr>
+              <tr><td class="p-2.5 font-bold c-emerald">128 біт</td><td class="p-2.5 font-bold c-gold">2 304 біти</td><td class="p-2.5 c-muted">18.0×</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== 3. SECTION II: АЛГОРИТМ ЕЛЬ-ГАМАЛЯ ==================== -->
+    <section id="sec-02" class="pt-16 space-y-8 reveal">
+      <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-3 pb-4 border-b" style="border-color: var(--border-subtle);">
+        <div>
+          <span class="font-mono text-xs uppercase tracking-widest c-sapphire font-bold">Розділ ІІ</span>
+          <h2 class="text-2xl sm:text-3xl font-extrabold c-primary mt-1">Алгоритм Ель-Гамаля, його безпека та криптостійкість</h2>
+        </div>
+        <span class="font-mono text-xs c-muted">Тахер Ель-Гамаль, 1985 р. · Дискретний логарифм mod n</span>
+      </div>
+
+      <!-- 3 Steps + Animated ElGamal Probabilistic SVG -->
+      <div class="grid lg:grid-cols-12 gap-6 items-center">
+        <div class="lg:col-span-6 space-y-3.5">
+          <div class="gv-card rounded-2xl p-5 space-y-2 border-l-4" style="border-left-color: var(--gold);">
+            <div class="font-mono text-xs font-bold c-gold uppercase">Крок 1 · Попередні обчислення (1985 р.)</div>
+            <p class="text-xs sm:text-sm c-secondary leading-relaxed">
+              Стійкість ґрунтується на задачі <strong class="c-primary">дискретного логарифмування</strong> у скінченному полі <span class="font-mono">mod n</span>. Генерується велике просте число <span class="font-mono c-gold font-bold">n</span> (1024 біти на практиці), випадкові <span class="font-mono c-sapphire font-bold">g</span> (~160 біт) та секретне <span class="font-mono c-emerald font-bold">a ∈ [1, n − 1]</span>. Обчислюється <span class="font-mono c-primary font-bold">h = gᵃ mod n</span>.<br>
+              • <strong class="c-sapphire">Публічний ключ:</strong> <span class="font-mono">(n, g, h)</span> &nbsp; • <strong class="c-emerald">Приватний ключ:</strong> <span class="font-mono">(n, a)</span>.
+            </p>
+          </div>
+
+          <div class="gv-card rounded-2xl p-5 space-y-2 border-l-4" style="border-left-color: var(--sapphire);">
+            <div class="font-mono text-xs font-bold c-sapphire uppercase">Крок 2 · Імовірнісне шифрування (пара C₁, C₂)</div>
+            <p class="text-xs sm:text-sm c-secondary leading-relaxed">
+              Для числа <span class="font-mono">m ∈ [0, n − 1]</span> обирається випадкове разове <span class="font-mono c-amber font-bold">r ∈ [1, n − 1]</span>, взаємно просте з <span class="font-mono">n − 1</span>. Шифрограмою є <strong class="c-primary">пара чисел (C₁, C₂)</strong> (розширення обсягу в 2×):<br>
+              <span class="font-mono c-sapphire font-bold">C₁ = gʳ mod n</span> &nbsp;&nbsp;|&nbsp;&nbsp; <span class="font-mono c-gold font-bold">C₂ = m · hʳ mod n</span>.
+            </p>
+          </div>
+
+          <div class="gv-card rounded-2xl p-5 space-y-2 border-l-4" style="border-left-color: var(--emerald);">
+            <div class="font-mono text-xs font-bold c-emerald uppercase">Крок 3 · Розшифрування та стандарти ЕЦП</div>
+            <p class="text-xs sm:text-sm c-secondary leading-relaxed">
+              Отримувач використовує секретне <span class="font-mono c-emerald font-bold">a</span>:<br>
+              <span class="font-mono c-emerald font-extrabold text-sm">m = C₂ · (C₁ᵃ)⁻¹ mod n</span>.<br>
+              Криптосистема Ель-Гамаля (з модифікаціями <strong class="c-primary">Шнорра / DSA</strong>) лежить в основі стандартів ЕЦП США.
+            </p>
+          </div>
+        </div>
+
+        <!-- Custom Animated SVG: ElGamal Probabilistic Encryption Diagram -->
+        <div class="lg:col-span-6 gv-card rounded-3xl p-5">
+          <div class="flex items-center justify-between text-[11px] font-mono c-muted mb-2">
+            <span>ELGAMAL PROBABILISTIC CIPHER FLOW</span>
+            <span class="c-sapphire font-bold">m → (C₁, C₂) → m</span>
+          </div>
+          <svg viewBox="0 0 520 265" class="w-full h-auto" role="img" aria-label="Анімована схема імовірнісного шифрування Ель-Гамаля">
+            <!-- Message m input -->
+            <rect x="14" y="106" width="84" height="52" rx="12" fill="var(--svg-surface)" stroke="var(--gold-bright)" stroke-width="2" />
+            <text x="56" y="130" text-anchor="middle" fill="var(--gold-bright)" font-family="JetBrains Mono" font-size="14" font-weight="800">m</text>
+            <text x="56" y="147" text-anchor="middle" fill="var(--text-muted)" font-family="JetBrains Mono" font-size="9">[0, n−1]</text>
+
+            <!-- Ephemeral random r -->
+            <rect x="116" y="14" width="124" height="36" rx="9" fill="var(--amber-bg)" stroke="var(--amber)" stroke-width="1.8" />
+            <text x="178" y="36" text-anchor="middle" fill="var(--amber-bright)" font-family="JetBrains Mono" font-size="10.5" font-weight="800">🎲 Випадкове r</text>
+
+            <!-- Split streams from r and m -->
+            <path d="M 178 50 V 74 H 235" fill="none" stroke="var(--amber)" stroke-width="2" class="stream-fast" />
+            <path d="M 178 50 V 184 H 235" fill="none" stroke="var(--amber)" stroke-width="2" class="stream-fast" />
+            <path d="M 98 132 H 152 V 184 H 235" fill="none" stroke="var(--gold-bright)" stroke-width="2.2" class="stream-fast" />
+
+            <!-- C1 Box -->
+            <rect x="235" y="48" width="136" height="50" rx="11" fill="var(--sapphire-bg)" stroke="var(--sapphire)" stroke-width="2" />
+            <text x="303" y="70" text-anchor="middle" fill="var(--sapphire)" font-family="JetBrains Mono" font-size="11.5" font-weight="800">C₁ = gʳ mod n</text>
+            <text x="303" y="88" text-anchor="middle" fill="var(--text-secondary)" font-family="Inter" font-size="9">Маска ключа</text>
+
+            <!-- C2 Box -->
+            <rect x="235" y="158" width="136" height="50" rx="11" fill="var(--gold-bg)" stroke="var(--gold-bright)" stroke-width="2" />
+            <text x="303" y="180" text-anchor="middle" fill="var(--gold-bright)" font-family="JetBrains Mono" font-size="11.5" font-weight="800">C₂ = m·hʳ mod n</text>
+            <text x="303" y="198" text-anchor="middle" fill="var(--text-secondary)" font-family="Inter" font-size="9">Містить m (вразл. gᵘ)</text>
+
+            <!-- Combine into Decryption -->
+            <path d="M 371 73 H 435 V 104" fill="none" stroke="var(--sapphire)" stroke-width="2.2" class="stream-fast" />
+            <path d="M 371 183 H 435 V 160" fill="none" stroke="var(--gold-bright)" stroke-width="2.2" class="stream-fast" />
+
+            <rect x="382" y="104" width="126" height="56" rx="12" fill="var(--emerald-bg)" stroke="var(--emerald)" stroke-width="2.2" />
+            <text x="445" y="128" text-anchor="middle" fill="var(--emerald)" font-family="JetBrains Mono" font-size="10.5" font-weight="800">C₂·(C₁ᵃ)⁻¹ mod n</text>
+            <text x="445" y="147" text-anchor="middle" fill="var(--text-primary)" font-family="JetBrains Mono" font-size="11" font-weight="800">➔ m</text>
+
+            <text x="260" y="246" text-anchor="middle" fill="var(--text-muted)" font-family="JetBrains Mono" font-size="10">
+              Нове r = нова пара (C₁, C₂) для того самого m · Розширення 2×
+            </text>
+          </svg>
+        </div>
+      </div>
+
+      <!-- INTERACTIVE LAB 3: ELGAMAL PROBABILISTIC SANDBOX & MALLEABILITY ATTACK -->
+      <div id="lab-3" class="gv-card rounded-3xl p-6 sm:p-8 space-y-6" style="border-color: var(--border-strong);">
+        <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+          <div>
+            <span class="font-mono text-xs uppercase tracking-wider c-sapphire font-bold">Лабораторія 3 · Імовірнісне шифрування та атака C₂ · gᵘ</span>
+            <h3 class="text-xl sm:text-2xl font-extrabold c-primary mt-0.5">Пісочниця Ель-Гамаля та симулятор підміни C₂' = C₂ · gᵘ mod n</h3>
+            <p class="text-xs sm:text-sm c-secondary mt-1">Натискайте <strong class="c-primary">«Згенерувати новий r»</strong>, щоб переконатися: те саме повідомлення <strong>m</strong> щоразу дає абсолютно нову пару <span class="font-mono">(C₁, C₂)</span>!</p>
+          </div>
+
+          <button id="egNewRBtn" type="button" class="px-4 py-2.5 rounded-xl text-xs font-mono font-bold text-white cursor-pointer transition hover:opacity-90 shrink-0" style="background: linear-gradient(90deg, var(--sapphire), var(--gold));">
+            🎲 Згенерувати новий r
+          </button>
+        </div>
+
+        <!-- Parameter Controls -->
+        <div class="grid grid-cols-2 lg:grid-cols-5 gap-3 font-mono text-xs">
+          <div class="gv-inset rounded-2xl p-3.5">
+            <label for="egPrime" class="block c-muted">Просте число n:</label>
+            <select id="egPrime" class="w-full mt-1 rounded-lg px-2 py-1 font-extrabold text-sm border cursor-pointer" style="background: var(--bg-card-solid); color: var(--text-primary); border-color: var(--border-subtle);">
+              <option value="47" data-g="5">n = 47 (g = 5)</option>
+              <option value="59" data-g="2">n = 59 (g = 2)</option>
+              <option value="71" data-g="7" selected>n = 71 (g = 7)</option>
+              <option value="89" data-g="3">n = 89 (g = 3)</option>
+            </select>
+          </div>
+          <div class="gv-inset rounded-2xl p-3.5">
+            <div class="c-muted">Генератор g / Публ. h:</div>
+            <div id="egGhDisp" class="text-base font-extrabold c-sapphire mt-1">g=7, h=49</div>
+          </div>
+          <div class="gv-inset rounded-2xl p-3.5">
+            <label for="egSecretA" class="block c-emerald font-bold">Секретний ключ a:</label>
+            <input id="egSecretA" type="number" min="2" max="45" value="15" class="w-full mt-1 rounded-lg px-2.5 py-1 font-extrabold text-sm border outline-none" style="background: var(--bg-card-solid); color: var(--text-primary); border-color: var(--border-subtle);" />
+          </div>
+          <div class="gv-inset rounded-2xl p-3.5">
+            <label for="egMsgM" class="block c-gold font-bold">Повідомлення m:</label>
+            <input id="egMsgM" type="number" min="1" max="45" value="25" class="w-full mt-1 rounded-lg px-2.5 py-1 font-extrabold text-sm border outline-none" style="background: var(--bg-card-solid); color: var(--text-primary); border-color: var(--border-subtle);" />
+          </div>
+          <div class="col-span-2 lg:col-span-1 gv-inset rounded-2xl p-3.5">
+            <div class="c-muted">Разове r (НСД(r, n−1)=1):</div>
+            <div id="egRDisp" class="text-xl font-extrabold c-gold mt-0.5">19</div>
+          </div>
+        </div>
+
+        <!-- Step-by-Step Encryption & Decryption Cards -->
+        <div class="grid md:grid-cols-4 gap-3 font-mono text-xs">
+          <div class="gv-inset rounded-2xl p-4 space-y-1">
+            <div class="c-muted">1. Публічне h = gᵃ mod n</div>
+            <div id="egStepH" class="text-sm font-extrabold c-sapphire">—</div>
+          </div>
+          <div class="gv-inset rounded-2xl p-4 space-y-1">
+            <div class="c-muted">2. Шифрограма (C₁, C₂)</div>
+            <div id="egStepC" class="text-sm font-extrabold c-gold">—</div>
+          </div>
+          <div class="gv-inset rounded-2xl p-4 space-y-1">
+            <div class="c-muted">3. Спільний секрет C₁ᵃ mod n</div>
+            <div id="egStepS" class="text-sm font-extrabold c-primary">—</div>
+          </div>
+          <div class="gv-inset rounded-2xl p-4 space-y-1 border-l-4" style="border-left-color: var(--emerald);">
+            <div class="c-muted">4. m = C₂·(C₁ᵃ)⁻¹ mod n</div>
+            <div id="egStepDec" class="text-sm font-extrabold c-emerald">—</div>
+          </div>
+        </div>
+
+        <!-- Interactive Malleability Attack Simulator (C2' = C2 * g^u mod n) -->
+        <div class="rounded-2xl p-5 border space-y-4" style="background: var(--bg-inset); border-color: var(--border-strong);">
+          <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
+            <div class="space-y-1">
+              <div class="font-mono text-xs font-bold c-rose uppercase">⚠️ Теоретична вразливість Ель-Гамаля (Маллеабільність)</div>
+              <p class="text-xs c-secondary">Оскільки повідомлення <strong>m</strong> міститься лише у <span class="font-mono">C₂</span>, зловмисник у каналі може помножити <span class="font-mono">C₂</span> на <span class="font-mono c-rose font-bold">gᵘ</span> (не знаючи ключа <span class="font-mono">a</span>!), підмінивши розшифроване число на <span class="font-mono c-rose font-bold">m' = m · gᵘ mod n</span>:</p>
+            </div>
+
+            <div class="flex items-center gap-3 shrink-0 font-mono text-xs">
+              <label class="inline-flex items-center gap-2 cursor-pointer font-bold c-primary">
+                <input id="egAttackToggle" type="checkbox" class="sr-only peer">
+                <div class="w-11 h-6 bg-slate-700 peer-checked:bg-rose-500 rounded-full relative transition after:content-[''] after:absolute after:top-0.5 after:left-0.5 after:bg-white after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:after:translate-x-5"></div>
+                <span>Атака C₂·gᵘ</span>
+              </label>
+              <div class="flex items-center gap-1.5">
+                <span>u = <strong id="egUVal" class="c-rose">2</strong></span>
+                <input id="egUSlider" type="range" min="1" max="5" value="2" class="w-20 accent-rose-500 cursor-pointer" />
+              </div>
+            </div>
+          </div>
+
+          <div id="egAttackResult" class="rounded-xl p-3.5 b-emerald font-mono text-xs sm:text-sm leading-relaxed"></div>
+        </div>
+      </div>
+
+      <!-- INTERACTIVE LAB 4: PERFORMANCE & SECRET LIFETIME ADVISOR (TABLES 5.1, 5.3, 5.4, 5.5) -->
+      <div id="lab-4" class="gv-card rounded-3xl p-6 sm:p-8 space-y-6" style="border-color: var(--border-strong);">
+        <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+          <div>
+            <span class="font-mono text-xs uppercase tracking-wider c-gold font-bold">Лабораторія 4 · Таблиці 5.1, 5.3, 5.4 та 5.5</span>
+            <h3 class="text-xl sm:text-2xl font-extrabold c-primary mt-0.5">Радник вибору довжини ключа за «часом життя» секрету &amp; Бенчмарк швидкодії</h3>
+            <p class="text-xs sm:text-sm c-secondary mt-1">Оберіть тип інформації з <strong class="c-primary">Таблиці 5.3</strong>, щоб визначити необхідну довжину ключів за <strong class="c-primary">Таблицею 5.4</strong>, та порівняйте швидкодію RSA і Ель-Гамаля (<strong class="c-primary">Таблиця 5.5</strong>).</p>
+          </div>
+        </div>
+
+        <!-- Secret Lifetime Selector (All 8 Rows from Table 5.3) -->
+        <div class="grid lg:grid-cols-12 gap-6 items-center">
+          <div class="lg:col-span-6 space-y-3">
+            <label for="secretTypeSelect" class="block font-mono text-xs font-bold c-gold uppercase">1. Оберіть тип інформації (Таблиця 5.3 лекції):</label>
+            <select id="secretTypeSelect" class="w-full rounded-xl px-4 py-3 text-xs sm:text-sm font-bold border cursor-pointer" style="background: var(--bg-inset); color: var(--text-primary); border-color: var(--border-strong);">
+              <option value="0">Тактична військова інформація (час життя: хв./год.)</option>
+              <option value="1">Оголошення про нову продукцію, злиття компаній (дні/тижні)</option>
+              <option value="2">Довготривалі бізнес-плани (роки)</option>
+              <option value="3" selected>Торговельні секрети, наприклад, рецептура (10-річчя)</option>
+              <option value="4">Секрети водневої бомби (&gt; 40 років)</option>
+              <option value="5">Особи шпигунів (&gt; 50 років)</option>
+              <option value="6">Дипломатичні конфлікти (&gt; 60 років)</option>
+              <option value="7">Дані перепису населення (&gt; 100 років)</option>
+            </select>
+
+            <div class="grid grid-cols-3 gap-3 font-mono text-center pt-1">
+              <div class="gv-inset rounded-xl p-3">
+                <div class="text-[10px] c-muted">Час життя</div>
+                <div id="advLifetime" class="text-sm font-extrabold c-primary mt-0.5">10-річчя</div>
+              </div>
+              <div class="gv-inset rounded-xl p-3">
+                <div class="text-[10px] c-muted">Симетричний ключ</div>
+                <div id="advSymBits" class="text-sm font-extrabold c-emerald mt-0.5">112 біт</div>
+              </div>
+              <div class="gv-inset rounded-xl p-3" style="border-color: var(--border-strong);">
+                <div class="text-[10px] c-muted">Асиметричний (Табл. 5.4)</div>
+                <div id="advAsymBits" class="text-sm font-extrabold c-gold mt-0.5">1 792 біти</div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Visual Bar Comparison: Table 5.1 (RSA) vs Table 5.5 (ElGamal SPARC-M) -->
+          <div class="lg:col-span-6 gv-inset rounded-2xl p-5 space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <span class="font-mono text-xs font-bold c-sapphire uppercase">2. Швидкодія RSA vs Ель-Гамаль (Табл. 5.1 і 5.5)</span>
+              <div class="inline-flex rounded-lg p-0.5 font-mono text-xs" style="background: var(--bg-card-solid);">
+                <button data-mod="512" class="mod-bench-btn px-2.5 py-1 rounded-md font-bold text-white cursor-pointer transition" style="background: var(--sapphire);">512 біт</button>
+                <button data-mod="768" class="mod-bench-btn px-2.5 py-1 rounded-md font-bold c-secondary cursor-pointer transition">768 біт</button>
+                <button data-mod="1024" class="mod-bench-btn px-2.5 py-1 rounded-md font-bold c-secondary cursor-pointer transition">1024 біти</button>
+              </div>
+            </div>
+
+            <div id="modBenchBars" class="space-y-3 font-mono text-xs"></div>
+
+            <p class="text-[11px] c-secondary leading-relaxed">
+              <strong>Закономірність Ель-Гамаля (Табл. 5.5):</strong> збільшення довжини модуля вдвічі (з 512 до 1024 біт) призводить до <strong class="c-rose">потрійного зростання часу обробки</strong> (0,33 с → 1,09 с при шифруванні; 0,24 с → 0,77 с при розшифруванні).
+            </p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== 4. SECTION III: ПРОСТОЮ МОВОЮ (8 CARDS) ==================== -->
+    <section id="sec-03" class="pt-16 space-y-6 reveal">
+      <div class="pb-4 border-b" style="border-color: var(--border-subtle);">
+        <span class="font-mono text-xs uppercase tracking-widest c-emerald font-bold">Розділ ІІІ · На зрозумілість</span>
+        <h2 class="text-2xl sm:text-3xl font-extrabold c-primary mt-1">Простою мовою (8 візуальних карток понять)</h2>
+        <p class="text-xs c-muted mt-1">Натисніть на будь-яку картку, щоб відкрити зрозуміле пояснення з життєвою аналогією.</p>
+      </div>
+      <div id="plainGrid" class="grid sm:grid-cols-2 lg:grid-cols-4 gap-4"></div>
+    </section>
+
+    <!-- ==================== 5. SECTION IV: ІНТЕРАКТИВНИЙ САМОКОНТРОЛЬ (6-QUESTION QUIZ) ==================== -->
+    <section id="sec-04" class="pt-16 reveal">
+      <div class="gv-card rounded-3xl p-6 sm:p-8" style="border-color: var(--border-strong);">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 mb-5 border-b" style="border-color: var(--border-subtle);">
+          <div>
+            <span class="font-mono text-xs uppercase tracking-widest c-gold font-bold">Розділ ІV · Перевірка знань</span>
+            <h2 class="text-2xl font-extrabold c-primary mt-1">Інтерактивний самоконтроль (6 запитань)</h2>
+          </div>
+          <div class="flex items-center gap-3">
+            <span id="quizScore" class="font-mono text-xs font-bold px-3 py-1.5 rounded-lg b-gold">Бали: 0 / 6</span>
+            <button id="quizReset" type="button" class="px-3.5 py-1.5 rounded-lg text-xs font-mono font-bold gv-inset c-primary cursor-pointer hover:border-amber-500 transition">↺ Пройти ще раз</button>
+          </div>
+        </div>
+
+        <div class="w-full h-2 rounded-full overflow-hidden mb-6" style="background: var(--border-subtle);">
+          <div id="quizProgress" class="h-full w-0 transition-all duration-300" style="background: linear-gradient(90deg, var(--gold), var(--sapphire), var(--emerald));"></div>
+        </div>
+
+        <div id="quizList" class="space-y-5"></div>
+      </div>
+    </section>
+      <!-- ==================== АНІМОВАНИЙ РОЗБІР ==================== -->
+    <section id="sec-anim" class="tzs-section reveal">
+      <div class="tzs-head">
+        <span class="tzs-kicker">Анімований розбір</span>
+        <h2 class="tzs-title">RSA: від простих чисел до розшифрування</h2>
+        <p class="tzs-lead">Класичний приклад p = 61, q = 53: модуль, функція Ейлера, відкритий показник, секретний показник через розширений алгоритм Евкліда, шифрування й розшифрування повідомлення.</p>
+      </div>
+      <div class="tzs-root" data-tzs="9"><p class="tzs-lead">Завантаження анімації…</p></div>
+    </section>
+
+  </main>
+
+  <!-- FOOTER -->
+  <footer class="border-t py-8" style="border-color: var(--border-subtle); background: var(--bg-elevated);">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs font-mono c-muted">
+      <div>Дисципліна: <strong class="c-primary">Технології захисту інформації</strong> · Лекція №9 (Пара №13)</div>
+      <div>Викладач: <strong class="c-gold">Микола Пошивак</strong> · RSA &amp; Ель-Гамаль</div>
+    </div>
+  </footer>
+
+  <!-- ==================== VANILLA JAVASCRIPT (BIG-INT MODULAR ARITHMETIC) ==================== -->
+  <script>
+    document.addEventListener('DOMContentLoaded', () => {
+      try {
+        /* 1. DARK / LIGHT THEME SWITCHER (localStorage) */
+        const htmlEl = document.documentElement;
+        const themeToggle = document.getElementById('themeToggle');
+        const themeKnob = document.getElementById('themeKnob');
+
+        function applyTheme(mode) {
+          htmlEl.setAttribute('data-theme', mode);
+          if (mode === 'light') {
+            themeKnob.style.transform = 'translateX(24px)';
+            themeKnob.textContent = '☀';
+          } else {
+            themeKnob.style.transform = 'translateX(0px)';
+            themeKnob.textContent = '☾';
+          }
+          try { localStorage.setItem('tzi_lec09_theme', mode); } catch (_) {}
+        }
+
+        let savedTheme = 'dark';
+        try { savedTheme = localStorage.getItem('tzi_lec09_theme') || 'dark'; } catch (_) {}
+        applyTheme(savedTheme);
+
+        themeToggle.addEventListener('click', () => {
+          applyTheme(htmlEl.getAttribute('data-theme') === 'light' ? 'dark' : 'light');
+        });
+
+        /* 2. READING PROGRESS & MOBILE MENU */
+        const progressEl = document.getElementById('readingProgress');
+        window.addEventListener('scroll', () => {
+          const st = window.scrollY;
+          const dh = document.documentElement.scrollHeight - window.innerHeight;
+          progressEl.style.width = (dh > 0 ? Math.min(100, (st / dh) * 100) : 0) + '%';
+        }, { passive: true });
+
+        const mobileBtn = document.getElementById('mobileMenuBtn');
+        const mobileMenu = document.getElementById('mobileMenu');
+        mobileBtn.addEventListener('click', () => mobileMenu.classList.toggle('hidden'));
+        document.querySelectorAll('.mobile-nav-item').forEach(a => {
+          a.addEventListener('click', () => mobileMenu.classList.add('hidden'));
+        });
+
+        /* 3. SCROLL REVEAL & SCROLLSPY */
+        const revealObs = new IntersectionObserver(entries => {
+          entries.forEach(e => { if (e.isIntersecting) e.target.classList.add('visible'); });
+        }, { threshold: 0.07 });
+        document.querySelectorAll('.reveal').forEach(el => revealObs.observe(el));
+
+        const navLinks = document.querySelectorAll('.nav-link');
+        const spyIds = ['sec-01', 'lab-1', 'sec-02', 'lab-3', 'sec-03', 'sec-04'];
+        const spyObs = new IntersectionObserver(entries => {
+          entries.forEach(e => {
+            if (e.isIntersecting) {
+              navLinks.forEach(l => l.classList.remove('active'));
+              const active = document.querySelector(`.nav-link[href="#${e.target.id}"]`);
+              if (active) active.classList.add('active');
+            }
+          });
+        }, { rootMargin: '-28% 0px -58% 0px' });
+        spyIds.forEach(id => { const el = document.getElementById(id); if (el) spyObs.observe(el); });
+
+        /* ==================== NUMBER THEORY HELPERS (BIG-INT) ==================== */
+        function gcdBig(a, b) {
+          a = a < 0n ? -a : a;
+          b = b < 0n ? -b : b;
+          while (b > 0n) {
+            const t = b;
+            b = a % b;
+            a = t;
+          }
+          return a;
+        }
+
+        function modPowBig(base, exp, mod) {
+          if (mod === 1n) return 0n;
+          let result = 1n;
+          base = ((base % mod) + mod) % mod;
+          while (exp > 0n) {
+            if (exp % 2n === 1n) result = (result * base) % mod;
+            exp = exp / 2n;
+            base = (base * base) % mod;
+          }
+          return result;
+        }
+
+        function modInverseBig(a, m) {
+          let m0 = m, y = 0n, x = 1n;
+          a = ((a % m) + m) % m;
+          if (m === 1n) return 0n;
+          while (a > 1n) {
+            const q = a / m;
+            let t = m;
+            m = a % m;
+            a = t;
+            t = y;
+            y = x - q * y;
+            x = t;
+          }
+          if (x < 0n) x += m0;
+          return x;
+        }
+
+        /* ==================== LAB 1: LIVE RSA SIMULATOR ("БАНК" & CUSTOM WORDS) ==================== */
+        // Exact substitution table preserving the lecture's "БАНК" -> "02 01 17 14" mapping + all 33 Ukrainian letters
+        const UKR_MAP = {
+          'А': 1,  'Б': 2,  'В': 3,  'Г': 4,  'Ґ': 5,  'Д': 6,  'Е': 7,  'Є': 8,
+          'Ж': 9,  'З': 10, 'И': 11, 'І': 12, 'Ї': 13, 'К': 14, 'Й': 15, 'Л': 16,
+          'Н': 17, 'М': 18, 'О': 19, 'П': 20, 'Р': 21, 'С': 22, 'Т': 23, 'У': 24,
+          'Ф': 25, 'Х': 26, 'Ц': 27, 'Ч': 28, 'Ш': 29, 'Щ': 30, 'Ь': 31, 'Ю': 32, 'Я': 33
+        };
+        const REV_UKR_MAP = {};
+        Object.entries(UKR_MAP).forEach(([ch, code]) => { REV_UKR_MAP[code] = ch; });
+
+        let rsaP = 7n, rsaQ = 11n;
+        const rsaESelect = document.getElementById('rsaESelect');
+        const rsaWordInput = document.getElementById('rsaWordInput');
+
+        function populateCoprimeE(phi, preferredE) {
+          rsaESelect.innerHTML = '';
+          const candidates = [3n, 5n, 7n, 11n, 13n, 17n, 19n, 23n, 29n, 31n, 37n, 41n, 43n];
+          let selectedSet = false;
+          candidates.forEach(e => {
+            if (e < phi && gcdBig(e, phi) === 1n) {
+              const opt = document.createElement('option');
+              opt.value = e.toString();
+              opt.textContent = `e = ${e}`;
+              if (preferredE && e === preferredE) {
+                opt.selected = true;
+                selectedSet = true;
+              }
+              rsaESelect.appendChild(opt);
+            }
+          });
+          if (!selectedSet && rsaESelect.options.length > 0) {
+            rsaESelect.options[0].selected = true;
+          }
+        }
+
+        function renderRsaLab() {
+          const n = rsaP * rsaQ;
+          const phi = (rsaP - 1n) * (rsaQ - 1n);
+          const e = BigInt(rsaESelect.value || '13');
+          const d = modInverseBig(e, phi);
+
+          document.getElementById('rsaNDisp').textContent = n.toString();
+          document.getElementById('rsaPhiDisp').textContent = phi.toString();
+          document.getElementById('rsaDDisp').textContent = d.toString();
+
+          let raw = (rsaWordInput.value || 'БАНК').toUpperCase().split('').filter(ch => UKR_MAP[ch] !== undefined).join('');
+          if (!raw) raw = 'БАНК';
+          rsaWordInput.value = raw;
+
+          const tbody = document.getElementById('rsaTableBody');
+          tbody.innerHTML = '';
+          const cipherParts = [];
+          const decLetters = [];
+
+          raw.split('').forEach(ch => {
+            const mNum = BigInt(UKR_MAP[ch]);
+            const cNum = modPowBig(mNum, e, n);
+            const mDec = modPowBig(cNum, d, n);
+            const decChar = REV_UKR_MAP[Number(mDec)] || '?';
+
+            cipherParts.push(cNum.toString().padStart(2, '0'));
+            decLetters.push(decChar);
+
+            const isWeakPoint = (mNum === 0n || mNum === 1n || mNum === n - 1n);
+            const tr = document.createElement('tr');
+            tr.innerHTML = `
+              <td class="p-2.5 font-extrabold c-primary text-base">${ch}</td>
+              <td class="p-2.5 font-bold c-sapphire">${mNum.toString().padStart(2, '0')}</td>
+              <td class="p-2.5">
+                ${isWeakPoint
+                  ? '<span class="px-2 py-0.5 rounded b-rose text-[11px] font-bold">⚠️ Mᵢ = 1 (не змінюється!)</span>'
+                  : '<span class="px-2 py-0.5 rounded b-emerald text-[11px] font-bold">✓ Безпечний [2, n−2]</span>'}
+              </td>
+              <td class="p-2.5 font-extrabold c-gold text-base">${cNum.toString().padStart(2, '0')}</td>
+              <td class="p-2.5 font-extrabold c-emerald">${mDec.toString().padStart(2, '0')} (${decChar})</td>
+            `;
+            tbody.appendChild(tr);
+          });
+
+          document.getElementById('rsaCipherSummary').textContent = `«${cipherParts.join(' ')}»`;
+          document.getElementById('rsaPlainSummary').textContent = `«${decLetters.join('')}»`;
+        }
+
+        document.querySelectorAll('.rsa-pq-btn').forEach(btn => {
+          btn.addEventListener('click', () => {
+            rsaP = BigInt(btn.dataset.p);
+            rsaQ = BigInt(btn.dataset.q);
+            const prefE = BigInt(btn.dataset.e);
+            populateCoprimeE((rsaP - 1n) * (rsaQ - 1n), prefE);
+
+            document.querySelectorAll('.rsa-pq-btn').forEach(b => {
+              b.style.background = 'var(--bg-inset)'; b.style.color = 'var(--text-secondary)';
+            });
+            btn.style.background = 'var(--gold)'; btn.style.color = '#fff';
+            renderRsaLab();
+          });
+        });
+
+        populateCoprimeE(60n, 13n);
+        rsaESelect.addEventListener('change', renderRsaLab);
+        rsaWordInput.addEventListener('input', renderRsaLab);
+        renderRsaLab();
+
+        /* ==================== LAB 2: SQUARE-AND-MULTIPLY CALCULATOR ==================== */
+        const sqmBase = document.getElementById('sqmBase');
+        const sqmExp = document.getElementById('sqmExp');
+        const sqmMod = document.getElementById('sqmMod');
+
+        function renderSqm() {
+          let b = BigInt(Math.max(1, parseInt(sqmBase.value || '432', 10)));
+          let e = BigInt(Math.max(1, parseInt(sqmExp.value || '678', 10)));
+          let m = BigInt(Math.max(2, parseInt(sqmMod.value || '987', 10)));
+
+          const binStr = e.toString(2);
+          const bitLen = binStr.length;
+          const activePowers = [];
+          const activeMods = [];
+
+          const grid = document.getElementById('sqmChainGrid');
+          grid.innerHTML = '';
+
+          let curMod = b % m;
+          let finalProd = 1n;
+
+          for (let k = 0; k < bitLen; k++) {
+            const pow2 = 1n << BigInt(k);
+            const isSet = ((e >> BigInt(k)) & 1n) === 1n;
+
+            if (isSet) {
+              activePowers.push(pow2.toString());
+              activeMods.push(curMod.toString());
+              finalProd = (finalProd * curMod) % m;
+            }
+
+            const card = document.createElement('div');
+            card.className = 'rounded-xl p-3 border transition';
+            card.style.background = isSet ? 'var(--sapphire-bg)' : 'var(--bg-inset)';
+            card.style.borderColor = isSet ? 'var(--sapphire)' : 'var(--border-subtle)';
+            card.innerHTML = `
+              <div class="flex items-center justify-between text-[10px]">
+                <span class="c-muted">2<sup>${k}</sup> = ${pow2}</span>
+                <span class="px-1.5 py-0.2 rounded font-bold ${isSet ? 'b-emerald' : 'c-muted'}">${isSet ? 'БІТ = 1 ✓' : 'біт = 0'}</span>
+              </div>
+              <div class="font-extrabold text-xs sm:text-sm mt-1 ${isSet ? 'c-sapphire' : 'c-primary'}">
+                ${b}<sup>${pow2}</sup> ≡ <strong>${curMod}</strong>
+              </div>
+            `;
+            grid.appendChild(card);
+
+            curMod = (curMod * curMod) % m;
+          }
+
+          document.getElementById('sqmBinaryBanner').innerHTML = `
+            <div><strong>Двійковий розклад показника ${e}:</strong> <span class="c-sapphire font-bold">${binStr}₂</span> = ${activePowers.slice().reverse().join(' + ')}</div>
+            <div class="text-xs c-secondary">Усього виконано лише <strong>${bitLen - 1}</strong> піднесень у квадрат та <strong>${activePowers.length - 1}</strong> множень за модулем ${m}!</div>
+          `;
+
+          document.getElementById('sqmFinalBanner').innerHTML = `
+            <strong>Фінальний добуток активних степенів:</strong> (${activeMods.join(' × ')}) mod ${m} = <span class="text-base sm:text-lg font-extrabold underline">${finalProd}</span>
+          `;
+        }
+
+        document.querySelectorAll('.sqm-preset').forEach(btn => {
+          btn.addEventListener('click', () => {
+            sqmBase.value = btn.dataset.b;
+            sqmExp.value = btn.dataset.e;
+            sqmMod.value = btn.dataset.m;
+            document.querySelectorAll('.sqm-preset').forEach(b => {
+              b.style.background = 'var(--bg-inset)'; b.style.color = 'var(--text-secondary)';
+            });
+            btn.style.background = 'var(--sapphire)'; btn.style.color = '#fff';
+            renderSqm();
+          });
+        });
+        [sqmBase, sqmExp, sqmMod].forEach(el => el.addEventListener('input', renderSqm));
+        renderSqm();
+
+        /* ==================== LAB 3: ELGAMAL PROBABILISTIC SANDBOX & MALLEABILITY ATTACK ==================== */
+        const egPrimeSel = document.getElementById('egPrime');
+        const egSecretA = document.getElementById('egSecretA');
+        const egMsgM = document.getElementById('egMsgM');
+        const egAttackToggle = document.getElementById('egAttackToggle');
+        const egUSlider = document.getElementById('egUSlider');
+        let egCurrentR = 19n;
+
+        function pickValidR(n) {
+          const phi = n - 1n;
+          for (let tries = 0; tries < 100; tries++) {
+            const cand = BigInt(2 + Math.floor(Math.random() * Number(n - 4n)));
+            if (cand !== egCurrentR && gcdBig(cand, phi) === 1n) {
+              return cand;
+            }
+          }
+          return 3n;
+        }
+
+        function renderElGamal() {
+          const opt = egPrimeSel.options[egPrimeSel.selectedIndex];
+          const n = BigInt(opt.value);
+          const g = BigInt(opt.dataset.g);
+
+          let a = BigInt(Math.max(2, Math.min(Number(n - 2n), parseInt(egSecretA.value || '15', 10))));
+          egSecretA.max = (n - 2n).toString();
+          egSecretA.value = a.toString();
+
+          let m = BigInt(Math.max(1, Math.min(Number(n - 1n), parseInt(egMsgM.value || '25', 10))));
+          egMsgM.max = (n - 1n).toString();
+          egMsgM.value = m.toString();
+
+          if (egCurrentR >= n - 1n || gcdBig(egCurrentR, n - 1n) !== 1n) {
+            egCurrentR = pickValidR(n);
+          }
+
+          const h = modPowBig(g, a, n);
+          const c1 = modPowBig(g, egCurrentR, n);
+          const hr = modPowBig(h, egCurrentR, n);
+          const c2 = (m * hr) % n;
+
+          const s = modPowBig(c1, a, n);
+          const sInv = modInverseBig(s, n);
+          const mDec = (c2 * sInv) % n;
+
+          document.getElementById('egGhDisp').textContent = `g = ${g}, h = ${h}`;
+          document.getElementById('egRDisp').textContent = egCurrentR.toString();
+          document.getElementById('egStepH').textContent = `${g}^${a} mod ${n} = ${h}`;
+          document.getElementById('egStepC').textContent = `(C₁=${c1}, C₂=${c2})`;
+          document.getElementById('egStepS').textContent = `${c1}^${a} mod ${n} = ${s} (s⁻¹=${sInv})`;
+          document.getElementById('egStepDec').textContent = `${c2}·${sInv} mod ${n} = ${mDec} ✓`;
+
+          // Malleability attack simulation
+          const attackOn = egAttackToggle.checked;
+          const u = BigInt(egUSlider.value);
+          document.getElementById('egUVal').textContent = u.toString();
+          const atkBox = document.getElementById('egAttackResult');
+
+          if (!attackOn) {
+            atkBox.className = 'rounded-xl p-3.5 b-emerald font-mono text-xs sm:text-sm leading-relaxed';
+            atkBox.innerHTML = `<strong>✓ Канал без втручання:</strong> Отримувач прийняв оригінальну пару <code>(C₁=${c1}, C₂=${c2})</code> та точно відновив <strong>m = ${mDec}</strong>. Увімкніть перемикач <strong>«Атака C₂·gᵘ»</strong>, щоб перевірити маллеабільність!`;
+          } else {
+            const gu = modPowBig(g, u, n);
+            const c2Forged = (c2 * gu) % n;
+            const mForgedDec = (c2Forged * sInv) % n;
+            const mExpected = (m * gu) % n;
+            atkBox.className = 'rounded-xl p-3.5 b-rose font-mono text-xs sm:text-sm leading-relaxed';
+            atkBox.innerHTML = `
+              <div><strong>⚠️ АТАКУ ПІДМІНИ ВИКОНАНО (u = ${u}, gᵘ mod ${n} = ${gu}):</strong></div>
+              <div class="mt-1">Зловмисник замінив C₂=${c2} на <strong>C₂' = (${c2} × ${gu}) mod ${n} = ${c2Forged}</strong> (не знаючи ключа a=${a}!).</div>
+              <div class="mt-1">Отримувач розшифрував (C₁=${c1}, C₂'=${c2Forged}) і отримав підроблене повідомлення: <strong>m' = ${mForgedDec}</strong> (= m·gᵘ mod ${n} = ${mExpected}) замість <strong>m = ${m}</strong>!</div>
+            `;
+          }
+        }
+
+        document.getElementById('egNewRBtn').addEventListener('click', () => {
+          const n = BigInt(egPrimeSel.value);
+          egCurrentR = pickValidR(n);
+          renderElGamal();
+        });
+        [egPrimeSel, egSecretA, egMsgM, egAttackToggle, egUSlider].forEach(el => {
+          el.addEventListener('input', renderElGamal);
+          el.addEventListener('change', renderElGamal);
+        });
+        renderElGamal();
+
+        /* ==================== LAB 4: PERFORMANCE & SECRET LIFETIME ADVISOR ==================== */
+        const secretTable53 = [
+          { life: 'хв./год.', sym: '56–64 біти', asym: '384–512 біт' },
+          { life: 'дні/тижні', sym: '64 біти', asym: '512 біт' },
+          { life: 'роки', sym: '64 біти', asym: '512 біт' },
+          { life: '10-річчя', sym: '112 біт', asym: '1 792 біти' },
+          { life: '> 40 років', sym: '128 біт', asym: '2 304 біти' },
+          { life: '> 50 років', sym: '128 біт', asym: '2 304 біти' },
+          { life: '> 60 років', sym: '128 біт', asym: '2 304 біти' },
+          { life: '> 100 років', sym: '> 128 біт', asym: '≥ 2 304–3072 біт' }
+        ];
+
+        const secretSel = document.getElementById('secretTypeSelect');
+        function renderSecretAdvisor() {
+          const row = secretTable53[parseInt(secretSel.value, 10)];
+          document.getElementById('advLifetime').textContent = row.life;
+          document.getElementById('advSymBits').textContent = row.sym;
+          document.getElementById('advAsymBits').textContent = row.asym;
+        }
+        secretSel.addEventListener('change', renderSecretAdvisor);
+        renderSecretAdvisor();
+
+        // RSA (Table 5.1) vs ElGamal (Table 5.5) Benchmark Bars
+        const modBenchData = {
+          512: [
+            { label: 'RSA · Шифрування (Табл. 5.1)', val: 0.03, color: 'var(--sapphire)' },
+            { label: 'RSA · Розшифрування (Табл. 5.1)', val: 0.16, color: 'var(--gold-bright)' },
+            { label: 'Ель-Гамаль · Розшифрування (Табл. 5.5)', val: 0.24, color: 'var(--emerald)' },
+            { label: 'Ель-Гамаль · Шифрування (Табл. 5.5)', val: 0.33, color: 'var(--rose)' }
+          ],
+          768: [
+            { label: 'RSA · Шифрування (Табл. 5.1)', val: 0.05, color: 'var(--sapphire)' },
+            { label: 'RSA · Розшифрування (Табл. 5.1)', val: 0.48, color: 'var(--gold-bright)' },
+            { label: 'Ель-Гамаль · Розшифрування (Табл. 5.5)', val: 0.58, color: 'var(--emerald)' },
+            { label: 'Ель-Гамаль · Шифрування (Табл. 5.5)', val: 0.80, color: 'var(--rose)' }
+          ],
+          1024: [
+            { label: 'RSA · Шифрування (Табл. 5.1)', val: 0.08, color: 'var(--sapphire)' },
+            { label: 'Ель-Гамаль · Розшифрування (Табл. 5.5)', val: 0.77, color: 'var(--emerald)' },
+            { label: 'RSA · Розшифрування (Табл. 5.1)', val: 0.93, color: 'var(--gold-bright)' },
+            { label: 'Ель-Гамаль · Шифрування (Табл. 5.5)', val: 1.09, color: 'var(--rose)' }
+          ]
+        };
+
+        function renderModBench(bits) {
+          const container = document.getElementById('modBenchBars');
+          container.innerHTML = '';
+          modBenchData[bits].forEach(item => {
+            const pct = Math.max(4, Math.round((item.val / 1.15) * 100));
+            const div = document.createElement('div');
+            div.className = 'space-y-1';
+            div.innerHTML = `
+              <div class="flex justify-between"><span class="c-primary font-bold">${item.label}</span><span class="font-extrabold" style="color:${item.color};">${item.val.toFixed(2).replace('.', ',')} с</span></div>
+              <div class="h-2 rounded-full overflow-hidden" style="background: var(--border-subtle);">
+                <div class="h-full rounded-full transition-all duration-500" style="width:${pct}%; background:${item.color};"></div>
+              </div>
+            `;
+            container.appendChild(div);
+          });
+        }
+
+        document.querySelectorAll('.mod-bench-btn').forEach(btn => {
+          btn.addEventListener('click', () => {
+            document.querySelectorAll('.mod-bench-btn').forEach(b => {
+              b.style.background = 'transparent'; b.style.color = 'var(--text-secondary)';
+            });
+            btn.style.background = 'var(--sapphire)'; btn.style.color = '#fff';
+            renderModBench(btn.dataset.mod);
+          });
+        });
+        renderModBench('512');
+
+        /* ==================== SECTION III: «ПРОСТОЮ МОВОЮ» (8 CONCEPT CARDS) ==================== */
+        const plainConcepts = [
+          {
+            icon: '🪤',
+            title: '1. Одностороння функція з секретом',
+            text: 'Перемножити два величезні прості числа p × q компʼютер може за мікросекунду (як розбити яйце). А розкласти готовий добуток n назад на p і q без підказки — задача на тисячоліття.'
+          },
+          {
+            icon: '🧮',
+            title: '2. Функція Ейлера φ(n)',
+            text: 'Показує, скільки чисел від 1 до n не мають спільних дільників із n. Для n = p × q вона обчислюється миттєво: φ(n) = (p − 1)(q − 1), але тільки якщо ви знаєте секретні p і q!'
+          },
+          {
+            icon: '🤝',
+            title: '3. Взаємно прості та алгоритм Евкліда',
+            text: 'Два числа взаємно прості, якщо їх найбільший спільний дільник дорівнює 1. Розширений алгоритм Евкліда за долі секунди знаходить секретний ключ d, обернений до e за модулем φ(n).'
+          },
+          {
+            icon: '⚡',
+            title: '4. Швидке піднесення до степеня',
+            text: 'Замість того щоб множити число само на себе 678 разів, ми беремо квадрати (2, 4, 8, 16… 512) і перемножуємо лише потрібні шматочки за модулем — вистачає 9 кроків замість 677!'
+          },
+          {
+            icon: '⚖️',
+            title: '5. Факторизація (RSA) vs Дискретний логарифм',
+            text: 'Безпека RSA тримається на складності розкладання числа n на множники, а безпека Ель-Гамаля — на складності знаходження показника степеня a у рівнянні h = gᵃ mod n.'
+          },
+          {
+            icon: '🎲',
+            title: '6. Випадкове r та розширення 2×',
+            text: 'В Ель-Гамалі до кожного повідомлення підмішується випадкове число r. Завдяки цьому одне й те саме слово «ТАК» щоразу виглядає як зовсім інша пара чисел (C₁, C₂), тому шифрограма вдвічі довша.'
+          },
+          {
+            icon: '🧪',
+            title: '7. Гомоморфна вразливість C₂ · gᵘ',
+            text: 'Повідомлення m заховане тільки у другій половинці C₂. Якщо перехоплювач у каналі помножить C₂ на gᵘ, отримувач розшифрує спотворене число m·gᵘ — тому потрібна перевірка цілісності (ЕЦП).'
+          },
+          {
+            icon: '📏',
+            title: '8. Чому асиметричні ключі в 7–18× довші',
+            text: 'У великих числах існують математичні прискорення пошуку дільників і логарифмів (решето числового поля). Щоб зрівняти складність зламу зі 128-бітним AES, ключ RSA/Ель-Гамаля мусить бути ~2304 біти.'
+          }
+        ];
+
+        const plainGrid = document.getElementById('plainGrid');
+        plainConcepts.forEach(item => {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'gv-card rounded-2xl p-5 text-left cursor-pointer flex flex-col justify-between';
+          btn.innerHTML = `
+            <div class="flex items-center justify-between gap-2 w-full">
+              <span class="font-bold text-sm c-primary">${item.icon} ${item.title}</span>
+              <span class="p-arr font-mono text-xs c-gold transition-transform">▼</span>
+            </div>
+            <p class="p-body hidden mt-3 pt-3 border-t text-xs c-secondary leading-relaxed" style="border-color: var(--border-subtle);">${item.text}</p>
+          `;
+          btn.addEventListener('click', () => {
+            const body = btn.querySelector('.p-body');
+            const arr = btn.querySelector('.p-arr');
+            body.classList.toggle('hidden');
+            arr.style.transform = body.classList.contains('hidden') ? 'rotate(0deg)' : 'rotate(180deg)';
+          });
+          plainGrid.appendChild(btn);
+        });
+
+        /* ==================== SECTION IV: ІНТЕРАКТИВНИЙ САМОКОНТРОЛЬ (6 ПИТАНЬ) ==================== */
+        const quizData = [
+          {
+            q: '1. Чому при шифруванні в криптосистемі RSA практично рекомендують обирати коди символів із діапазону [2, n − 2], а не [0, n − 1]?',
+            opts: [
+              'Тому що числа 0, 1 та n − 1 при піднесенні до будь-якого степеня за модулем n залишаються незмінними (наприклад, 1¹³ mod 77 = 1)',
+              'Тому що компʼютери не вміють множити на 0 та 1',
+              'Тому що так вимагає стандарт ГОСТ 28147-89'
+            ],
+            ok: 0,
+            exp: 'Як показано у прикладі лекції зі словом «БАНК» («02 01 17 14»), літера «А» з кодом 01 перетворилася на 01 (не змінилася). Таку ж властивість мають 0 та n − 1.'
+          },
+          {
+            q: '2. За рахунок чого метод швидкого піднесення до степеня за модулем (Square-and-Multiply) ефективно обчислює вирази на кшталт 432⁶⁷⁸ mod 987?',
+            opts: [
+              'Шляхом округлення великих чисел до найближчого десятка',
+              'Показник степеня розкладається в суму степенів двійки (678 = 512+128+32+4+2), обчислюються послідовні квадрати за модулем і перемножуються лише потрібні залишки',
+              'Шляхом ділення показника степеня на прості множники p і q'
+            ],
+            ok: 1,
+            exp: 'Розклад 678 у двійкову систему дозволяє замінити 677 послідовних множень на всього 9 піднесень у квадрат та 4 множення залишків за модулем 987.'
+          },
+          {
+            q: '3. У скільки разів ключ асиметричної криптосистеми довший за ключ симетричної для досягнення еквівалентної криптостійкості (Таблиця 5.4)?',
+            opts: [
+              'У 2 рази довший',
+              'Від 7 до 18 разів довший (наприклад, 128 біт симетричного відповідають 2304 бітам асиметричного)',
+              'Вони мають однакову довжину'
+            ],
+            ok: 1,
+            exp: 'Згідно з Таблицею 5.4 лекції, для однакової стійкості до перебору асиметричні ключі мають бути довшими у 7–18 разів (56↔384, 64↔512, 80↔768, 112↔1792, 128↔2304).'
+          },
+          {
+            q: '4. На складності якої математичної задачі ґрунтується криптостійкість алгоритму Ель-Гамаля (1985 р.)?',
+            opts: [
+              'На складності розкладання числа n на два прості множники p і q',
+              'На складності задачі дискретного логарифмування у скінченному полі за модулем простого числа n',
+              'На складності знаходження найбільшого спільного дільника'
+            ],
+            ok: 1,
+            exp: 'Обчислення приватного ключа a з публічного h = gᵃ mod n вимагає розвʼязання задачі дискретного логарифмування у скінченному полі.'
+          },
+          {
+            q: '5. У чому полягає теоретична вразливість (маллеабільність) криптосистеми Ель-Гамаля щодо шифрограми (C₁, C₂)?',
+            opts: [
+              'Оскільки повідомлення m міститься лише у C₂, множення C₂ на gᵘ (u ≠ 0) дає коректний шифротекст для зміненого повідомлення m\' = m · gᵘ mod n',
+              'Параметр C₁ завжди дорівнює секретному ключу a',
+              'Випадкове число r передається у відкритому вигляді разом із ключем'
+            ],
+            ok: 0,
+            exp: 'Оскільки C₂ = m · hʳ mod n, зловмисник може помножити C₂ на gᵘ без знання приватного ключа a, перетворивши розшифрований текст на m\' = m · gᵘ.'
+          },
+          {
+            q: '6. Як змінюється час шифрування та розшифрування в криптосистемі Ель-Гамаля при збільшенні довжини модуля n вдвічі (згідно з Таблицею 5.5)?',
+            opts: [
+              'Час роботи не змінюється',
+              'Збільшується вдвічі',
+              'Призводить до потрійного (у 3 рази) зростання часу обробки'
+            ],
+            ok: 2,
+            exp: 'За даними Таблиці 5.5 (на SPARC-M), подвоєння модуля з 512 до 1024 біт збільшує час шифрування з 0,33 с до 1,09 с, а розшифрування — з 0,24 с до 0,77 с (у ~3 рази).'
+          }
+        ];
+
+        let qScore = 0, qAnswered = 0, qDone = {};
+        function renderQuiz() {
+          qScore = 0; qAnswered = 0; qDone = {};
+          document.getElementById('quizScore').textContent = 'Бали: 0 / 6';
+          document.getElementById('quizProgress').style.width = '0%';
+          const list = document.getElementById('quizList');
+          list.innerHTML = '';
+
+          quizData.forEach((item, qi) => {
+            const box = document.createElement('div');
+            box.className = 'gv-inset rounded-2xl p-5 space-y-3';
+            let optsHtml = '';
+            item.opts.forEach((opt, oi) => {
+              optsHtml += `<button type="button" data-q="${qi}" data-o="${oi}" class="q-opt w-full text-left px-4 py-3 rounded-xl border text-xs sm:text-sm c-primary transition cursor-pointer" style="background: var(--bg-card-solid); border-color: var(--border-subtle);">${opt}</button>`;
+            });
+            box.innerHTML = `
+              <div class="font-bold c-primary text-sm sm:text-base">${item.q}</div>
+              <div class="space-y-2">${optsHtml}</div>
+              <div id="qExp${qi}" class="hidden rounded-xl px-4 py-2.5 text-xs leading-relaxed"></div>
+            `;
+            list.appendChild(box);
+          });
+
+          list.querySelectorAll('.q-opt').forEach(btn => {
+            btn.addEventListener('click', () => {
+              const qi = parseInt(btn.dataset.q, 10);
+              const oi = parseInt(btn.dataset.o, 10);
+              if (qDone[qi]) return;
+              qDone[qi] = true;
+              qAnswered++;
+
+              const qObj = quizData[qi];
+              const isOk = oi === qObj.ok;
+              if (isOk) qScore++;
+
+              list.querySelectorAll(`.q-opt[data-q="${qi}"]`).forEach((sb, idx) => {
+                sb.disabled = true;
+                sb.style.cursor = 'default';
+                if (idx === qObj.ok) {
+                  sb.style.background = 'var(--emerald-bg)';
+                  sb.style.borderColor = 'var(--emerald)';
+                  sb.style.color = 'var(--emerald)';
+                  sb.style.fontWeight = '700';
+                } else if (idx === oi && !isOk) {
+                  sb.style.background = 'var(--rose-bg)';
+                  sb.style.borderColor = 'var(--rose)';
+                  sb.style.color = 'var(--rose)';
+                } else {
+                  sb.style.opacity = '0.45';
+                }
+              });
+
+              const exp = document.getElementById(`qExp${qi}`);
+              exp.classList.remove('hidden');
+              exp.className = `rounded-xl px-4 py-2.5 text-xs leading-relaxed ${isOk ? 'b-emerald' : 'b-rose'}`;
+              exp.innerHTML = `<strong>${isOk ? '✓ Правильно!' : '✗ Не зовсім.'}</strong> ${qObj.exp}`;
+              document.getElementById('quizScore').textContent = `Бали: ${qScore} / 6`;
+              document.getElementById('quizProgress').style.width = `${Math.round((qAnswered / quizData.length) * 100)}%`;
+            });
+          });
+        }
+        document.getElementById('quizReset').addEventListener('click', renderQuiz);
+        renderQuiz();
+
+      } catch (err) {
+        console.error('Lecture 9 init error:', err);
+      }
+    });
+  </script>
+  <!-- Спільний помічник курсу: прогрес, зміст, тест, навігація -->
+  <script src="../../assets/js/lecture-kit.min.js" defer></script>
+</body>
+</html>

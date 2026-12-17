@@ -1,0 +1,1959 @@
+<!DOCTYPE html>
+<html lang="uk" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Лекція №21 (Пара №47): Альтернативні блокові шифри (RC2, RC5, IDEA, Blowfish) | ТЗІ</title>
+  <!-- seo:start -->
+  <meta name="description" content="Операції IDEA, динамічні S-блоки Blowfish, RC4, парадигма ARX в RC5/RC6 та проблема 64-бітних блоків.">
+  <meta property="og:type" content="article">
+  <meta property="og:title" content="Лекція №21. Альтернативні блокові шифри (RC2, RC5, IDEA, Blowfish)">
+  <meta property="og:description" content="Операції IDEA, динамічні S-блоки Blowfish, RC4, парадигма ARX в RC5/RC6 та проблема 64-бітних блоків.">
+  <meta property="og:locale" content="uk_UA">
+  <!-- seo:end -->
+  <link rel="icon" href="../../assets/img/icon.svg" type="image/svg+xml">
+  <link rel="preload" href="../../assets/fonts/inter-cyrillic-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="../../assets/fonts/fonts.css">
+  <style>
+    /* ==========================================================================
+       QUANTUM CIPHER VAULT & ARX BLUEPRINT — DESIGN TOKENS
+       ========================================================================== */
+    :root,
+    html[data-theme="dark"] {
+      --bg-main: #060B14;
+      --bg-elevated: #0A111F;
+      --bg-card: rgba(12, 21, 36, 0.90);
+      --bg-card-solid: #0C1524;
+      --bg-inset: #080F1B;
+      --border-subtle: rgba(0, 245, 160, 0.16);
+      --border-strong: rgba(0, 245, 160, 0.48);
+
+      --text-primary: #F1F7FC;
+      --text-secondary: #9CB4CC;
+      --text-muted: #5F778E;
+
+      --emerald: #00F5A0;
+      --emerald-bright: #5FFFC5;
+      --emerald-bg: rgba(0, 245, 160, 0.13);
+      --emerald-glow: rgba(0, 245, 160, 0.28);
+
+      --cyan: #00D9F5;
+      --cyan-bright: #67E8F9;
+      --cyan-bg: rgba(0, 217, 245, 0.14);
+
+      --violet: #A855F7;
+      --violet-bright: #C084FC;
+      --violet-bg: rgba(168, 85, 247, 0.15);
+
+      --amber: #F59E0B;
+      --amber-bright: #FBBF24;
+      --amber-bg: rgba(245, 158, 11, 0.16);
+
+      --coral: #F43F5E;
+      --coral-bright: #FB7185;
+      --coral-bg: rgba(244, 63, 94, 0.16);
+
+      --grid-line: rgba(0, 245, 160, 0.04);
+      --grid-major: rgba(0, 217, 245, 0.055);
+      --shadow-card: 0 18px 44px -14px rgba(0, 0, 0, 0.88);
+
+      --svg-surface: #09121F;
+      --svg-surface-2: #112036;
+      --svg-ink: #F1F7FC;
+      --svg-stroke: #1E3A54;
+    }
+
+    html[data-theme="light"] {
+      --bg-main: #F3F7FA;
+      --bg-elevated: #FFFFFF;
+      --bg-card: rgba(255, 255, 255, 0.96);
+      --bg-card-solid: #FFFFFF;
+      --bg-inset: #E8F0F6;
+      --border-subtle: rgba(2, 132, 199, 0.14);
+      --border-strong: rgba(4, 120, 87, 0.45);
+
+      --text-primary: #0F172A;
+      --text-secondary: #3A4D63;
+      --text-muted: #64748B;
+
+      --emerald: #047857;
+      --emerald-bright: #059669;
+      --emerald-bg: rgba(4, 120, 87, 0.10);
+      --emerald-glow: rgba(4, 120, 87, 0.16);
+
+      --cyan: #0284C7;
+      --cyan-bright: #0369A1;
+      --cyan-bg: rgba(2, 132, 199, 0.10);
+
+      --violet: #7C3AED;
+      --violet-bright: #6D28D9;
+      --violet-bg: rgba(124, 58, 237, 0.10);
+
+      --amber: #D97706;
+      --amber-bright: #B45309;
+      --amber-bg: rgba(217, 119, 6, 0.11);
+
+      --coral: #E11D48;
+      --coral-bright: #BE123C;
+      --coral-bg: rgba(225, 29, 72, 0.10);
+
+      --grid-line: rgba(2, 132, 199, 0.042);
+      --grid-major: rgba(4, 120, 87, 0.055);
+      --shadow-card: 0 12px 30px -10px rgba(15, 23, 42, 0.09);
+
+      --svg-surface: #EAF2F8;
+      --svg-surface-2: #DCE8F2;
+      --svg-ink: #0F172A;
+      --svg-stroke: #8BA2B8;
+    }
+
+    /* ==========================================================================
+       RESET & BASE
+       ========================================================================== */
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html { scroll-behavior: smooth; font-size: 16px; }
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      background-color: var(--bg-main);
+      color: var(--text-primary);
+      line-height: 1.6;
+      background-image:
+        linear-gradient(var(--grid-major) 1px, transparent 1px),
+        linear-gradient(90deg, var(--grid-major) 1px, transparent 1px),
+        linear-gradient(var(--grid-line) 1px, transparent 1px),
+        linear-gradient(90deg, var(--grid-line) 1px, transparent 1px);
+      background-size: 120px 120px, 120px 120px, 24px 24px, 24px 24px;
+      transition: background-color 0.35s ease, color 0.35s ease;
+      overflow-x: hidden;
+    }
+
+    h1, h2, h3, h4 {
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      line-height: 1.18;
+    }
+    .font-mono {
+      font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+
+    /* ==========================================================================
+       LAYOUT & SECTION CONTAINERS
+       ========================================================================== */
+    .container {
+      width: 100%;
+      max-width: 1260px;
+      margin: 0 auto;
+      padding: 0 1.25rem;
+    }
+    .section-block { padding-top: 4.5rem; }
+    .section-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 0.75rem;
+      padding-bottom: 1rem;
+      margin-bottom: 1.75rem;
+      border-bottom: 1px solid var(--border-subtle);
+    }
+    .section-kicker {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.75rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--emerald);
+    }
+    .section-title {
+      font-size: clamp(1.45rem, 2.5vw, 2.02rem);
+      color: var(--text-primary);
+      margin-top: 0.25rem;
+    }
+    .section-meta {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.74rem;
+      color: var(--text-muted);
+    }
+
+    /* ==========================================================================
+       SURFACES, CARDS & BADGES
+       ========================================================================== */
+    .qv-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border-subtle);
+      border-radius: 1.35rem;
+      box-shadow: var(--shadow-card);
+      backdrop-filter: blur(14px);
+      transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.25s ease, box-shadow 0.25s ease, background-color 0.35s ease;
+    }
+    .qv-card:hover {
+      border-color: var(--border-strong);
+      box-shadow: 0 18px 42px -14px var(--emerald-glow), var(--shadow-card);
+    }
+    .qv-card-strong { border-color: var(--border-strong); }
+    .qv-inset {
+      background: var(--bg-inset);
+      border: 1px solid var(--border-subtle);
+      border-radius: 1rem;
+      transition: background-color 0.35s ease, border-color 0.35s ease;
+    }
+
+    .c-primary { color: var(--text-primary); }
+    .c-secondary { color: var(--text-secondary); }
+    .c-muted { color: var(--text-muted); }
+    .c-emerald { color: var(--emerald); }
+    .c-cyan { color: var(--cyan); }
+    .c-violet { color: var(--violet-bright); }
+    .c-amber { color: var(--amber-bright); }
+    .c-coral { color: var(--coral-bright); }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.4rem;
+      padding: 0.28rem 0.68rem;
+      border-radius: 0.65rem;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.72rem;
+      font-weight: 700;
+    }
+    .b-emerald { background: var(--emerald-bg); border: 1px solid color-mix(in srgb, var(--emerald) 45%, transparent); color: var(--emerald); }
+    .b-cyan { background: var(--cyan-bg); border: 1px solid color-mix(in srgb, var(--cyan) 45%, transparent); color: var(--cyan); }
+    .b-violet { background: var(--violet-bg); border: 1px solid color-mix(in srgb, var(--violet) 45%, transparent); color: var(--violet-bright); }
+    .b-amber { background: var(--amber-bg); border: 1px solid color-mix(in srgb, var(--amber) 45%, transparent); color: var(--amber-bright); }
+    .b-coral { background: var(--coral-bg); border: 1px solid color-mix(in srgb, var(--coral) 45%, transparent); color: var(--coral-bright); }
+
+    /* Grids */
+    .grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.25rem; }
+    .grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1.15rem; }
+    .grid-4 { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 1rem; }
+    @media (max-width: 1024px) {
+      .grid-4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .grid-3 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+    @media (max-width: 680px) {
+      .grid-4, .grid-3, .grid-2 { grid-template-columns: 1fr; }
+    }
+
+    /* ==========================================================================
+       READING PROGRESS BAR & STICKY NAVIGATION
+       ========================================================================== */
+    .progress-wrap {
+      position: fixed;
+      top: 0; left: 0;
+      width: 100%; height: 4px;
+      z-index: 60;
+      background: var(--border-subtle);
+    }
+    .progress-bar {
+      height: 100%; width: 0%;
+      background: linear-gradient(90deg, var(--emerald), var(--cyan), var(--violet));
+      transition: width 0.1s linear;
+    }
+
+    .sticky-header {
+      position: sticky;
+      top: 4px;
+      z-index: 50;
+      padding-top: 0.65rem;
+    }
+    .navbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem;
+      padding: 0.6rem 1rem;
+      border-radius: 1.1rem;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 0.65rem;
+      text-decoration: none;
+      color: var(--text-primary);
+      flex-shrink: 0;
+    }
+    .brand-num {
+      width: 2.25rem; height: 2.25rem;
+      border-radius: 0.7rem;
+      display: flex; align-items: center; justify-content: center;
+      font-family: 'JetBrains Mono', monospace;
+      font-weight: 800; font-size: 0.88rem;
+      color: #060B14;
+      background: linear-gradient(135deg, var(--emerald), var(--cyan));
+      box-shadow: 0 4px 14px var(--emerald-glow);
+    }
+    html[data-theme="light"] .brand-num { color: #ffffff; }
+
+    .nav-links {
+      display: flex;
+      align-items: center;
+      gap: 0.2rem;
+      flex-wrap: wrap;
+    }
+    .nav-link {
+      text-decoration: none;
+      font-size: 0.73rem;
+      font-weight: 600;
+      color: var(--text-secondary);
+      padding: 0.38rem 0.58rem;
+      border-radius: 0.7rem;
+      border: 1px solid transparent;
+      transition: all 0.2s ease;
+    }
+    .nav-link:hover { color: var(--text-primary); }
+    .nav-link.active {
+      color: var(--emerald);
+      background: var(--emerald-bg);
+      border-color: var(--border-strong);
+    }
+    @media (max-width: 1140px) {
+      .nav-links, .hide-tablet { display: none; }
+    }
+
+    /* Theme Toggle */
+    .theme-btn {
+      position: relative;
+      width: 3.5rem; height: 2rem;
+      border-radius: 999px;
+      padding: 0.25rem;
+      display: flex; align-items: center; justify-content: space-between;
+      background: var(--bg-inset);
+      border: 1px solid var(--border-strong);
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+    .theme-knob {
+      position: absolute;
+      left: 0.25rem; top: 0.22rem;
+      width: 1.48rem; height: 1.48rem;
+      border-radius: 50%;
+      background: var(--emerald);
+      color: #060B14;
+      font-size: 0.7rem;
+      font-weight: 800;
+      display: flex; align-items: center; justify-content: center;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.4);
+      transition: transform 0.3s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    html[data-theme="light"] .theme-knob { color: #ffffff; }
+
+    /* Mobile Menu */
+    .mob-btn {
+      display: none;
+      padding: 0.45rem 0.65rem;
+      border-radius: 0.7rem;
+      background: var(--bg-inset);
+      border: 1px solid var(--border-subtle);
+      color: var(--text-primary);
+      cursor: pointer;
+    }
+    @media (max-width: 1140px) { .mob-btn { display: inline-flex; } }
+    .mob-menu {
+      display: none;
+      margin-top: 0.5rem;
+      padding: 0.75rem;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 0.5rem;
+    }
+    .mob-menu.open { display: grid; }
+    .mob-menu a {
+      text-decoration: none;
+      font-size: 0.78rem;
+      font-weight: 600;
+      color: var(--text-primary);
+      padding: 0.55rem 0.75rem;
+      border-radius: 0.75rem;
+      background: var(--bg-inset);
+      border: 1px solid var(--border-subtle);
+    }
+
+    /* ==========================================================================
+       HERO SECTION
+       ========================================================================== */
+    .hero-grid {
+      display: grid;
+      grid-template-columns: 1.22fr 1fr;
+      gap: 2rem;
+      align-items: center;
+      padding-top: 2.5rem;
+      padding-bottom: 1.5rem;
+    }
+    @media (max-width: 960px) { .hero-grid { grid-template-columns: 1fr; padding-top: 1.75rem; } }
+    .hero-title {
+      font-size: clamp(1.9rem, 3.8vw, 3rem);
+      font-weight: 800;
+      line-height: 1.12;
+      margin: 1rem 0;
+    }
+    .hero-grad {
+      display: block;
+      margin-top: 0.35rem;
+      background: linear-gradient(90deg, var(--emerald), var(--cyan), var(--violet-bright));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+    .hero-metrics {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 0.65rem;
+      margin: 1.25rem 0;
+    }
+    @media (max-width: 640px) { .hero-metrics { grid-template-columns: repeat(2, 1fr); } }
+    .metric-box {
+      padding: 0.75rem 0.65rem;
+      border-radius: 1rem;
+      text-align: center;
+    }
+    .metric-num {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 1.2rem;
+      font-weight: 800;
+      line-height: 1.1;
+    }
+
+    /* ==========================================================================
+       CONTROLS, INPUTS, TABLES & GRIDS
+       ========================================================================== */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.4rem;
+      padding: 0.55rem 0.9rem;
+      border-radius: 0.75rem;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.74rem;
+      font-weight: 700;
+      border: 1px solid var(--border-subtle);
+      background: var(--bg-inset);
+      color: var(--text-secondary);
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+    .btn:hover:not(:disabled) { border-color: var(--border-strong); color: var(--text-primary); }
+    .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+    .btn-emerald { background: var(--emerald); color: #060B14; border-color: var(--emerald); }
+    html[data-theme="light"] .btn-emerald { color: #ffffff; }
+    .btn-emerald:hover:not(:disabled) { opacity: 0.92; }
+    .btn-cyan { background: var(--cyan); color: #060B14; border-color: var(--cyan); }
+    html[data-theme="light"] .btn-cyan { color: #ffffff; }
+    .btn-violet { background: var(--violet); color: #ffffff; border-color: var(--violet); }
+    .btn-amber { background: var(--amber); color: #ffffff; border-color: var(--amber); }
+    .btn-coral { background: var(--coral); color: #ffffff; border-color: var(--coral); }
+
+    .input-box {
+      width: 100%;
+      padding: 0.55rem 0.75rem;
+      border-radius: 0.7rem;
+      border: 1px solid var(--border-strong);
+      background: var(--bg-card-solid);
+      color: var(--text-primary);
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.82rem;
+      font-weight: 700;
+      outline: none;
+    }
+    input[type="range"] {
+      width: 100%;
+      accent-color: var(--emerald);
+      cursor: pointer;
+    }
+
+    .table-wrap {
+      width: 100%;
+      overflow-x: auto;
+      border-radius: 1rem;
+      border: 1px solid var(--border-subtle);
+    }
+    table.qv-tbl {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.78rem;
+      text-align: left;
+    }
+    table.qv-tbl th, table.qv-tbl td {
+      padding: 0.62rem 0.75rem;
+      border-bottom: 1px solid var(--border-subtle);
+    }
+    table.qv-tbl th {
+      background: var(--bg-inset);
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.71rem;
+      text-transform: uppercase;
+      color: var(--text-muted);
+    }
+
+    /* RC4 16x16 State Matrix */
+    .rc4-grid {
+      display: grid;
+      grid-template-columns: repeat(16, minmax(0, 1fr));
+      gap: 2px;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.62rem;
+    }
+    @media (max-width: 640px) { .rc4-grid { grid-template-columns: repeat(8, minmax(0, 1fr)); } }
+    .rc4-cell {
+      padding: 0.22rem 0;
+      text-align: center;
+      border-radius: 3px;
+      background: var(--bg-card-solid);
+      border: 1px solid var(--border-subtle);
+      color: var(--text-secondary);
+    }
+    .rc4-cell.hi {
+      background: var(--emerald-bg);
+      border-color: var(--emerald);
+      color: var(--emerald);
+      font-weight: 800;
+    }
+
+    .meter-track {
+      width: 100%;
+      height: 0.6rem;
+      border-radius: 999px;
+      background: var(--border-subtle);
+      overflow: hidden;
+    }
+    .meter-fill {
+      height: 100%;
+      border-radius: 999px;
+      transition: width 0.35s ease;
+    }
+
+    /* Accordion Cards */
+    .gloss-btn {
+      width: 100%;
+      text-align: left;
+      padding: 1.15rem;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+    .gloss-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.5rem;
+      width: 100%;
+    }
+    .gloss-body {
+      display: none;
+      margin-top: 0.75rem;
+      padding-top: 0.75rem;
+      border-top: 1px solid var(--border-subtle);
+      font-size: 0.8rem;
+      color: var(--text-secondary);
+      line-height: 1.55;
+    }
+    .gloss-btn.open .gloss-body { display: block; }
+    .gloss-btn.open .gloss-arr { transform: rotate(180deg); }
+    .gloss-arr { transition: transform 0.2s ease; color: var(--emerald); font-family: 'JetBrains Mono', monospace; font-size: 0.75rem; }
+
+    /* Quiz */
+    .quiz-opt {
+      width: 100%;
+      text-align: left;
+      padding: 0.8rem 1rem;
+      border-radius: 0.85rem;
+      border: 1px solid var(--border-subtle);
+      background: var(--bg-card-solid);
+      color: var(--text-primary);
+      font-size: 0.85rem;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+    .quiz-opt:hover:not(:disabled) { border-color: var(--border-strong); }
+    .quiz-opt:disabled { cursor: default; }
+
+    /* Scroll Reveal */
+    .reveal {
+      opacity: 0;
+      transform: translateY(22px);
+      transition: opacity 0.65s cubic-bezier(0.22, 1, 0.36, 1), transform 0.65s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .reveal.visible { opacity: 1; transform: translateY(0); }
+
+    /* ==========================================================================
+       SVG ANIMATIONS
+       ========================================================================== */
+    @keyframes spinCW { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+    @keyframes spinCCW { from { transform: rotate(360deg); } to { transform: rotate(0deg); } }
+    @keyframes dashFlow { to { stroke-dashoffset: -48; } }
+    @keyframes vaultPulse {
+      0%, 100% { filter: drop-shadow(0 0 10px rgba(0, 245, 160, 0.40)); }
+      50% { filter: drop-shadow(0 0 24px rgba(168, 85, 247, 0.78)); }
+    }
+    @keyframes floatY {
+      0%, 100% { transform: translateY(0px); }
+      50% { transform: translateY(-5px); }
+    }
+
+    .orbit-cw { transform-box: fill-box; transform-origin: center; animation: spinCW 24s linear infinite; }
+    .orbit-ccw { transform-box: fill-box; transform-origin: center; animation: spinCCW 16s linear infinite; }
+    .stream-fast { stroke-dasharray: 8 8; animation: dashFlow 0.9s linear infinite; }
+    .stream-med { stroke-dasharray: 6 10; animation: dashFlow 1.75s linear infinite; }
+    .vault-pulse { animation: vaultPulse 3.2s ease-in-out infinite; }
+    .float-slow { animation: floatY 4.2s ease-in-out infinite; }
+
+    /* Spacing & Typography Helpers */
+    .p-3 { padding: 0.75rem; }
+    .p-4 { padding: 1rem; }
+    .p-5 { padding: 1.25rem; }
+    .p-6 { padding: 1.5rem; }
+    .mt-1 { margin-top: 0.25rem; }
+    .mt-2 { margin-top: 0.5rem; }
+    .mt-3 { margin-top: 0.75rem; }
+    .mt-4 { margin-top: 1rem; }
+    .mb-1 { margin-bottom: 0.25rem; }
+    .mb-2 { margin-bottom: 0.5rem; }
+    .mb-3 { margin-bottom: 0.75rem; }
+    .mb-4 { margin-bottom: 1rem; }
+    .mb-5 { margin-bottom: 1.25rem; }
+    .space-y-2 > * + * { margin-top: 0.5rem; }
+    .space-y-3 > * + * { margin-top: 0.75rem; }
+    .space-y-4 > * + * { margin-top: 1rem; }
+    .space-y-5 > * + * { margin-top: 1.25rem; }
+    .flex-between { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.65rem; }
+    .flex-wrap-gap { display: flex; flex-wrap: wrap; gap: 0.45rem; align-items: center; }
+    .text-xs { font-size: 0.76rem; }
+    .text-sm { font-size: 0.875rem; }
+    .text-base { font-size: 1rem; }
+    .text-lg { font-size: 1.125rem; }
+    .text-xl { font-size: 1.3rem; }
+    .font-bold { font-weight: 700; }
+    .font-extrabold { font-weight: 800; }
+    .hidden { display: none !important; }
+
+    /* Custom Scrollbar */
+    ::-webkit-scrollbar { width: 8px; height: 8px; }
+    ::-webkit-scrollbar-track { background: var(--bg-main); }
+    ::-webkit-scrollbar-thumb { background: var(--svg-stroke); border-radius: 999px; }
+    ::-webkit-scrollbar-thumb:hover { background: var(--emerald); }
+  </style>
+  <link rel="stylesheet" href="../../assets/lecture/fx.min.css">
+  <link rel="stylesheet" href="../../assets/lecture/scenes.min.css">
+  <link rel="stylesheet" href="../../assets/lecture/reader.min.css">
+</head>
+<body>
+
+  <!-- TOP READING PROGRESS BAR -->
+  <div class="progress-wrap">
+    <div id="readingProgress" class="progress-bar"></div>
+  </div>
+
+  <!-- STICKY NAVIGATION BAR -->
+  <header class="sticky-header">
+    <div class="container">
+      <nav class="qv-card navbar">
+        <a href="#hero" class="brand">
+          <span class="brand-num">21</span>
+          <div>
+            <div class="font-mono text-xs c-emerald font-bold" style="font-size:0.68rem;">ТЗІ · ПАРА №47</div>
+            <div class="text-sm font-extrabold c-primary">Альтернативні шифри</div>
+          </div>
+        </a>
+
+        <!-- Desktop ScrollSpy Links -->
+        <div class="nav-links">
+          <a href="#sec-01" class="nav-link">01. Передумови</a>
+          <a href="#sec-02" class="nav-link">02. IDEA</a>
+          <a href="#sec-03" class="nav-link">03. Blowfish</a>
+          <a href="#sec-04" class="nav-link">04. Сімейство RC</a>
+          <a href="#sec-05" class="nav-link">05. Порівняння &amp; Sweet32</a>
+          <a href="#sec-plain" class="nav-link">Простою мовою</a>
+          <a href="#sec-quiz" class="nav-link">Тест (6)</a>
+        </div>
+
+        <div class="flex-wrap-gap">
+          <span class="badge b-emerald hide-tablet">Микола Пошивак</span>
+          <button id="themeToggle" type="button" class="theme-btn" aria-label="Перемкнути темну або світлу тему" title="Змінити тему">
+            <span aria-hidden="true">🌙</span>
+            <span aria-hidden="true">☀️</span>
+            <span id="themeKnob" class="theme-knob">☾</span>
+          </button>
+          <button id="mobileMenuBtn" type="button" class="mob-btn" aria-label="Відкрити меню">☰</button>
+        </div>
+      </nav>
+
+      <!-- Mobile Menu -->
+      <div id="mobileMenu" class="qv-card mob-menu">
+        <a href="#sec-01" class="mob-item">01. Передумови появи (DES/ITAR)</a>
+        <a href="#sec-02" class="mob-item">02. Алгоритм IDEA (Лаб 1)</a>
+        <a href="#sec-03" class="mob-item">03. Blowfish &amp; bcrypt (Лаб 2)</a>
+        <a href="#sec-04" class="mob-item">04. RC2 / RC4 / RC5 / RC6 (Лаб 3)</a>
+        <a href="#sec-05" class="mob-item">05. Таблиця &amp; Sweet32 (Лаб 4)</a>
+        <a href="#sec-plain" class="mob-item">💡 Простою мовою (8)</a>
+        <a href="#sec-quiz" class="mob-item" style="grid-column: span 2; text-align:center; color: var(--emerald);">🎯 Самоконтроль (6)</a>
+      </div>
+    </div>
+  </header>
+
+  <main class="container" style="padding-bottom: 5rem;">
+
+    <!-- ==================== HERO SECTION ==================== -->
+    <section id="hero" class="hero-grid">
+      <div>
+        <div class="flex-wrap-gap">
+          <span class="badge b-emerald">ЛЕКЦІЯ №21 · ПАРА №47</span>
+          <span class="badge b-cyan">ТЕХНОЛОГІЇ ЗАХИСТУ ІНФОРМАЦІЇ</span>
+          <span class="badge b-violet">ВИКЛАДАЧ: МИКОЛА ПОШИВАК</span>
+        </div>
+
+        <h1 class="hero-title">
+          Альтернативні блокові шифри
+          <span class="hero-grad">(RC2, RC5, IDEA, Blowfish) та їх властивості</span>
+        </h1>
+
+        <p class="c-secondary text-base" style="max-width: 640px;">
+          Інженерний розбір криптографічних інновацій 1987–1998 рр., що сформували сучасний захист даних: алгебраїчно несумісні операції <strong class="c-emerald">IDEA</strong>, динамічні S-блоки <strong class="c-cyan">Blowfish / bcrypt</strong>, потоковий <strong class="c-coral">RC4</strong>, парадигма ARX в <strong class="c-violet">RC5 / RC6</strong> та проблема 64-бітного блоку <strong class="c-amber">Sweet32</strong>.
+        </p>
+
+        <!-- 4 Cipher Pillars -->
+        <div class="hero-metrics">
+          <div class="qv-card metric-box" style="border-top: 3px solid var(--emerald);">
+            <div class="metric-num c-emerald">IDEA</div>
+            <div class="text-xs c-muted font-mono mt-1">⊕ ⊞ ⊙ (65537)</div>
+          </div>
+          <div class="qv-card metric-box" style="border-top: 3px solid var(--cyan);">
+            <div class="metric-num c-cyan">Blowfish</div>
+            <div class="text-xs c-muted font-mono mt-1">π · 521r · bcrypt</div>
+          </div>
+          <div class="qv-card metric-box" style="border-top: 3px solid var(--violet);">
+            <div class="metric-num c-violet">RC2–RC6</div>
+            <div class="text-xs c-muted font-mono mt-1">KSA · ARX · ROL</div>
+          </div>
+          <div class="qv-card metric-box" style="border-top: 3px solid var(--amber);">
+            <div class="metric-num c-amber">Sweet32</div>
+            <div class="text-xs c-muted font-mono mt-1">2³² ≈ 32 ГБ</div>
+          </div>
+        </div>
+
+        <div class="flex-wrap-gap">
+          <a href="#lab-1" class="btn btn-emerald">⚡ Лаб 1: Операції IDEA</a>
+          <a href="#lab-2" class="btn btn-cyan">⚡ Лаб 2: Blowfish &amp; bcrypt</a>
+          <a href="#lab-3" class="btn btn-violet">⚡ Лаб 3: RC4 &amp; ARX RC5/6</a>
+          <a href="#lab-4" class="btn btn-amber">⚡ Лаб 4: Sweet32</a>
+        </div>
+      </div>
+
+      <!-- Hero Custom Animated SVG: 4 Cipher Pillars -->
+      <div class="qv-card p-5 vault-pulse">
+        <div class="flex-between text-xs font-mono c-muted mb-2">
+          <span>QUANTUM CIPHER VAULT // ARX BLUEPRINT</span>
+          <span class="c-emerald font-bold">IDEA · BLOWFISH · RC · SWEET32</span>
+        </div>
+
+        <svg viewBox="0 0 430 390" style="width:100%; height:auto;" role="img" aria-label="Анімована діаграма чотирьох криптографічних стовпів: кільця IDEA, S-блоки Blowfish, шестерні ARX RC5/RC6 та щит Sweet32">
+          <defs>
+            <radialGradient id="qvHalo" cx="50%" cy="50%" r="50%">
+              <stop offset="0%" stop-color="#00F5A0" stop-opacity="0.30" />
+              <stop offset="55%" stop-color="#A855F7" stop-opacity="0.16" />
+              <stop offset="100%" stop-color="#060B14" stop-opacity="0" />
+            </radialGradient>
+          </defs>
+
+          <circle cx="215" cy="195" r="175" fill="url(#qvHalo)" />
+
+          <!-- Connecting Data Streams to Central Vault -->
+          <line x1="95" y1="88" x2="180" y2="165" stroke="var(--emerald)" stroke-width="2" class="stream-fast" />
+          <line x1="335" y1="88" x2="250" y2="165" stroke="var(--cyan)" stroke-width="2" class="stream-fast" />
+          <line x1="95" y1="302" x2="180" y2="225" stroke="var(--violet)" stroke-width="2" class="stream-med" />
+          <line x1="335" y1="302" x2="250" y2="225" stroke="var(--amber)" stroke-width="2" class="stream-med" />
+
+          <!-- Pillar 1 (Top-Left): IDEA 3 Incompatible Rings -->
+          <g transform="translate(86, 82)">
+            <rect x="-66" y="-48" width="132" height="96" rx="14" fill="var(--svg-surface)" stroke="var(--emerald)" stroke-width="1.8" />
+            <circle cx="-14" cy="-6" r="16" fill="none" stroke="var(--emerald)" stroke-width="2" />
+            <circle cx="14" cy="-6" r="16" fill="none" stroke="var(--cyan)" stroke-width="2" />
+            <circle cx="0" cy="14" r="16" fill="none" stroke="var(--violet-bright)" stroke-width="2" />
+            <text x="0" y="40" text-anchor="middle" fill="var(--emerald)" font-family="JetBrains Mono" font-size="9.5" font-weight="800">IDEA: ⊕ ⊞ ⊙</text>
+          </g>
+
+          <!-- Pillar 2 (Top-Right): Blowfish 4 S-Boxes -->
+          <g transform="translate(344, 82)">
+            <rect x="-66" y="-48" width="132" height="96" rx="14" fill="var(--svg-surface)" stroke="var(--cyan)" stroke-width="1.8" />
+            <g fill="var(--cyan-bg)" stroke="var(--cyan)" stroke-width="1.4" font-family="JetBrains Mono" font-size="8.5" font-weight="800" text-anchor="middle">
+              <rect x="-46" y="-32" width="40" height="24" rx="4" /><text x="-26" y="-17" fill="var(--cyan)">S1</text>
+              <rect x="6" y="-32" width="40" height="24" rx="4" /><text x="26" y="-17" fill="var(--cyan)">S2</text>
+              <rect x="-46" y="-2" width="40" height="24" rx="4" /><text x="-26" y="13" fill="var(--cyan)">S3</text>
+              <rect x="6" y="-2" width="40" height="24" rx="4" /><text x="26" y="13" fill="var(--cyan)">S4</text>
+            </g>
+            <text x="0" y="40" text-anchor="middle" fill="var(--cyan)" font-family="JetBrains Mono" font-size="9.5" font-weight="800">Blowfish (4168B)</text>
+          </g>
+
+          <!-- Pillar 3 (Bottom-Left): RC5/RC6 ARX Gears -->
+          <g transform="translate(86, 304)">
+            <rect x="-66" y="-48" width="132" height="96" rx="14" fill="var(--svg-surface)" stroke="var(--violet)" stroke-width="1.8" />
+            <g class="orbit-cw">
+              <circle cx="-18" cy="-6" r="18" fill="none" stroke="var(--violet-bright)" stroke-width="2.4" stroke-dasharray="6 4" />
+            </g>
+            <g class="orbit-ccw">
+              <circle cx="18" cy="4" r="15" fill="none" stroke="var(--emerald)" stroke-width="2.4" stroke-dasharray="5 4" />
+            </g>
+            <text x="0" y="40" text-anchor="middle" fill="var(--violet-bright)" font-family="JetBrains Mono" font-size="9.5" font-weight="800">RC4/5/6 · ARX</text>
+          </g>
+
+          <!-- Pillar 4 (Bottom-Right): Sweet32 Shield -->
+          <g transform="translate(344, 304)">
+            <rect x="-66" y="-48" width="132" height="96" rx="14" fill="var(--svg-surface)" stroke="var(--amber)" stroke-width="1.8" />
+            <path d="M 0 -34 L 24 -24 V -4 C 24 12 12 22 0 28 C -12 22 -24 12 -24 -4 V -24 Z" fill="var(--amber-bg)" stroke="var(--amber-bright)" stroke-width="2" />
+            <text x="0" y="0" text-anchor="middle" fill="var(--amber-bright)" font-family="JetBrains Mono" font-size="10" font-weight="800">64→128</text>
+            <text x="0" y="40" text-anchor="middle" fill="var(--amber-bright)" font-family="JetBrains Mono" font-size="9.5" font-weight="800">Sweet32 (32 ГБ)</text>
+          </g>
+
+          <!-- Central Quantum Vault Core -->
+          <g class="float-slow" transform="translate(215, 195)">
+            <circle cx="0" cy="0" r="56" fill="var(--svg-surface-2)" stroke="var(--emerald)" stroke-width="2.6" />
+            <circle cx="0" cy="0" r="44" fill="none" stroke="var(--cyan)" stroke-width="1.5" stroke-dasharray="6 5" class="orbit-cw" />
+            <text x="0" y="-4" text-anchor="middle" fill="var(--emerald)" font-family="JetBrains Mono" font-size="12" font-weight="800">SYMMETRIC</text>
+            <text x="0" y="14" text-anchor="middle" fill="var(--text-primary)" font-family="JetBrains Mono" font-size="9.5" font-weight="700">1987–1998</text>
+          </g>
+        </svg>
+      </div>
+    </section>
+
+    <!-- ==================== РОЗДІЛ 1. ПЕРЕДУМОВИ ПОЯВИ АЛЬТЕРНАТИВНИХ ШИФРІВ ==================== -->
+    <section id="sec-01" class="section-block reveal">
+      <div class="section-header">
+        <div>
+          <div class="section-kicker">Розділ 01</div>
+          <h2 class="section-title">Передумови появи альтернативних блокових шифрів</h2>
+        </div>
+        <span class="section-meta">Криза DES · 3DES · Експортні обмеження ITAR · PGP</span>
+      </div>
+
+      <div class="grid-3">
+        <div class="qv-card p-5 space-y-2" style="border-top: 3px solid var(--coral);">
+          <span class="badge b-coral">1. Криза DES (56 біт) та повільність на ПК</span>
+          <p class="text-xs c-secondary">
+            Ключ довжиною <strong>56 біт</strong> (2⁵⁶ варіантів) став вразливим до перебору (brute-force). Крім того, DES проєктувався для апаратних мікросхем: його численні побітові перестановки (<code>IP, E, P</code>) вимагали десятків тактів на 16/32-бітних CPU персональних комп'ютерів.
+          </p>
+        </div>
+
+        <div class="qv-card p-5 space-y-2" style="border-top: 3px solid var(--amber);">
+          <span class="badge b-amber">2. Неефективність 3DES та обмеження ITAR</span>
+          <p class="text-xs c-secondary">
+            Тимчасовий <strong>3DES</strong> збільшив ключ до 112/168 біт, але знизив програмну швидкість у <strong>3 рази</strong>. Водночас правила <strong>ITAR у США</strong> прирівнювали криптографію до зброї й обмежували експортні ключі до <strong>40 біт</strong> — це стимулювало створення європейських (IDEA) та відкритих шифрів.
+          </p>
+        </div>
+
+        <div class="qv-card p-5 space-y-2" style="border-top: 3px solid var(--emerald);">
+          <span class="badge b-emerald">3. Бум ПК, Інтернету та PGP</span>
+          <p class="text-xs c-secondary">
+            Масова електронна пошта, електронна комерція та системи конфіденційного листування (зокрема <strong>PGP — Pretty Good Privacy</strong>) потребували швидких, програмно-орієнтованих і вільних від ліцензійних відрахувань симетричних алгоритмів.
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== РОЗДІЛ 2. АЛГОРИТМ IDEA ==================== -->
+    <section id="sec-02" class="section-block reveal">
+      <div class="section-header">
+        <div>
+          <div class="section-kicker">Розділ 02 · Сюецзя Лай та Джеймс Мессі (ETH Zurich, 1991)</div>
+          <h2 class="section-title">Алгоритм IDEA (International Data Encryption Algorithm)</h2>
+        </div>
+        <span class="section-meta">64b блок (4×16b) · 128b ключ · 8,5 раундів · Схема Лая — Мессі</span>
+      </div>
+
+      <!-- Theory + Custom Animated SVG (3 Incompatible Rings) -->
+      <div class="grid-2 mb-5" style="align-items:center;">
+        <div class="qv-card p-6 space-y-3">
+          <span class="badge b-emerald">Головна інновація: 3 алгебраїчно несумісні операції</span>
+          <p class="text-xs sm:text-sm c-secondary">
+            IDEA повністю відмовляється від S-блоків та бітових перестановок. Нелінійність і дифузія досягаються чергуванням трьох операцій над <strong>16-бітними словами</strong>:
+          </p>
+          <div class="qv-inset p-3.5 font-mono text-xs space-y-1.5">
+            <div><strong class="c-emerald">1. XOR (⊕):</strong> побітове додавання за модулем 2.</div>
+            <div><strong class="c-cyan">2. Додавання (⊞):</strong> арифметичне додавання mod 2¹⁶ (65536).</div>
+            <div><strong class="c-violet">3. Множення (⊙):</strong> mod 2¹⁶ + 1 = <strong>65537</strong> (просте число Ферма! Блок <code>0x0000</code> означає <strong>65536</strong>).</div>
+          </div>
+          <p class="text-xs c-secondary">
+            <strong>Ключі (52 підключі по 16 біт):</strong> 6×8 раундів + 4 на вихідне перетворення; 128-бітний ключ нарізається по 8 слів і циклічно зсувається вліво на <strong>25 бітів</strong>. Розшифрування використовує ту саму схему з адитивними й мультиплікативними оберненими підключами. Базовий шифр <strong>PGP v2.0</strong>; патенти Ascom спливли у 2011–2012 рр.
+          </p>
+        </div>
+
+        <!-- Custom Animated SVG: IDEA 3 Incompatible Rings -->
+        <div class="qv-card p-5">
+          <div class="flex-between text-xs font-mono c-muted mb-2">
+            <span class="font-bold c-emerald">АЛГЕБРАЇЧНА НЕСУМІСНІСТЬ ГРУП В IDEA</span>
+            <span class="c-violet">F₄ = 2¹⁶ + 1 = 65537</span>
+          </div>
+          <svg viewBox="0 0 420 220" style="width:100%; height:auto;" role="img" aria-label="Три переплетені кільця алгебраїчно несумісних операцій IDEA: XOR, додавання mod 65536 та множення mod 65537">
+            <!-- Ring 1: XOR -->
+            <circle cx="155" cy="95" r="62" fill="var(--emerald-bg)" stroke="var(--emerald)" stroke-width="2.6" />
+            <text x="128" y="88" text-anchor="middle" fill="var(--emerald)" font-family="JetBrains Mono" font-size="18" font-weight="800">⊕</text>
+            <text x="128" y="106" text-anchor="middle" fill="var(--text-primary)" font-family="JetBrains Mono" font-size="9">XOR (GF(2)¹⁶)</text>
+
+            <!-- Ring 2: Add mod 65536 -->
+            <circle cx="265" cy="95" r="62" fill="var(--cyan-bg)" stroke="var(--cyan)" stroke-width="2.6" />
+            <text x="292" y="88" text-anchor="middle" fill="var(--cyan)" font-family="JetBrains Mono" font-size="18" font-weight="800">⊞</text>
+            <text x="292" y="106" text-anchor="middle" fill="var(--text-primary)" font-family="JetBrains Mono" font-size="9">mod 2¹⁶</text>
+
+            <!-- Ring 3: Mul mod 65537 -->
+            <circle cx="210" cy="148" r="62" fill="var(--violet-bg)" stroke="var(--violet-bright)" stroke-width="2.6" />
+            <text x="210" y="168" text-anchor="middle" fill="var(--violet-bright)" font-family="JetBrains Mono" font-size="18" font-weight="800">⊙</text>
+            <text x="210" y="186" text-anchor="middle" fill="var(--text-primary)" font-family="JetBrains Mono" font-size="9">mod 65537 (0→65536)</text>
+
+            <!-- Center intersection badge -->
+            <circle cx="210" cy="112" r="20" fill="var(--svg-surface)" stroke="var(--amber-bright)" stroke-width="2" />
+            <text x="210" y="116" text-anchor="middle" fill="var(--amber-bright)" font-family="JetBrains Mono" font-size="9" font-weight="800">IDEA</text>
+          </svg>
+        </div>
+      </div>
+
+      <!-- ЛАБОРАТОРІЯ №1: КАЛЬКУЛЯТОР ТРЬОХ НЕСУМІСНИХ ОПЕРАЦІЙ IDEA -->
+      <div id="lab-1" class="qv-card qv-card-strong p-6 space-y-5">
+        <div class="flex-between">
+          <div>
+            <span class="badge b-emerald">Лабораторія №1 · Реальна 16-бітна арифметика IDEA</span>
+            <h3 class="text-xl font-extrabold c-primary mt-1">Калькулятор операцій IDEA (⊕, ⊞ mod 65536, ⊙ mod 65537) та тест недистрибутивності</h3>
+          </div>
+          <div class="flex-wrap-gap">
+            <button type="button" id="ideaPresetZero" class="btn btn-violet">Пресет: 0x0000 (≡ 65536!)</button>
+            <button type="button" id="ideaPresetStd" class="btn">Пресет: 0x1A2B, 0x3C4D</button>
+          </div>
+        </div>
+
+        <div class="grid-3 font-mono text-xs">
+          <div class="qv-inset p-3.5 space-y-1">
+            <label for="ideaA" class="block font-bold c-emerald">Слово A (16-біт HEX):</label>
+            <input id="ideaA" type="text" maxlength="4" value="0000" class="input-box" style="text-transform:uppercase;" />
+          </div>
+          <div class="qv-inset p-3.5 space-y-1">
+            <label for="ideaB" class="block font-bold c-cyan">Слово B (16-біт HEX):</label>
+            <input id="ideaB" type="text" maxlength="4" value="0002" class="input-box" style="text-transform:uppercase;" />
+          </div>
+          <div class="qv-inset p-3.5 space-y-1">
+            <label for="ideaC" class="block font-bold c-amber">Слово C (для тесту дистриб.):</label>
+            <input id="ideaC" type="text" maxlength="4" value="0F0F" class="input-box" style="text-transform:uppercase;" />
+          </div>
+        </div>
+
+        <div class="grid-4 font-mono text-xs">
+          <div class="qv-inset p-4 space-y-1">
+            <div class="c-muted">1. A ⊕ B (XOR):</div>
+            <div id="ideaXorOut" class="text-lg font-extrabold c-emerald">—</div>
+          </div>
+          <div class="qv-inset p-4 space-y-1">
+            <div class="c-muted">2. A ⊞ B (mod 65536):</div>
+            <div id="ideaAddOut" class="text-lg font-extrabold c-cyan">—</div>
+            <div id="ideaAddInv" class="c-muted" style="font-size:0.68rem;">−A mod 65536 = —</div>
+          </div>
+          <div class="qv-inset p-4 space-y-1" style="border-color: var(--violet);">
+            <div class="c-muted">3. A ⊙ B (mod 65537):</div>
+            <div id="ideaMulOut" class="text-lg font-extrabold c-violet">—</div>
+            <div id="ideaMulNote" class="c-amber" style="font-size:0.68rem;">—</div>
+          </div>
+          <div class="qv-inset p-4 space-y-1">
+            <div class="c-muted">4. Обернений A⁻¹ mod 65537:</div>
+            <div id="ideaMulInv" class="text-lg font-extrabold c-amber">—</div>
+            <div id="ideaInvChk" class="c-emerald font-bold" style="font-size:0.68rem;">A ⊙ A⁻¹ = 0x0001 ✓</div>
+          </div>
+        </div>
+
+        <div id="ideaDistBox" class="p-4 rounded-xl b-violet font-mono text-xs sm:text-sm leading-relaxed"></div>
+      </div>
+    </section>
+
+    <!-- ==================== РОЗДІЛ 3. АЛГОРИТМ BLOWFISH ==================== -->
+    <section id="sec-03" class="section-block reveal">
+      <div class="section-header">
+        <div>
+          <div class="section-kicker">Розділ 03 · Брюс Шнаєр (1993, Public Domain)</div>
+          <h2 class="section-title">Алгоритм Blowfish: динамічні S-блоки, число π та bcrypt</h2>
+        </div>
+        <span class="section-meta">64b блок · 32–448b ключ · 16 раундів Фейстеля · 4168 Б RAM</span>
+      </div>
+
+      <!-- Theory + Custom Animated SVG (Blowfish F-function) -->
+      <div class="grid-2 mb-5" style="align-items:center;">
+        <div class="qv-card p-6 space-y-3">
+          <span class="badge b-cyan">Залежні від ключа S-блоки (4168 байтів RAM)</span>
+          <p class="text-xs sm:text-sm c-secondary">
+            Створений як швидка та повністю вільна від патентів альтернатива DES і IDEA. Усі таблиці генеруються динамічно з ключа: <strong>P-масив</strong> (18×32 біти = 72 Б) + <strong>4 S-блоки</strong> (4×256×32 біти = 4096 Б) = <strong>4168 байтів</strong>.
+          </p>
+          <div class="qv-inset p-3.5 text-xs c-secondary space-y-1">
+            <div>• <strong>Ініціалізація числом π:</strong> «nothing-up-my-sleeve numbers» (<code>0x243F6A88…</code>) доводять відсутність бекдорів.</div>
+            <div>• <strong>521 ітерація самошифрування:</strong> повільне розгортання ключа незручне для частої зміни сеансових ключів, але стало основою <strong>bcrypt</strong> для захисту паролів від перебору на GPU/ASIC!</div>
+            <div>• <strong>Обмеження:</strong> невеликий клас слабких ключів (рівні комірки в S-блоку) та 64-бітний блок.</div>
+          </div>
+        </div>
+
+        <!-- Custom Animated SVG: Blowfish F-function -->
+        <div class="qv-card p-5">
+          <div class="flex-between text-xs font-mono c-muted mb-2">
+            <span class="font-bold c-cyan">ФУНКЦІЯ ФЕЙСТЕЛЯ BLOWFISH: F(xL)</span>
+            <span class="c-emerald">((S1[a] + S2[b]) ⊕ S3[c]) + S4[d]</span>
+          </div>
+          <svg viewBox="0 0 460 210" style="width:100%; height:auto;" role="img" aria-label="Схема раундової функції F алгоритму Blowfish з чотирма 8-бітними індексами a, b, c, d та S-блоками S1-S4">
+            <!-- Input xL 32-bit split into a,b,c,d -->
+            <rect x="130" y="10" width="200" height="28" rx="7" fill="var(--svg-surface-2)" stroke="var(--cyan)" stroke-width="1.8" />
+            <text x="230" y="28" text-anchor="middle" fill="var(--cyan)" font-family="JetBrains Mono" font-size="10.5" font-weight="800">xL (32 біти) → [ a | b | c | d ]</text>
+
+            <!-- Drops to S1..S4 -->
+            <line x1="65" y1="38" x2="65" y2="62" stroke="var(--emerald)" stroke-width="1.8" class="stream-fast" />
+            <line x1="175" y1="38" x2="175" y2="62" stroke="var(--cyan)" stroke-width="1.8" class="stream-fast" />
+            <line x1="285" y1="38" x2="285" y2="62" stroke="var(--violet-bright)" stroke-width="1.8" class="stream-fast" />
+            <line x1="395" y1="38" x2="395" y2="62" stroke="var(--amber)" stroke-width="1.8" class="stream-fast" />
+            <line x1="65" y1="38" x2="395" y2="38" stroke="var(--cyan)" stroke-width="1.6" />
+
+            <!-- 4 S-Boxes -->
+            <rect x="26" y="62" width="78" height="32" rx="7" fill="var(--emerald-bg)" stroke="var(--emerald)" stroke-width="1.8" />
+            <text x="65" y="82" text-anchor="middle" fill="var(--emerald)" font-family="JetBrains Mono" font-size="10.5" font-weight="800">S1[a]</text>
+
+            <rect x="136" y="62" width="78" height="32" rx="7" fill="var(--cyan-bg)" stroke="var(--cyan)" stroke-width="1.8" />
+            <text x="175" y="82" text-anchor="middle" fill="var(--cyan)" font-family="JetBrains Mono" font-size="10.5" font-weight="800">S2[b]</text>
+
+            <rect x="246" y="62" width="78" height="32" rx="7" fill="var(--violet-bg)" stroke="var(--violet-bright)" stroke-width="1.8" />
+            <text x="285" y="82" text-anchor="middle" fill="var(--violet-bright)" font-family="JetBrains Mono" font-size="10.5" font-weight="800">S3[c]</text>
+
+            <rect x="356" y="62" width="78" height="32" rx="7" fill="var(--amber-bg)" stroke="var(--amber)" stroke-width="1.8" />
+            <text x="395" y="82" text-anchor="middle" fill="var(--amber-bright)" font-family="JetBrains Mono" font-size="10.5" font-weight="800">S4[d]</text>
+
+            <!-- + mod 2^32 (S1 + S2) -->
+            <polyline points="65,94 65,126 105,126" fill="none" stroke="var(--emerald)" stroke-width="2" />
+            <polyline points="175,94 175,126 135,126" fill="none" stroke="var(--cyan)" stroke-width="2" />
+            <circle cx="120" cy="126" r="14" fill="var(--svg-surface-2)" stroke="var(--cyan)" stroke-width="2" />
+            <text x="120" y="131" text-anchor="middle" fill="var(--cyan)" font-family="JetBrains Mono" font-size="15" font-weight="800">+</text>
+
+            <!-- XOR with S3 -->
+            <line x1="134" y1="126" x2="271" y2="126" stroke="var(--cyan)" stroke-width="2" class="stream-fast" />
+            <line x1="285" y1="94" x2="285" y2="112" stroke="var(--violet-bright)" stroke-width="2" />
+            <circle cx="285" cy="126" r="14" fill="var(--svg-surface-2)" stroke="var(--violet-bright)" stroke-width="2" />
+            <text x="285" y="131" text-anchor="middle" fill="var(--violet-bright)" font-family="JetBrains Mono" font-size="16" font-weight="800">⊕</text>
+
+            <!-- + mod 2^32 with S4 -->
+            <line x1="299" y1="126" x2="381" y2="126" stroke="var(--violet-bright)" stroke-width="2" class="stream-fast" />
+            <line x1="395" y1="94" x2="395" y2="112" stroke="var(--amber)" stroke-width="2" />
+            <circle cx="395" cy="126" r="14" fill="var(--svg-surface-2)" stroke="var(--amber)" stroke-width="2" />
+            <text x="395" y="131" text-anchor="middle" fill="var(--amber-bright)" font-family="JetBrains Mono" font-size="15" font-weight="800">+</text>
+
+            <!-- Final Output -->
+            <line x1="395" y1="140" x2="395" y2="168" stroke="var(--emerald)" stroke-width="2.4" class="stream-fast" />
+            <rect x="295" y="168" width="150" height="32" rx="8" fill="var(--emerald-bg)" stroke="var(--emerald)" stroke-width="2" />
+            <text x="370" y="188" text-anchor="middle" fill="var(--emerald)" font-family="JetBrains Mono" font-size="10.5" font-weight="800">Вихід F(xL) · 32b</text>
+          </svg>
+        </div>
+      </div>
+
+      <!-- ЛАБОРАТОРІЯ №2: СИМУЛЯТОР BLOWFISH KEY SCHEDULE (521 ІТЕРАЦІЯ) ТА BCRYPT COST FACTOR -->
+      <div id="lab-2" class="qv-card qv-card-strong p-6 space-y-5">
+        <div class="flex-between">
+          <div>
+            <span class="badge b-cyan">Лабораторія №2 · Blowfish 521-раундова ініціалізація та bcrypt Cost Factor</span>
+            <h3 class="text-xl font-extrabold c-primary mt-1">Як «повільний недолік» Blowfish став стандартом захисту паролів (bcrypt)</h3>
+          </div>
+          <button id="bfRun521Btn" type="button" class="btn btn-cyan">▶ Запустити 521 ітерацію Key Schedule</button>
+        </div>
+
+        <div class="grid-2">
+          <!-- Left: 521-Iteration Blowfish Setup Visualizer -->
+          <div class="qv-inset p-4 space-y-3 font-mono text-xs">
+            <div class="flex-between">
+              <span class="font-bold c-cyan">Ініціалізація таблиць (4168 Б RAM):</span>
+              <strong id="bfIterCounter" class="c-emerald">0 / 521 ітерацій</strong>
+            </div>
+            <div class="meter-track">
+              <div id="bfIterBar" class="meter-fill" style="width:0%; background: linear-gradient(90deg, var(--cyan), var(--emerald));"></div>
+            </div>
+            <div id="bfPhaseText" class="p-3 rounded-lg" style="background: var(--bg-card-solid);">
+              1. Завантаження дробової частини π: <code>P1=0x243F6A88, P2=0x85A308D3…</code><br>
+              Натисніть кнопку вище для симуляції 9 циклів P-масиву + 512 циклів S-блоків.
+            </div>
+          </div>
+
+          <!-- Right: Interactive bcrypt Cost Factor Calculator -->
+          <div class="qv-inset p-4 space-y-3 font-mono text-xs">
+            <div class="flex-between">
+              <span class="font-bold c-amber">Параметр складності bcrypt (cost):</span>
+              <strong id="bcryptCostDisp" class="c-amber text-base">cost = 10 (1 024× Blowfish)</strong>
+            </div>
+            <input id="bcryptCostSlider" type="range" min="4" max="14" step="1" value="10" />
+            <div class="grid-2" style="gap:0.6rem;">
+              <div class="p-3 rounded-lg" style="background: var(--bg-card-solid);">
+                <div class="c-muted">Легальний вхід (1 пароль):</div>
+                <div id="bcryptLoginTime" class="text-sm font-extrabold c-emerald mt-0.5">~65 мс</div>
+              </div>
+              <div class="p-3 rounded-lg" style="background: var(--bg-card-solid);">
+                <div class="c-muted">Перебір 10⁸ паролів (GPU):</div>
+                <div id="bcryptGpuTime" class="text-sm font-extrabold c-coral mt-0.5">~18 годин</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== РОЗДІЛ 4. АЛГОРИТМИ СІМЕЙСТВА RC ==================== -->
+    <section id="sec-04" class="section-block reveal">
+      <div class="section-header">
+        <div>
+          <div class="section-kicker">Розділ 04 · Рональд Рівест (MIT / RSA Security)</div>
+          <h2 class="section-title">Алгоритми сімейства RC (RC2, RC4, RC5, RC6)</h2>
+        </div>
+        <span class="section-meta">Rivest Cipher · KSA/PRGA · Data-Dependent Rotations · ARX</span>
+      </div>
+
+      <!-- Custom Animated SVG: RC Family Evolution Timeline -->
+      <div class="qv-card p-5 mb-5">
+        <div class="flex-between text-xs font-mono c-muted mb-2">
+          <span class="font-bold c-violet">ЕВОЛЮЦІЯ СІМЕЙСТВА RC (1987 → 1998)</span>
+          <span class="c-emerald">Від 16-бітного RC2 до фіналіста AES (RC6)</span>
+        </div>
+        <div style="overflow-x:auto;">
+          <svg viewBox="0 0 880 128" style="width:100%; min-width:660px; height:auto;" role="img" aria-label="Таймлайн еволюції алгоритмів сімейства RC: RC2, RC4, RC5 та RC6">
+            <line x1="110" y1="64" x2="770" y2="64" stroke="var(--violet)" stroke-width="2.4" class="stream-fast" />
+
+            <rect x="16" y="20" width="186" height="88" rx="12" fill="var(--svg-surface)" stroke="var(--amber)" stroke-width="1.8" />
+            <text x="109" y="44" text-anchor="middle" fill="var(--amber-bright)" font-family="JetBrains Mono" font-size="11.5" font-weight="800">RC2 (1987)</text>
+            <text x="109" y="64" text-anchor="middle" fill="var(--text-primary)" font-family="Inter" font-size="9.5">64b · 18r (16 MIX + 2 MASH)</text>
+            <text x="109" y="84" text-anchor="middle" fill="var(--text-muted)" font-family="JetBrains Mono" font-size="8.5">S/MIME · 40b експорт</text>
+
+            <rect x="236" y="20" width="186" height="88" rx="12" fill="var(--svg-surface)" stroke="var(--coral)" stroke-width="1.8" />
+            <text x="329" y="44" text-anchor="middle" fill="var(--coral-bright)" font-family="JetBrains Mono" font-size="11.5" font-weight="800">RC4 (1987 / 1994)</text>
+            <text x="329" y="64" text-anchor="middle" fill="var(--text-primary)" font-family="Inter" font-size="9.5">Потоковий · S[256] KSA+PRGA</text>
+            <text x="329" y="84" text-anchor="middle" fill="var(--coral-bright)" font-family="JetBrains Mono" font-size="8.5">WEP/TLS → RFC 7465 ⛔</text>
+
+            <rect x="456" y="20" width="186" height="88" rx="12" fill="var(--svg-surface)" stroke="var(--violet-bright)" stroke-width="2" />
+            <text x="549" y="44" text-anchor="middle" fill="var(--violet-bright)" font-family="JetBrains Mono" font-size="11.5" font-weight="800">RC5 (1994)</text>
+            <text x="549" y="64" text-anchor="middle" fill="var(--text-primary)" font-family="Inter" font-size="9.5">RC5-w/r/b · ARX парадигма</text>
+            <text x="549" y="84" text-anchor="middle" fill="var(--emerald)" font-family="JetBrains Mono" font-size="8.5">Зсуви від даних → ChaCha20</text>
+
+            <rect x="676" y="20" width="188" height="88" rx="12" fill="var(--svg-surface)" stroke="var(--cyan)" stroke-width="2" />
+            <text x="770" y="44" text-anchor="middle" fill="var(--cyan)" font-family="JetBrains Mono" font-size="11.5" font-weight="800">RC6 (1998)</text>
+            <text x="770" y="64" text-anchor="middle" fill="var(--text-primary)" font-family="Inter" font-size="9.5">128b (A,B,C,D) · 20r · AES фінал</text>
+            <text x="770" y="84" text-anchor="middle" fill="var(--cyan)" font-family="JetBrains Mono" font-size="8.5">f(x) = x(2x+1) ≪ 5</text>
+          </svg>
+        </div>
+      </div>
+
+      <!-- 4 Concise Cards for RC2, RC4, RC5, RC6 -->
+      <div class="grid-4 mb-5">
+        <div class="qv-card p-5 space-y-2">
+          <span class="badge b-amber">RC2 (1987)</span>
+          <p class="text-xs c-secondary">64-бітний блок, ключ 8–1024 біт, 18 раундів (16 MIXING + 2 MASHING) на 16-бітних словах (Intel 80286). Використовувався у S/MIME; послаблений 40-бітний варіант легко зламувався.</p>
+        </div>
+        <div class="qv-card p-5 space-y-2">
+          <span class="badge b-coral">RC4 (1987 · витік 1994)</span>
+          <p class="text-xs c-secondary">Потоковий шифр (10–15 рядків коду, 5–10× швидший): KSA + PRGA над S[256]. Став основою WEP і раннього TLS, але зламаний атаками <strong>FMS</strong> (WEP) та <strong>NOMORE / Bar-Mitzvah</strong> (заборонений RFC 7465 у 2015 р.).</p>
+        </div>
+        <div class="qv-card p-5 space-y-2">
+          <span class="badge b-violet">RC5 (1994)</span>
+          <p class="text-xs c-secondary">Параметризований <code>RC5-w/r/b</code> (w=16/32/64 → блок 32/64/128, r=0..255, b=0..255 Б). Вперше запровадив <strong>Data-Dependent Rotations</strong> і парадигму <strong>ARX</strong> (Add, Rotate, XOR).</p>
+        </div>
+        <div class="qv-card p-5 space-y-2">
+          <span class="badge b-cyan">RC6 (1998 · Фіналіст AES)</span>
+          <p class="text-xs c-secondary">128-бітний блок (4×32-бітні регістри A,B,C,D), ключі 128/192/256, 20 раундів, квадратичне множення <code>x(2x+1) ≪ 5</code>. Програв Rijndael через повільне 32-бітне множення на 8/16-бітних смарт-картках.</p>
+        </div>
+      </div>
+
+      <!-- ЛАБОРАТОРІЯ №3: ЖИВИЙ RC4 (KSA + PRGA) ТА ARX DATA-DEPENDENT ROTATION (RC5/RC6) -->
+      <div id="lab-3" class="qv-card qv-card-strong p-6 space-y-5">
+        <div class="flex-between">
+          <div>
+            <span class="badge b-violet">Лабораторія №3 · Реальний RC4 (KSA+PRGA) та ARX-пісочниця RC5/RC6</span>
+            <h3 class="text-xl font-extrabold c-primary mt-1">Живе потокове шифрування RC4 та циклічні зсуви, залежні від даних</h3>
+          </div>
+          <div class="flex-wrap-gap">
+            <button type="button" id="rcTabRc4" class="btn btn-violet">A. Живий RC4 (KSA + PRGA)</button>
+            <button type="button" id="rcTabArx" class="btn">B. ARX-пісочниця RC5 / RC6</button>
+          </div>
+        </div>
+
+        <!-- TAB A: LIVE RC4 -->
+        <div id="rcPanelRc4" class="space-y-4">
+          <div class="grid-2 font-mono text-xs">
+            <div class="qv-inset p-4 space-y-1.5">
+              <label for="rc4KeyIn" class="block font-bold c-violet">Ключ RC4 (ASCII):</label>
+              <input id="rc4KeyIn" type="text" maxlength="24" value="SecretKey2026" class="input-box" />
+            </div>
+            <div class="qv-inset p-4 space-y-1.5">
+              <label for="rc4MsgIn" class="block font-bold c-emerald">Відкритий текст:</label>
+              <input id="rc4MsgIn" type="text" maxlength="32" value="Hello RC4 Stream!" class="input-box" />
+            </div>
+          </div>
+
+          <div class="grid-2 font-mono text-xs">
+            <div class="qv-inset p-4 space-y-2">
+              <div class="c-muted">Згенерована гама PRGA (HEX):</div>
+              <div id="rc4GamOut" class="c-cyan font-bold" style="word-break:break-all;">—</div>
+              <div class="c-muted pt-1">Шифротекст C = P ⊕ Γ (HEX):</div>
+              <div id="rc4CiphOut" class="c-emerald font-bold" style="word-break:break-all;">—</div>
+              <div id="rc4DecOut" class="c-amber font-bold pt-1">Перевірка дешифрування: —</div>
+            </div>
+            <div class="qv-inset p-4 space-y-2">
+              <div class="c-muted">Масив внутрішнього стану S[256] після KSA (16×16):</div>
+              <div id="rc4StateGrid" class="rc4-grid"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- TAB B: ARX RC5 / RC6 DATA-DEPENDENT ROTATION -->
+        <div id="rcPanelArx" class="hidden space-y-4 font-mono text-xs">
+          <div class="grid-2">
+            <div class="qv-inset p-4 space-y-1.5">
+              <label for="arxAIn" class="block font-bold c-emerald">Регістр A (32-біт HEX):</label>
+              <input id="arxAIn" type="text" maxlength="8" value="12345678" class="input-box" style="text-transform:uppercase;" />
+            </div>
+            <div class="qv-inset p-4 space-y-1.5">
+              <div class="flex-between">
+                <label for="arxBIn" class="font-bold c-violet">Регістр B (визначає величину зсуву!):</label>
+                <button type="button" id="arxFlipBBtn" class="btn btn-coral" style="padding:0.2rem 0.55rem; font-size:0.68rem;">⚡ Змінити 1 біт у B</button>
+              </div>
+              <input id="arxBIn" type="text" maxlength="8" value="00000005" class="input-box" style="text-transform:uppercase;" />
+            </div>
+          </div>
+
+          <div class="grid-2">
+            <div class="qv-inset p-4 space-y-2 border-l-4" style="border-left-color: var(--violet);">
+              <div class="font-bold c-violet">1. RC5 (ARX): A' = ((A ⊕ B) ≪ (B &amp; 31)) + S[i]</div>
+              <div id="rc5StepOut" class="space-y-1 c-primary"></div>
+            </div>
+            <div class="qv-inset p-4 space-y-2 border-l-4" style="border-left-color: var(--cyan);">
+              <div class="font-bold c-cyan">2. RC6 (Множення): t = (B · (2B + 1) mod 2³²) ≪ 5</div>
+              <div id="rc6StepOut" class="space-y-1 c-primary"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== РОЗДІЛ 5. ПОРІВНЯЛЬНА ХАРАКТЕРИСТИКА ТА SWEET32 ==================== -->
+    <section id="sec-05" class="section-block reveal">
+      <div class="section-header">
+        <div>
+          <div class="section-kicker">Розділ 05</div>
+          <h2 class="section-title">Зведена порівняльна таблиця (6 шифрів) та проблема Sweet32</h2>
+        </div>
+        <span class="section-meta">IDEA · Blowfish · RC2 · RC4 · RC5 · RC6 · Спадщина ARX</span>
+      </div>
+
+      <!-- Full 6-Cipher Comparative Table -->
+      <div class="qv-card p-5 mb-5">
+        <div class="table-wrap">
+          <table class="qv-tbl">
+            <thead>
+              <tr>
+                <th>Характеристика</th>
+                <th class="c-emerald">IDEA</th>
+                <th class="c-cyan">Blowfish</th>
+                <th class="c-amber">RC2</th>
+                <th class="c-coral">RC4</th>
+                <th class="c-violet">RC5</th>
+                <th class="c-cyan">RC6</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td class="font-bold c-primary">Рік і автори</td>
+                <td>1991 (Лай, Мессі)</td>
+                <td>1993 (Б. Шнаєр)</td>
+                <td>1987 (Р. Рівест)</td>
+                <td>1987 (Р. Рівест)</td>
+                <td>1994 (Р. Рівест)</td>
+                <td>1998 (Рівест та ін.)</td>
+              </tr>
+              <tr>
+                <td class="font-bold c-primary">Тип шифру</td>
+                <td>Блоковий</td>
+                <td>Блоковий</td>
+                <td>Блоковий</td>
+                <td class="c-coral font-bold">Потоковий</td>
+                <td>Блоковий</td>
+                <td>Блоковий</td>
+              </tr>
+              <tr>
+                <td class="font-bold c-primary">Розмір блоку</td>
+                <td class="font-mono">64 біти</td>
+                <td class="font-mono">64 біти</td>
+                <td class="font-mono">64 біти</td>
+                <td class="font-mono">Потік байтів</td>
+                <td class="font-mono">32/64/128 біт</td>
+                <td class="font-mono c-emerald font-bold">128 біт</td>
+              </tr>
+              <tr>
+                <td class="font-bold c-primary">Довжина ключа</td>
+                <td class="font-mono">128 біт</td>
+                <td class="font-mono">32–448 біт</td>
+                <td class="font-mono">8–1024 біт</td>
+                <td class="font-mono">40–2048 біт</td>
+                <td class="font-mono">0–2040 біт</td>
+                <td class="font-mono">128/192/256 біт</td>
+              </tr>
+              <tr>
+                <td class="font-bold c-primary">Раунди</td>
+                <td class="font-mono">8,5</td>
+                <td class="font-mono">16</td>
+                <td class="font-mono">18 (16+2)</td>
+                <td class="font-mono">KSA + PRGA</td>
+                <td class="font-mono">0–255 (12/16)</td>
+                <td class="font-mono">20</td>
+              </tr>
+              <tr>
+                <td class="font-bold c-primary">Архітектура</td>
+                <td>Лая — Мессі</td>
+                <td>Фейстель</td>
+                <td>Модиф. Фейстель</td>
+                <td>Масив S[256]</td>
+                <td>Фейстель (ARX)</td>
+                <td>4 регістри (ARX+×)</td>
+              </tr>
+              <tr>
+                <td class="font-bold c-primary">Ліцензія</td>
+                <td>Вільний (з 2012)</td>
+                <td class="c-emerald font-bold">Public Domain</td>
+                <td>RFC 2268</td>
+                <td>Витік 1994</td>
+                <td>Патент RSA</td>
+                <td>Патент RSA</td>
+              </tr>
+              <tr>
+                <td class="font-bold c-primary">Застосування</td>
+                <td>PGP v2.0</td>
+                <td class="c-cyan font-bold">bcrypt, OpenVPN</td>
+                <td>S/MIME (заст.)</td>
+                <td class="c-coral">WEP/TLS (забор.)</td>
+                <td>RSA BSAFE</td>
+                <td>Фіналіст AES</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- ЛАБОРАТОРІЯ №4: СИМУЛЯТОР ПАРАДОКСУ ДНІВ НАРОДЖЕННЯ (SWEET32: 64-BIT VS 128-BIT) -->
+      <div id="lab-4" class="qv-card qv-card-strong p-6 space-y-5 mb-5">
+        <div class="flex-between">
+          <div>
+            <span class="badge b-amber">Лабораторія №4 · Парадокс днів народження (Атака Sweet32, 2016)</span>
+            <h3 class="text-xl font-extrabold c-primary mt-1">Ймовірність колізії блоків P ≈ 1 − e^(−N² / 2^(b+1)): 64-бітний vs 128-бітний блок</h3>
+          </div>
+          <strong id="swVolDisp" class="badge b-amber text-sm">Обсяг трафіку: 32 ГБ</strong>
+        </div>
+
+        <div class="qv-inset p-4 space-y-2 font-mono text-xs">
+          <input id="swVolSlider" type="range" min="0" max="100" value="65" />
+          <div class="flex-between c-muted" style="font-size:0.68rem;">
+            <span>1 МБ</span>
+            <span>1 ГБ</span>
+            <span class="c-coral font-bold">32 ГБ (Поріг Sweet32!)</span>
+            <span>256 ГБ</span>
+            <span>10 ТБ</span>
+          </div>
+        </div>
+
+        <div class="grid-2 font-mono text-xs">
+          <div class="qv-inset p-4 space-y-2" style="border-color: var(--coral);">
+            <div class="flex-between">
+              <span class="font-bold c-coral">64-бітний блок (IDEA, Blowfish, RC2, 3DES):</span>
+              <strong id="swProb64" class="c-coral text-base">39.3%</strong>
+            </div>
+            <div class="meter-track">
+              <div id="swBar64" class="meter-fill" style="width:40%; background: var(--coral);"></div>
+            </div>
+            <div id="swBlocks64" class="c-muted">Кількість 64-бітних блоків N = —</div>
+          </div>
+
+          <div class="qv-inset p-4 space-y-2" style="border-color: var(--emerald);">
+            <div class="flex-between">
+              <span class="font-bold c-emerald">128-бітний блок (AES, RC6, Twofish):</span>
+              <strong id="swProb128" class="c-emerald text-base">≈ 0.000000%</strong>
+            </div>
+            <div class="meter-track">
+              <div id="swBar128" class="meter-fill" style="width:1%; background: var(--emerald);"></div>
+            </div>
+            <div id="swBlocks128" class="c-muted">Кількість 128-бітних блоків N = —</div>
+          </div>
+        </div>
+
+        <div id="swVerdictBox" class="p-4 rounded-xl b-coral text-xs sm:text-sm font-medium leading-relaxed"></div>
+      </div>
+
+      <!-- Legacy in Modern Cryptography -->
+      <div class="grid-3">
+        <div class="qv-card p-5 space-y-2">
+          <span class="badge b-violet">Спадщина ARX (RC5)</span>
+          <p class="text-xs c-secondary">Парадигма <strong>ARX</strong> (Add, Rotate, XOR без S-блоків) лежить в основі потокового шифру <strong>ChaCha20</strong> (замінив RC4 у TLS 1.3 та WireGuard) і геш-функції <strong>BLAKE3</strong>.</p>
+        </div>
+        <div class="qv-card p-5 space-y-2">
+          <span class="badge b-emerald">Несумісні операції (IDEA)</span>
+          <p class="text-xs c-secondary">Принцип поєднання алгебраїчно несумісних груп із IDEA став базовим правилом проєктування сучасних нелінійних криптографічних примітивів.</p>
+        </div>
+        <div class="qv-card p-5 space-y-2">
+          <span class="badge b-cyan">Динамічні S-блоки (Blowfish)</span>
+          <p class="text-xs c-secondary">Концепція залежних від ключа таблиць підстановок довела можливість захисту від закладок, а повільна ініціалізація дала світові стандарт <strong>bcrypt</strong>.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== АНІМОВАНИЙ РОЗБІР ==================== -->
+    <section id="sec-anim" class="tzs-section reveal">
+      <div class="tzs-head">
+        <span class="tzs-kicker">Анімований розбір</span>
+        <h2 class="tzs-title">RC4: перемішування S-блока і генерація гами</h2>
+        <p class="tzs-lead">256 комірок S-блока, розфарбованих за значенням, перемішуються ключем (KSA), а потім генератор (PRGA) видає байти гами. Обчислення справжні, перевірено тест-вектором Key / Plaintext.</p>
+      </div>
+      <div class="tzs-root" data-tzs="21"><p class="tzs-lead">Завантаження анімації…</p></div>
+    </section>
+
+    <!-- ==================== СЕКЦІЯ «ПРОСТОЮ МОВОЮ» (8 КАРТОК) ==================== -->
+    <section id="sec-plain" class="section-block reveal">
+      <div class="section-header">
+        <div>
+          <div class="section-kicker">На зрозумілість</div>
+          <h2 class="section-title">Простою мовою (8 карток із наочними аналогіями)</h2>
+        </div>
+        <span class="section-meta">Натисніть на картку, щоб відкрити пояснення</span>
+      </div>
+      <div id="plainGrid" class="grid-4"></div>
+    </section>
+
+    <!-- ==================== ІНТЕРАКТИВНИЙ САМОКОНТРОЛЬ (6 ПИТАНЬ) ==================== -->
+    <section id="sec-quiz" class="section-block reveal">
+      <div class="qv-card qv-card-strong p-6 space-y-5">
+        <div class="flex-between pb-3" style="border-bottom:1px solid var(--border-subtle);">
+          <div>
+            <div class="section-kicker">Перевірка знань</div>
+            <h2 class="section-title">Інтерактивний самоконтроль (6 запитань)</h2>
+          </div>
+          <div class="flex-wrap-gap">
+            <span id="quizScore" class="badge b-emerald">Бали: 0 / 6</span>
+            <button id="quizReset" type="button" class="btn">↺ Пройти ще раз</button>
+          </div>
+        </div>
+
+        <div class="meter-track">
+          <div id="quizProgress" class="meter-fill" style="width:0%; background: linear-gradient(90deg, var(--emerald), var(--cyan), var(--violet));"></div>
+        </div>
+
+        <div id="quizList" class="space-y-4"></div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- FOOTER -->
+  <footer style="border-top:1px solid var(--border-subtle); background: var(--bg-elevated); padding: 1.75rem 0;">
+    <div class="container flex-between text-xs font-mono c-muted">
+      <div>Дисципліна: <strong class="c-primary">Технології захисту інформації</strong> · Лекція №21 (Пара №47)</div>
+      <div>Викладач: <strong class="c-emerald">Микола Пошивак</strong> · IDEA · Blowfish · RC2 / RC4 / RC5 / RC6</div>
+    </div>
+  </footer>
+
+  <!-- ==========================================================================
+       VANILLA JAVASCRIPT — REAL CRYPTO MATH (IDEA, BCRYPT, RC4, RC5/RC6, SWEET32)
+       ========================================================================== -->
+  <script>
+    document.addEventListener('DOMContentLoaded', () => {
+      try {
+        /* 1. DARK / LIGHT THEME SWITCHER (localStorage) */
+        const htmlEl = document.documentElement;
+        const themeToggle = document.getElementById('themeToggle');
+        const themeKnob = document.getElementById('themeKnob');
+
+        function applyTheme(mode) {
+          htmlEl.setAttribute('data-theme', mode);
+          if (mode === 'light') {
+            themeKnob.style.transform = 'translateX(1.5rem)';
+            themeKnob.textContent = '☀';
+          } else {
+            themeKnob.style.transform = 'translateX(0rem)';
+            themeKnob.textContent = '☾';
+          }
+          try { localStorage.setItem('tzi_lec21_theme', mode); } catch (_) {}
+        }
+
+        let savedTheme = 'dark';
+        try { savedTheme = localStorage.getItem('tzi_lec21_theme') || 'dark'; } catch (_) {}
+        applyTheme(savedTheme);
+
+        themeToggle.addEventListener('click', () => {
+          applyTheme(htmlEl.getAttribute('data-theme') === 'light' ? 'dark' : 'light');
+        });
+
+        /* 2. READING PROGRESS & MOBILE MENU */
+        const progressEl = document.getElementById('readingProgress');
+        window.addEventListener('scroll', () => {
+          const st = window.scrollY;
+          const dh = document.documentElement.scrollHeight - window.innerHeight;
+          progressEl.style.width = (dh > 0 ? Math.min(100, (st / dh) * 100) : 0) + '%';
+        }, { passive: true });
+
+        const mobileBtn = document.getElementById('mobileMenuBtn');
+        const mobileMenu = document.getElementById('mobileMenu');
+        mobileBtn.addEventListener('click', () => mobileMenu.classList.toggle('open'));
+        document.querySelectorAll('.mob-item').forEach(a => {
+          a.addEventListener('click', () => mobileMenu.classList.remove('open'));
+        });
+
+        /* 3. SCROLL REVEAL & SCROLLSPY */
+        const revealObs = new IntersectionObserver(entries => {
+          entries.forEach(e => { if (e.isIntersecting) e.target.classList.add('visible'); });
+        }, { threshold: 0.06 });
+        document.querySelectorAll('.reveal').forEach(el => revealObs.observe(el));
+
+        const navLinks = document.querySelectorAll('.nav-link');
+        const spyIds = ['sec-01', 'sec-02', 'sec-03', 'sec-04', 'sec-05', 'sec-plain', 'sec-quiz'];
+        const spyObs = new IntersectionObserver(entries => {
+          entries.forEach(e => {
+            if (e.isIntersecting) {
+              navLinks.forEach(l => l.classList.remove('active'));
+              const active = document.querySelector(`.nav-link[href="#${e.target.id}"]`);
+              if (active) active.classList.add('active');
+            }
+          });
+        }, { rootMargin: '-28% 0px -58% 0px' });
+        spyIds.forEach(id => { const el = document.getElementById(id); if (el) spyObs.observe(el); });
+
+        const hex4 = n => (n & 0xFFFF).toString(16).toUpperCase().padStart(4, '0');
+        const hex8 = n => (n >>> 0).toString(16).toUpperCase().padStart(8, '0');
+
+        /* ======================================================================
+           LAB №1: IDEA 3 INCOMPATIBLE OPERATIONS (⊕, ⊞ mod 65536, ⊙ mod 65537)
+           ====================================================================== */
+        function ideaMul(a16, b16) {
+          const a = a16 === 0 ? 65536 : a16;
+          const b = b16 === 0 ? 65536 : b16;
+          const r = (a * b) % 65537;
+          return r === 65536 ? 0 : r;
+        }
+        function ideaMulInv(a16) {
+          const a = a16 === 0 ? 65536 : a16;
+          // Extended Euclidean mod 65537
+          let t = 0, newT = 1, r = 65537, newR = a;
+          while (newR !== 0) {
+            const q = Math.floor(r / newR);
+            [t, newT] = [newT, t - q * newT];
+            [r, newR] = [newR, r - q * newR];
+          }
+          if (t < 0) t += 65537;
+          return t === 65536 ? 0 : t;
+        }
+
+        const ideaA = document.getElementById('ideaA');
+        const ideaB = document.getElementById('ideaB');
+        const ideaC = document.getElementById('ideaC');
+
+        function renderIdeaLab() {
+          const a = parseInt((ideaA.value || '0').replace(/[^0-9A-Fa-f]/g, ''), 16) & 0xFFFF;
+          const b = parseInt((ideaB.value || '0').replace(/[^0-9A-Fa-f]/g, ''), 16) & 0xFFFF;
+          const c = parseInt((ideaC.value || '0').replace(/[^0-9A-Fa-f]/g, ''), 16) & 0xFFFF;
+
+          const xorRes = (a ^ b) & 0xFFFF;
+          const addRes = (a + b) & 0xFFFF;
+          const addInvA = (65536 - a) & 0xFFFF;
+          const mulRes = ideaMul(a, b);
+          const mulInvA = ideaMulInv(a);
+          const invChk = ideaMul(a, mulInvA);
+
+          document.getElementById('ideaXorOut').textContent = `0x${hex4(xorRes)}`;
+          document.getElementById('ideaAddOut').textContent = `0x${hex4(addRes)}`;
+          document.getElementById('ideaAddInv').textContent = `−A mod 65536 = 0x${hex4(addInvA)}`;
+          document.getElementById('ideaMulOut').textContent = `0x${hex4(mulRes)}`;
+          document.getElementById('ideaMulNote').textContent = (a === 0 || b === 0)
+            ? `0x0000 трактується як 65536!`
+            : `(${a} × ${b}) mod 65537`;
+          document.getElementById('ideaMulInv').textContent = `0x${hex4(mulInvA)}`;
+          document.getElementById('ideaInvChk').textContent = `A ⊙ A⁻¹ = 0x${hex4(invChk)} ✓`;
+
+          // Non-distributivity proof: (a ⊞ b) ⊕ c  vs  (a ⊕ c) ⊞ (b ⊕ c)
+          const lhs = ((a + b) & 0xFFFF) ^ c;
+          const rhs = (((a ^ c) + (b ^ c)) & 0xFFFF);
+          const diff = lhs !== rhs;
+          document.getElementById('ideaDistBox').innerHTML = `
+            <strong>Тест алгебраїчної несумісності:</strong><br>
+            (A ⊞ B) ⊕ C = <strong>0x${hex4(lhs)}</strong> &nbsp; ${diff ? '≠' : '=='} &nbsp; (A ⊕ C) ⊞ (B ⊕ C) = <strong>0x${hex4(rhs)}</strong>
+            ${diff ? ' — <span class="c-emerald">Дистрибутивність НЕ виконується! Спростити рівняння неможливо.</span>' : ' — (спробуйте інше ненульове C)'}
+          `;
+        }
+
+        [ideaA, ideaB, ideaC].forEach(el => el.addEventListener('input', renderIdeaLab));
+        document.getElementById('ideaPresetZero').addEventListener('click', () => {
+          ideaA.value = '0000'; ideaB.value = '0002'; ideaC.value = '0F0F'; renderIdeaLab();
+        });
+        document.getElementById('ideaPresetStd').addEventListener('click', () => {
+          ideaA.value = '1A2B'; ideaB.value = '3C4D'; ideaC.value = '5E6F'; renderIdeaLab();
+        });
+        renderIdeaLab();
+
+        /* ======================================================================
+           LAB №2: BLOWFISH 521-ITERATION KEY SCHEDULE & BCRYPT COST FACTOR
+           ====================================================================== */
+        let bfTimer = null;
+        document.getElementById('bfRun521Btn').addEventListener('click', () => {
+          if (bfTimer) clearInterval(bfTimer);
+          let iter = 0;
+          const bar = document.getElementById('bfIterBar');
+          const cnt = document.getElementById('bfIterCounter');
+          const txt = document.getElementById('bfPhaseText');
+
+          bfTimer = setInterval(() => {
+            iter = Math.min(521, iter + 19);
+            const pct = Math.round((iter / 521) * 100);
+            bar.style.width = pct + '%';
+            cnt.textContent = `${iter} / 521 ітерацій`;
+
+            if (iter <= 9) {
+              txt.innerHTML = `Фаза 1: Самошифрування P-масиву (P1…P18) · ітерація ${iter}/9…`;
+            } else if (iter < 521) {
+              const sIdx = Math.min(4, Math.ceil((iter - 9) / 128));
+              txt.innerHTML = `Фаза 2: Перезапис 32-бітних елементів динамічного <strong>S-блоку S${sIdx}</strong> (${iter}/521)…`;
+            } else {
+              clearInterval(bfTimer);
+              bfTimer = null;
+              txt.innerHTML = `✅ <strong>Готово!</strong> Виконано 521 ітерацію шифрування (перезаписано 4168 байтів RAM). Тепер Blowfish шифрує дані з максимальною швидкістю!`;
+            }
+          }, 35);
+        });
+
+        const bcryptSlider = document.getElementById('bcryptCostSlider');
+        function renderBcrypt() {
+          const cost = parseInt(bcryptSlider.value, 10);
+          const rounds = Math.pow(2, cost);
+          // Baseline: cost=10 ≈ 65 ms on single CPU thread
+          const loginMs = 65 * Math.pow(2, cost - 10);
+          // Assume modern GPU rig does ~1500 bcrypt(cost=10)/sec
+          const gpuPerSec = 1500 / Math.pow(2, cost - 10);
+          const gpuSecFor100M = 1e8 / gpuPerSec;
+
+          document.getElementById('bcryptCostDisp').textContent = `cost = ${cost} (${rounds.toLocaleString('uk-UA')}× Blowfish)`;
+          document.getElementById('bcryptLoginTime').textContent = loginMs < 1000
+            ? `~${loginMs.toFixed(1)} мс`
+            : `~${(loginMs / 1000).toFixed(2)} сек`;
+
+          let gpuStr = '';
+          if (gpuSecFor100M < 3600) gpuStr = `~${(gpuSecFor100M / 60).toFixed(1)} хв`;
+          else if (gpuSecFor100M < 86400) gpuStr = `~${(gpuSecFor100M / 3600).toFixed(1)} год`;
+          else gpuStr = `~${(gpuSecFor100M / 86400).toFixed(1)} діб`;
+          document.getElementById('bcryptGpuTime').textContent = gpuStr;
+        }
+        bcryptSlider.addEventListener('input', renderBcrypt);
+        renderBcrypt();
+
+        /* ======================================================================
+           LAB №3: REAL RC4 (KSA + PRGA) & ARX DATA-DEPENDENT ROTATION (RC5/RC6)
+           ====================================================================== */
+        document.getElementById('rcTabRc4').addEventListener('click', () => {
+          document.getElementById('rcPanelRc4').classList.remove('hidden');
+          document.getElementById('rcPanelArx').classList.add('hidden');
+          document.getElementById('rcTabRc4').className = 'btn btn-violet';
+          document.getElementById('rcTabArx').className = 'btn';
+        });
+        document.getElementById('rcTabArx').addEventListener('click', () => {
+          document.getElementById('rcPanelArx').classList.remove('hidden');
+          document.getElementById('rcPanelRc4').classList.add('hidden');
+          document.getElementById('rcTabArx').className = 'btn btn-cyan';
+          document.getElementById('rcTabRc4').className = 'btn';
+        });
+
+        function rc4Process(keyStr, msgBytes) {
+          const key = Array.from(new TextEncoder().encode(keyStr || 'K'));
+          const S = Array.from({ length: 256 }, (_, i) => i);
+          let j = 0;
+          // KSA
+          for (let i = 0; i < 256; i++) {
+            j = (j + S[i] + key[i % key.length]) & 255;
+            [S[i], S[j]] = [S[j], S[i]];
+          }
+          const stateAfterKsa = [...S];
+          // PRGA
+          let i = 0; j = 0;
+          const gamma = [];
+          const out = [];
+          for (let k = 0; k < msgBytes.length; k++) {
+            i = (i + 1) & 255;
+            j = (j + S[i]) & 255;
+            [S[i], S[j]] = [S[j], S[i]];
+            const g = S[(S[i] + S[j]) & 255];
+            gamma.push(g);
+            out.push(msgBytes[k] ^ g);
+          }
+          return { stateAfterKsa, gamma, out };
+        }
+
+        const rc4KeyIn = document.getElementById('rc4KeyIn');
+        const rc4MsgIn = document.getElementById('rc4MsgIn');
+
+        function renderRc4() {
+          const msgBytes = Array.from(new TextEncoder().encode(rc4MsgIn.value || 'RC4'));
+          const { stateAfterKsa, gamma, out } = rc4Process(rc4KeyIn.value, msgBytes);
+          const decBytes = rc4Process(rc4KeyIn.value, out).out;
+          const decStr = new TextDecoder().decode(new Uint8Array(decBytes));
+
+          const toH = arr => arr.map(b => b.toString(16).toUpperCase().padStart(2, '0')).join(' ');
+          document.getElementById('rc4GamOut').textContent = toH(gamma);
+          document.getElementById('rc4CiphOut').textContent = toH(out);
+          document.getElementById('rc4DecOut').textContent = `Дешифрування (C ⊕ Γ): «${decStr}» ✓`;
+
+          const grid = document.getElementById('rc4StateGrid');
+          grid.innerHTML = '';
+          const gamSet = new Set(gamma.slice(0, 8));
+          stateAfterKsa.forEach(val => {
+            const c = document.createElement('div');
+            c.className = `rc4-cell ${gamSet.has(val) ? 'hi' : ''}`;
+            c.textContent = val.toString(16).toUpperCase().padStart(2, '0');
+            grid.appendChild(c);
+          });
+        }
+        [rc4KeyIn, rc4MsgIn].forEach(el => el.addEventListener('input', renderRc4));
+        renderRc4();
+
+        // Tab B: ARX RC5 / RC6
+        const arxAIn = document.getElementById('arxAIn');
+        const arxBIn = document.getElementById('arxBIn');
+        const rol32 = (x, s) => {
+          const sh = s & 31;
+          return sh === 0 ? (x >>> 0) : (((x << sh) | (x >>> (32 - sh))) >>> 0);
+        };
+
+        function renderArx() {
+          const A = (parseInt((arxAIn.value || '0').replace(/[^0-9A-Fa-f]/g, ''), 16) >>> 0);
+          const B = (parseInt((arxBIn.value || '0').replace(/[^0-9A-Fa-f]/g, ''), 16) >>> 0);
+          const subK = 0xB7E15163; // RC5 golden ratio constant P32
+
+          // RC5
+          const rotAmt = B & 31;
+          const xored = (A ^ B) >>> 0;
+          const rotated = rol32(xored, rotAmt);
+          const rc5Res = (rotated + subK) >>> 0;
+
+          document.getElementById('rc5StepOut').innerHTML = `
+            <div>• Величина зсуву (B &amp; 31): <strong class="c-amber">${rotAmt} біт(ів)</strong></div>
+            <div>• (A ⊕ B) = 0x${hex8(xored)} → ≪ ${rotAmt} = 0x${hex8(rotated)}</div>
+            <div>• Результат A' = <strong class="c-emerald">0x${hex8(rc5Res)}</strong></div>
+          `;
+
+          // RC6: t = ROL32(B * (2B + 1), 5)
+          const twoB1 = (Math.imul(2, B) + 1) >>> 0;
+          const prod = Math.imul(B, twoB1) >>> 0;
+          const tVal = rol32(prod, 5);
+          const rc6Rot = tVal & 31;
+
+          document.getElementById('rc6StepOut').innerHTML = `
+            <div>• B · (2B + 1) mod 2³² = 0x${hex8(prod)}</div>
+            <div>• t = ≪ 5 = <strong class="c-cyan">0x${hex8(tVal)}</strong></div>
+            <div>• Новий зсув (t &amp; 31): <strong class="c-amber">${rc6Rot} біт(ів)</strong> (залежить від усіх бітів B!)</div>
+          `;
+        }
+        [arxAIn, arxBIn].forEach(el => el.addEventListener('input', renderArx));
+        document.getElementById('arxFlipBBtn').addEventListener('click', () => {
+          const cur = (parseInt((arxBIn.value || '0').replace(/[^0-9A-Fa-f]/g, ''), 16) >>> 0);
+          arxBIn.value = hex8((cur ^ 0x00000001) >>> 0);
+          renderArx();
+        });
+        renderArx();
+
+        /* ======================================================================
+           LAB №4: SWEET32 BIRTHDAY PARADOX SIMULATOR (64-BIT VS 128-BIT)
+           ====================================================================== */
+        const swSlider = document.getElementById('swVolSlider');
+        function renderSweet32() {
+          // Map slider [0..100] logarithmically from 1 MB (10^6 B) to 10 TB (10^13 B)
+          const exp = 6 + (parseInt(swSlider.value, 10) / 100) * 7;
+          const bytes = Math.pow(10, exp);
+
+          let volStr = '';
+          if (bytes >= 1e12) volStr = (bytes / 1e12).toFixed(2) + ' ТБ';
+          else if (bytes >= 1e9) volStr = (bytes / 1e9).toFixed(2) + ' ГБ';
+          else volStr = (bytes / 1e6).toFixed(1) + ' МБ';
+          document.getElementById('swVolDisp').textContent = `Обсяг трафіку: ${volStr}`;
+
+          // 64-bit blocks (8 bytes each)
+          const N64 = bytes / 8;
+          const p64 = 1 - Math.exp(-(N64 * N64) / (2 * Math.pow(2, 64)));
+          const pct64 = Math.min(100, p64 * 100);
+
+          // 128-bit blocks (16 bytes each)
+          const N128 = bytes / 16;
+          const p128 = (N128 * N128) / (2 * Math.pow(2, 128));
+
+          document.getElementById('swProb64').textContent = pct64 < 0.01 ? `${pct64.toFixed(4)}%` : `${pct64.toFixed(1)}%`;
+          document.getElementById('swBar64').style.width = `${Math.max(1, pct64)}%`;
+          document.getElementById('swBlocks64').textContent = `Блоків по 64 біти: N ≈ ${N64.toExponential(2)}`;
+
+          document.getElementById('swProb128').textContent = `≈ ${p128.toExponential(1)}`;
+          document.getElementById('swBlocks128').textContent = `Блоків по 128 біт: N ≈ ${N128.toExponential(2)}`;
+
+          const vBox = document.getElementById('swVerdictBox');
+          if (pct64 >= 30) {
+            vBox.className = 'p-4 rounded-xl b-coral text-xs sm:text-sm font-medium leading-relaxed';
+            vBox.innerHTML = `⛔ <strong>КРИТИЧНИЙ РИЗИК SWEET32 (${pct64.toFixed(1)}%):</strong> На обсязі ${volStr} для 64-бітних шифрів (IDEA, Blowfish, RC2, 3DES) колізія блоків стає неминучою! Для 128-бітних AES / RC6 / Twofish імовірність дорівнює практичному нулю.`;
+          } else {
+            vBox.className = 'p-4 rounded-xl b-emerald text-xs sm:text-sm font-medium leading-relaxed';
+            vBox.innerHTML = `✅ <strong>Нижче порогу Sweet32 (${pct64.toFixed(4)}%):</strong> Посуньте повзунок правіше до <strong>32 ГБ</strong>, щоб побачити стрімкий стрибок імовірності колізії для 64-бітних шифрів!`;
+          }
+        }
+        swSlider.addEventListener('input', renderSweet32);
+        renderSweet32();
+
+        /* ======================================================================
+           SECTION: «ПРОСТОЮ МОВОЮ» (8 CONCEPT CARDS)
+           ====================================================================== */
+        const plainCards = [
+          { icon: '🧬', title: '1. Схема Лая — Мессі (IDEA)', text: 'На відміну від мережі Фейстеля, де працює одна половина блоку, в IDEA чотири 16-бітні підблоки перемішуються через три несумісні операції без жодних таблиць S-блоків.' },
+          { icon: '🔢', title: '2. Просте число Ферма (65537)', text: 'Число 2¹⁶ + 1 = 65537 є простим, тому кожне 16-бітне число має єдиний обернений множник. А щоб 0 теж брав участь у множенні, у IDEA домовилися вважати 0x0000 рівним 65536.' },
+          { icon: '🥧', title: '3. Число π («без тузів у рукаві»)', text: 'Щоб ніхто не запідозрив Брюса Шнаєра у прихованій закладці (як боялися АНБ у DES), він заповнив початкові таблиці Blowfish цифрами числа π — їх неможливо підтасувати.' },
+          { icon: '🐢', title: '4. Парадокс bcrypt', text: 'Blowfish витрачає 521 раунд на підготовку ключа — це повільно для інтернет-трафіку, але ідеально для паролів: звичайний користувач не помітить 0,06 с, а хакеру перебір сповільниться в тисячі разів.' },
+          { icon: '🃏', title: '5. KSA та PRGA (RC4)', text: 'KSA — це перетасовування колоди з 256 карт за вашим секретним ключем. PRGA — це витягування карт по одній із постійним перемішуванням для накладання на текст через XOR.' },
+          { icon: '⚙️', title: '6. Зсуви, залежні від даних (RC5)', text: 'Замість того щоб завжди крутити шестерню на 11 зубців (як у ГОСТ), RC5 бере число з іншого регістра даних і крутить рівно на стільки позицій — це дає нелінійність за 1 такт CPU!' },
+          { icon: '⚡', title: '7. Парадигма ARX', text: 'Add (додавання), Rotate (циклічний зсув), XOR — три блискавичні команди процесора без звернення до таблиць у памʼяті. Ця ідея RC5 сьогодні захищає HTTPS і VPN у шифрі ChaCha20.' },
+          { icon: '🎂', title: '8. Атака Sweet32 (32 ГБ)', text: 'Через парадокс днів народження 64-бітний шифр починає видавати однакові блоки вже після ~32 ГБ трафіку на одному ключі. Саме тому світ перейшов на 128-бітні блоки (AES, Twofish).' }
+        ];
+
+        const plainGrid = document.getElementById('plainGrid');
+        plainCards.forEach(item => {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'qv-card gloss-btn';
+          btn.innerHTML = `
+            <div class="gloss-head">
+              <span class="font-bold text-sm c-primary">${item.icon} ${item.title}</span>
+              <span class="gloss-arr">▼</span>
+            </div>
+            <p class="gloss-body">${item.text}</p>
+          `;
+          btn.addEventListener('click', () => btn.classList.toggle('open'));
+          plainGrid.appendChild(btn);
+        });
+
+        /* ======================================================================
+           INTERACTIVE SELF-CHECK QUIZ (6 QUESTIONS)
+           ====================================================================== */
+        const quizData = [
+          {
+            q: '1. Як в алгоритмі IDEA інтерпретується нульовий 16-бітний блок 0x0000 під час операції множення за модулем 2¹⁶ + 1 (65537)?',
+            opts: [
+              'Як звичайний нуль (результат завжди 0)',
+              'Як число 2¹⁶ (65536), що гарантує наявність мультиплікативного оберненого елемента для всіх 16-бітних значень',
+              'Як число 1'
+            ],
+            ok: 1,
+            exp: 'Оскільки 65537 — просте число Ферма, інтерпретація 0x0000 як 65536 робить множення строго зворотним для всіх 2¹⁶ можливих 16-бітних блоків.'
+          },
+          {
+            q: '2. Чому для початкової ініціалізації P-масиву та S-блоків у Blowfish Брюс Шнаєр використав шістнадцяткові цифри дробової частини числа π?',
+            opts: [
+              'Щоб довести відсутність прихованих закладок (бекдорів) від автора (принцип nothing-up-my-sleeve numbers)',
+              'Тому що число π займає менше памʼяті, ніж нулі',
+              'Щоб прискорити розгортання ключа до 1 ітерації'
+            ],
+            ok: 0,
+            exp: 'Використання загальновідомої математичної константи π гарантує прозорість і відсутність спеціально підібраних вразливостей.'
+          },
+          {
+            q: '3. Яка особливість Blowfish перетворила його на основу промислового стандарту хешування паролів bcrypt?',
+            opts: [
+              'Миттєва ініціалізація ключа за 1 такт',
+              'Повільне ресурсомістке розгортання ключа (521 ітерація самошифрування), що ефективно гальмує атаки перебором паролів на GPU та ASIC',
+              'Повна відсутність S-блоків'
+            ],
+            ok: 1,
+            exp: 'Повільна підготовка 4168-байтної таблиці (521 ітерація) виявилася ідеальною для уповільнення брутфорсу паролів у функції bcrypt.'
+          },
+          {
+            q: '4. Чому потоковий шифр RC4 був офіційно заборонений у протоколах TLS стандартом RFC 7465 у 2015 році?',
+            opts: [
+              'Він був занадто повільним у програмній реалізації',
+              'Початкові байти гами RC4 мають статистичні зміщення (кореляцію з ключем), що призвело до практичних атак FMS (WEP) та NOMORE / Bar-Mitzvah (TLS)',
+              'Він використовував занадто великий 256-бітний блок'
+            ],
+            ok: 1,
+            exp: 'Статистичні зміщення в гамі RC4 дозволили зламувати WEP за хвилини та відновлювати cookie у TLS, через що RFC 7465 заборонив RC4.'
+          },
+          {
+            q: '5. Яка головна інновація алгоритму RC5 (1994) породила сучасний клас ARX-шифрів (включно з ChaCha20 та BLAKE3)?',
+            opts: [
+              'Використання циклічних зсувів, залежних від даних (Data-Dependent Rotations), у поєднанні лише з додаванням та XOR (Add-Rotate-XOR)',
+              'Використання чотирьох 16-бітних S-блоків із ГОСТ 28147-89',
+              'Відмова від секретного ключа'
+            ],
+            ok: 0,
+            exp: 'RC5 довів, що поєднання Addition, Rotation (залежних від даних) та XOR забезпечує високу нелінійність без таблиць підстановок.'
+          },
+          {
+            q: '6. Яка спільна вразливість (продемонстрована у 2016 році) змусила сучасні протоколи TLS 1.3 та IPSec відмовитися від IDEA, Blowfish, RC2 та 3DES?',
+            opts: [
+              'Атака Sweet32, зумовлена малим 64-бітним розміром блоку (колізії блоків за парадоксом днів народження вже після ~32 ГБ трафіку на одному ключі)',
+              'Занадто велика довжина ключа 448 біт',
+              'Відсутність підтримки режиму ECB'
+            ],
+            ok: 0,
+            exp: 'Через 64-бітний блок уже після ~2³² блоків (≈ 32 ГБ) на одному ключі виникають колізії (Sweet32), тому сучасні стандарти використовують 128-бітні блоки.'
+          }
+        ];
+
+        let qScore = 0, qAnswered = 0, qDone = {};
+        function renderQuiz() {
+          qScore = 0; qAnswered = 0; qDone = {};
+          document.getElementById('quizScore').textContent = 'Бали: 0 / 6';
+          document.getElementById('quizProgress').style.width = '0%';
+          const list = document.getElementById('quizList');
+          list.innerHTML = '';
+
+          quizData.forEach((item, qi) => {
+            const box = document.createElement('div');
+            box.className = 'qv-inset p-5 space-y-3';
+            let optsHtml = '';
+            item.opts.forEach((opt, oi) => {
+              optsHtml += `<button type="button" data-q="${qi}" data-o="${oi}" class="quiz-opt">${opt}</button>`;
+            });
+            box.innerHTML = `
+              <div class="font-bold c-primary text-sm sm:text-base">${item.q}</div>
+              <div class="space-y-2">${optsHtml}</div>
+              <div id="qExp${qi}" class="hidden p-3 rounded-lg text-xs leading-relaxed"></div>
+            `;
+            list.appendChild(box);
+          });
+
+          list.querySelectorAll('.quiz-opt').forEach(btn => {
+            btn.addEventListener('click', () => {
+              const qi = parseInt(btn.dataset.q, 10);
+              const oi = parseInt(btn.dataset.o, 10);
+              if (qDone[qi]) return;
+              qDone[qi] = true;
+              qAnswered++;
+
+              const qObj = quizData[qi];
+              const isOk = oi === qObj.ok;
+              if (isOk) qScore++;
+
+              list.querySelectorAll(`.quiz-opt[data-q="${qi}"]`).forEach((sb, idx) => {
+                sb.disabled = true;
+                if (idx === qObj.ok) {
+                  sb.style.background = 'var(--emerald-bg)';
+                  sb.style.borderColor = 'var(--emerald)';
+                  sb.style.color = 'var(--emerald)';
+                  sb.style.fontWeight = '700';
+                } else if (idx === oi && !isOk) {
+                  sb.style.background = 'var(--coral-bg)';
+                  sb.style.borderColor = 'var(--coral)';
+                  sb.style.color = 'var(--coral-bright)';
+                } else {
+                  sb.style.opacity = '0.45';
+                }
+              });
+
+              const exp = document.getElementById(`qExp${qi}`);
+              exp.classList.remove('hidden');
+              exp.className = `p-3 rounded-lg text-xs leading-relaxed ${isOk ? 'b-emerald' : 'b-coral'}`;
+              exp.innerHTML = `<strong>${isOk ? '✓ Правильно!' : '✗ Не зовсім.'}</strong> ${qObj.exp}`;
+              document.getElementById('quizScore').textContent = `Бали: ${qScore} / 6`;
+              document.getElementById('quizProgress').style.width = `${Math.round((qAnswered / quizData.length) * 100)}%`;
+            });
+          });
+        }
+        document.getElementById('quizReset').addEventListener('click', renderQuiz);
+        renderQuiz();
+
+      } catch (err) {
+        console.error('Lecture 21 init error:', err);
+      }
+    });
+  </script>
+  <!-- Спільний помічник курсу: прогрес, зміст, тест, навігація -->
+  <script src="../../assets/js/lecture-kit.min.js" defer></script>
+</body>
+</html>
